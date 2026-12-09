@@ -6,11 +6,11 @@
 
 Please **don’t** report security issues in public issues.
 
-Use GitHub’s private reporting instead: **Security → Report a vulnerability** on this repository. We aim to reply within 7 days.
+Use GitHub’s private reporting instead: **Security → Report a vulnerability** on this repository. The maintainers aim to reply within 7 days.
 
 ## Scope
 
-This is a static site with no backend. We care most about:
+This is a static site with no backend. These are the reports that matter most:
 
 - anything that lets a page run script not served by this site (XSS, CSP bypass)
 - resources loaded from third-party domains, or reader data leaking

@@ -2,7 +2,7 @@
   "site": {
     "wordmark": "AGENTMAP",
     "name": "The Agent Map",
-    "description": "Walk nine stations with Xiao Qing, an AI support assistant, and see how an agent thinks, acts and spends money.",
+    "description": "Walk nine stations with Xiao Qing, the AI support assistant at Qingyi Select, and see how an agent thinks, acts and where the money goes. Each station matches a chapter of the book.",
     "skip": "Skip to main content",
     "home": "Home",
     "language": "Language",
@@ -15,7 +15,7 @@
     "continue": "Continue station {n}: {name}"
   },
   "hero": {
-    "line1": "One map to see through",
+    "line1": "One map to understand",
     "line2": "how an AI assistant thinks, acts and spends",
     "lede": "Follow Xiao Qing, the support assistant at Qingyi Select, from a customer’s question to her reply.",
     "cta": "Enter station {n}: {name}",
@@ -55,11 +55,11 @@
   },
   "how": {
     "heading": "Every station runs in the same order",
-    "lead": "No coding. At every step you click, look and compare on screen.",
+    "lead": "No coding. Every step happens on screen: you click, then compare how her answer changes.",
     "steps": [
       {
         "title": "Watch Xiao Qing get it wrong",
-        "text": "Each station starts with one customer question and her actual reply, and what went wrong."
+        "text": "Each station starts with one customer question and her actual reply, and you find what went wrong."
       },
       {
         "title": "Open up what she saw",
@@ -73,7 +73,7 @@
   },
   "book": {
     "heading": "The Agent Map",
-    "text": "Each station on this site matches a chapter in the book, which has the full breakdown, measured numbers and sources. The ebook is planned for late January 2027, in Traditional Chinese.",
+    "text": "Each station on this site matches a chapter of the book, which has the full breakdown of every station, the measured numbers and the sources. The ebook is planned for late January 2027, in Traditional Chinese.",
     "earlyBird": "Early-bird form",
     "newsletter": "Subscribe to the newsletter",
     "pending": "Link coming soon"

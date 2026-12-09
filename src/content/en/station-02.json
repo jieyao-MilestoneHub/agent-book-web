@@ -43,27 +43,27 @@
   "pipeline": [
     {
       "label": "Customer asks",
-      "explain": "The customer types one question. That sentence travels, unchanged, through every step after it.",
+      "explain": "The customer types one question. The system uses it to look things up, and puts it on the page as it is.",
       "reviewed": false
     },
     {
       "label": "Search the files",
-      "explain": "A program looks through the store’s 15 documents and picks the two that look most like the question. The model hasn’t appeared yet.",
+      "explain": "Out of the store’s 15 documents, the system picks the two closest to the question. The model that answers hasn’t appeared yet.",
       "reviewed": false
     },
     {
       "label": "Fill the page",
-      "explain": "The system prompt, the two documents and the customer’s question are laid out on one page. The page only holds that much.",
+      "explain": "The system prompt, the two documents and the customer’s question go onto one page, in that order. This page is the context sent to the model.",
       "reviewed": false
     },
     {
       "label": "Model reads",
-      "explain": "The model reads only this page. A document that isn’t on the page doesn’t exist for it.",
+      "explain": "The model can only read this page. Whatever the other 13 documents say, it can’t see.",
       "reviewed": false
     },
     {
       "label": "Xiao Qing replies",
-      "explain": "She answers from what the page says. Ask the same question three times and see whether she says the same thing.",
+      "explain": "She answers from what the page says. Ask the same question 3 times and see whether the 3 answers match.",
       "reviewed": false
     }
   ],
@@ -211,36 +211,36 @@
     "next": "On to station 3: Tools",
     "replay": "Play again",
     "heading": "Station card: Looking things up",
-    "footnote": "These six questions match the station card at the end of each chapter in the book.",
+    "footnote": "These answers are drawn from Chapter 2 of the book; sources are under Further reading.",
     "qa": [
       {
         "q": "What is it",
-        "a": "First find the relevant passages in the store’s documents, put them into the context, then let the model answer from them. Like an open-book exam: you can look things up, but you write what that page says.",
+        "a": "Find the relevant passages in the store’s documents, put them into the context, then let the model answer from them. This is called retrieval-augmented generation (RAG). It’s like an open-book exam: the student finds the pages that cover the question, then writes from what those pages say. The difference is that the student can leaf through the whole book, while Xiao Qing sees only the passages the system found for her.",
         "recall": true
       },
       {
         "q": "Why you need it",
-        "a": "With only a system prompt, Xiao Qing passes off general online-shopping rules as store policy, and lists different conditions every time she’s asked.",
+        "a": "With only a system prompt, the store’s rules aren’t in the context. Asked about shipping, she sometimes asked where it was going, sometimes quoted amounts the store never set, and once said “free shipping over $1,000”; the store’s actual threshold is NT$990.",
         "recall": true
       },
       {
         "q": "When you don’t need it",
-        "a": "[Author to add: from the final Chapter 2 station card]",
-        "recall": false
-      },
-      {
-        "q": "Where the money goes",
-        "a": "Document embeddings can be computed ahead of time; each request only adds the customer’s question. For adding context to every chunk, the official estimate is a one-time cost of about US$1.02 per million document tokens.",
+        "a": "When the answer isn’t in the store’s documents but in this customer’s own records, looking things up can’t help. “What’s the last day I can send the jacket back?” depends on when it was delivered, and the delivery date is only in her order. No search finds it; at station 3 she needs a tool to look it up.",
         "recall": true
       },
       {
-        "q": "Mistakes I made",
-        "a": "[Author to add: summary of the Chapter 2 author notes]",
+        "q": "Where the money goes",
+        "a": "Document embeddings can be computed ahead of time and stored; each new question only adds the question itself. The more passages go into the context, the more each request costs, and the more likely the model misses what sits in the middle, so this station puts only two passages on the page. Anthropic’s approach of adding a description to every chunk needs extra model calls; they estimate a one-time cost of about US$1.02 per million document tokens.",
+        "recall": true
+      },
+      {
+        "q": "Author’s note",
+        "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context, and the examples found by meaning often matched the topic but couldn’t be used: for a question about sales per square metre, the most similar example (0.83) computed something else, while the one that did compute it scored only 0.68. The fix was to retrieve 45 examples by meaning, re-rank them with hand-written criteria and keep only 3; computing the same figure carries 40 percent of the weight.",
         "recall": false
       },
       {
         "q": "Further reading",
-        "a": "Lewis et al. 2020, Retrieval-Augmented Generation (arXiv 2005.11401); Anthropic, “Contextual Retrieval”.",
+        "a": "Patrick Lewis et al., “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,” NeurIPS 2020 (arXiv:2005.11401). Anthropic, “Introducing Contextual Retrieval,” 19 September 2024.",
         "recall": false
       }
     ]
