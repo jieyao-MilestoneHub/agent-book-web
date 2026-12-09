@@ -2,7 +2,7 @@
 
 **繁體中文** | [English](CONTRIBUTING.en.md)
 
-謝謝你願意幫忙。開始前請先讀 [README](README.md) 的「教學設計」和「內容規則」。
+謝謝你願意幫忙。開始前請先讀 [教學設計](docs/teaching-design.md)，以及下面的「修改文字」：這個網站的原則是只用書裡實測登記過的原話。
 
 ## 開發流程
 
@@ -52,3 +52,34 @@ CI 會跑同一套檢查，另外還會確認簡體中文內容和繁體同步�
 
 - 一個 PR 做一件事，說明改了什麼、為什麼。
 - 介面有變動的話，附上改動前後的截圖（桌面和手機各一張）。
+
+## 專案結構
+
+```
+src/
+  content/            # 所有文字內容，依語系分資料夾
+    zh-hant/          #   原稿（繁體中文）
+    zh-hans/          #   由 npm run gen:zh-hans 從繁體產生，再人工校對
+    en/               #   英文翻譯
+  lib/
+    schema.ts         # 內容的 Zod schema，資料有錯 build 就失敗
+    station-machine.ts# 一站三關的狀態（純函式，有單元測試）
+    progress.ts       # 進度存檔
+    i18n.ts           # 語系、路徑
+  components/         # 頁面元件（Astro）
+  scripts/            # 瀏覽器端互動，原生 TypeScript，不用前端框架
+  styles/             # tokens.css（書的 C 風格）、base.css、site.css
+  pages/              # 路由：/、/zh-hans/、/en/
+docs/design/          # 原始設計交接稿（Claude Design 畫布匯出）
+tests/                # unit（Vitest）、e2e（Playwright）
+```
+
+## 部署
+
+`npm run build` 產生的 `dist/` 可以放到任何靜態主機。
+
+- **GitHub Pages**：到 Settings → Pages，把 Source 設成 GitHub Actions，再到 Actions 手動執行 `Deploy to GitHub Pages`。
+- **子路徑**：部署在子路徑時，設定環境變數 `BASE_PATH`（例如 `/agent-book-web/`）和 `SITE_URL`。
+- **Netlify／Cloudflare Pages**：會自動套用 `public/_headers` 裡的安全標頭。
+
+上線前要補的連結（早鳥表單、電子報）在 `src/site.config.ts`。

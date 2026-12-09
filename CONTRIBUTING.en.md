@@ -2,7 +2,7 @@
 
 [繁體中文](CONTRIBUTING.md) | **English**
 
-Thanks for helping. Before you start, read “Teaching design” and “Content rules” in the [README](README.en.md).
+Thanks for helping. Before you start, read the [teaching design](docs/teaching-design.en.md) and “Changing copy” below: the site only uses replies recorded in the book.
 
 ## Workflow
 
@@ -52,3 +52,34 @@ If the three task types in `station-machine.ts` aren’t enough, open an issue f
 
 - One change per pull request, saying what changed and why.
 - For interface changes, attach before-and-after screenshots (one desktop, one phone).
+
+## Project structure
+
+```
+src/
+  content/            # all copy, one folder per locale
+    zh-hant/          #   the source text (Traditional Chinese)
+    zh-hans/          #   generated from zh-hant by npm run gen:zh-hans, then proofread
+    en/               #   English translation
+  lib/
+    schema.ts         # Zod schema for the content; bad data fails the build
+    station-machine.ts# state of a station’s three levels (pure functions, unit tested)
+    progress.ts       # saved progress
+    i18n.ts           # locales and paths
+  components/         # page components (Astro)
+  scripts/            # in-browser interaction, plain TypeScript, no client framework
+  styles/             # tokens.css (the book’s style), base.css, site.css
+  pages/              # routes: /, /zh-hans/, /en/
+docs/design/          # the original design handoff (exported from a Claude Design canvas)
+tests/                # unit (Vitest), e2e (Playwright)
+```
+
+## Deployment
+
+`npm run build` produces `dist/`, which any static host can serve.
+
+- **GitHub Pages**: in Settings → Pages, set Source to GitHub Actions, then run “Deploy to GitHub Pages” from the Actions tab.
+- **Sub-path**: when deploying under a sub-path, set the `BASE_PATH` (for example `/agent-book-web/`) and `SITE_URL` environment variables.
+- **Netlify / Cloudflare Pages**: the security headers in `public/_headers` apply automatically.
+
+Links still to fill in before launch (early-bird form, newsletter) live in `src/site.config.ts`.
