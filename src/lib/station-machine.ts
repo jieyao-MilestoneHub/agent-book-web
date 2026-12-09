@@ -1,15 +1,27 @@
 /**
  * 一站三關的狀態，寫成純函式，方便測試。
- * 對應設計稿 Station.dc.html 的 renderVals()，另外加上「先猜再看」：
- * 讀者每做一個新決定，先看到她拿到的那張紙，猜她會怎麼答，再揭曉。
+ *
+ * 每一關拆成幾個「節拍」，畫面一次只要讀者看一個地方、做一件事：
+ *
+ *   scene   先讀情境：顧客問了什麼、小晴怎麼答
+ *   walk    一步一步看透視窗（第一次從第 1 步看起，之後從第 3 步「放上紙」看起）
+ *   act     換你動手：點出那一行、做決定、改文件
+ *   predict 先猜：紙已經換好，回答還沒出來
+ *   reveal  揭曉：她的回答、問 3 次的結果、你猜的對不對
+ *   done    過關：這關學到的
+ *
+ * 對應設計稿 Station.dc.html 的 renderVals()，另外加上「先猜再看」與逐步引導。
  */
 import type { Level, LevelStateView, OutcomeKind, StationContent } from './schema';
 
 export const STEPS = 5;
 /** 等讀者猜的時候，透視窗停在第 4 步「模型讀紙」，回答還沒出來。 */
 export const AWAIT_STEP = 4;
+/** 第一次之後，透視窗從第 3 步「放上紙」看起：那張紙才是每一關變化的地方。 */
+export const SHORT_WALK_FROM = 3;
 
 export type Guess = OutcomeKind | 'skip';
+export type Beat = 'scene' | 'walk' | 'act' | 'predict' | 'reveal' | 'done';
 
 export interface LevelProgress {
   state: string;
@@ -26,10 +38,18 @@ export interface LevelProgress {
 export interface StationState {
   level: number; // 0、1、2
   levels: LevelProgress[];
+  beat: Beat;
+  /** 走透視窗時停在第幾步（1 到 5）；其他節拍由 stepOf() 推算。 */
+  step: number;
+  /** 讀者是否已經完整走過一次透視窗。 */
+  walked: boolean;
 }
 
 export type Action =
   | { type: 'go'; level: number }
+  | { type: 'next' }
+  | { type: 'back' }
+  | { type: 'rewatch' }
   | { type: 'line'; doc: string }
   | { type: 'choose'; option: string }
   | { type: 'fix' }
@@ -47,7 +67,14 @@ const startOf = (level: Level, done: boolean): LevelProgress => ({
 export function init(station: StationContent, doneLevels: number[] = []): StationState {
   const levels = station.levels.map((l, i) => startOf(l, doneLevels.includes(i + 1)));
   const first = levels.findIndex((l) => !l.done);
-  return { level: first === -1 ? 0 : first, levels };
+  const level = first === -1 ? 0 : first;
+  return {
+    level,
+    levels,
+    beat: levels[level]!.done ? 'done' : 'scene',
+    step: 0,
+    walked: doneLevels.length > 0,
+  };
 }
 
 export const canEnter = (s: StationState, level: number): boolean =>
@@ -55,22 +82,39 @@ export const canEnter = (s: StationState, level: number): boolean =>
 
 export const kindOf = (view: LevelStateView): OutcomeKind => view.tries[0] ?? 'no';
 
+/** 透視窗現在播到第幾步：0 是還沒打開，5 是她回答完。 */
+export function stepOf(s: StationState): number {
+  switch (s.beat) {
+    case 'scene':
+      return 0;
+    case 'walk':
+      return s.step;
+    case 'predict':
+      return AWAIT_STEP;
+    default:
+      return STEPS;
+  }
+}
+
+/** 這一次走透視窗從第幾步開始。 */
+export const walkStart = (s: StationState): number => (s.walked ? SHORT_WALK_FROM : 1);
+
 const patch = (s: StationState, i: number, next: Partial<LevelProgress>): StationState => ({
   ...s,
   levels: s.levels.map((l, j) => (j === i ? { ...l, ...next } : l)),
 });
 
-/** 換到新的狀態。沒看過的就先等讀者猜；看過的直接揭曉。 */
+/** 換到新的狀態。沒看過的：先看新的紙，再猜；看過的：直接揭曉。 */
 const moveTo = (s: StationState, level: Level, target: string): StationState => {
-  const cur = s.levels[s.level];
-  if (!cur) return s;
+  const cur = s.levels[s.level]!;
   const seen = cur.seen.includes(target);
-  return patch(s, s.level, {
+  const next = patch(s, s.level, {
     state: target,
     awaiting: !seen,
     prediction: null,
     done: seen ? cur.done || target === level.win : cur.done,
   });
+  return seen ? { ...next, beat: 'reveal' } : { ...next, beat: 'walk', step: SHORT_WALK_FROM };
 };
 
 export function reduce(station: StationContent, s: StationState, action: Action): StationState {
@@ -79,37 +123,82 @@ export function reduce(station: StationContent, s: StationState, action: Action)
   if (!level || !cur) return s;
 
   switch (action.type) {
-    case 'go':
-      return canEnter(s, action.level) && action.level !== s.level ? { ...s, level: action.level } : s;
+    case 'go': {
+      if (!canEnter(s, action.level) || action.level === s.level) return s;
+      const lp = s.levels[action.level]!;
+      return { ...s, level: action.level, beat: lp.done ? 'done' : 'scene', step: 0 };
+    }
+
+    case 'next':
+      switch (s.beat) {
+        case 'scene':
+          return { ...s, beat: 'walk', step: walkStart(s) };
+        case 'walk':
+          if (cur.awaiting && s.step >= SHORT_WALK_FROM) return { ...s, beat: 'predict' };
+          if (s.step < STEPS) return { ...s, step: s.step + 1 };
+          return { ...s, walked: true, beat: cur.done ? 'done' : 'act' };
+        case 'reveal':
+          return { ...s, beat: cur.done ? 'done' : 'act' };
+        case 'done': {
+          const nextLevel = s.level + 1;
+          if (nextLevel >= station.levels.length) return s;
+          return reduce(station, s, { type: 'go', level: nextLevel });
+        }
+        default:
+          return s; // act 和 predict 要讀者自己動手，沒有「下一步」
+      }
+
+    case 'back':
+      switch (s.beat) {
+        case 'walk':
+          if (cur.awaiting) return s; // 剛換的紙，往回沒有東西可看
+          return s.step > walkStart(s) ? { ...s, step: s.step - 1 } : { ...s, beat: 'scene', step: 0 };
+        case 'act':
+          return { ...s, beat: 'walk', step: STEPS };
+        case 'predict':
+          return { ...s, beat: 'walk', step: SHORT_WALK_FROM };
+        default:
+          return s;
+      }
+
+    case 'rewatch':
+      if (s.beat !== 'act' && s.beat !== 'done') return s;
+      return { ...s, beat: 'walk', step: 1, walked: false };
 
     case 'line': {
-      if (level.task.type !== 'find-line' || cur.done) return s;
+      if (s.beat !== 'act' || level.task.type !== 'find-line' || cur.done) return s;
       if (action.doc === level.task.answer)
-        return patch(s, s.level, { state: level.win, done: true, seen: [...cur.seen, level.win] });
+        return {
+          ...patch(s, s.level, { state: level.win, done: true, seen: [...cur.seen, level.win] }),
+          beat: 'done',
+        };
       return patch(s, s.level, { wrong: cur.wrong + 1 });
     }
 
     case 'choose': {
-      if (level.task.type !== 'choose' || cur.awaiting) return s;
+      if (s.beat !== 'act' || level.task.type !== 'choose') return s;
       const option = level.task.options.find((o) => o.id === action.option);
       return option && option.state !== cur.state ? moveTo(s, level, option.state) : s;
     }
 
     case 'fix': {
-      if (level.task.type !== 'fix' || cur.awaiting || cur.state === level.task.state) return s;
+      if (s.beat !== 'act' || level.task.type !== 'fix' || cur.state === level.task.state) return s;
       return moveTo(s, level, level.task.state);
     }
 
     case 'predict': {
-      if (!cur.awaiting) return s;
+      if (s.beat !== 'predict' || !cur.awaiting) return s;
       const view = level.states[cur.state];
       if (!view) return s;
-      return patch(s, s.level, {
-        awaiting: false,
-        prediction: { guess: action.guess, actual: kindOf(view) },
-        seen: [...cur.seen, cur.state],
-        done: cur.done || cur.state === level.win,
-      });
+      return {
+        ...patch(s, s.level, {
+          awaiting: false,
+          prediction: { guess: action.guess, actual: kindOf(view) },
+          seen: [...cur.seen, cur.state],
+          done: cur.done || cur.state === level.win,
+        }),
+        beat: 'reveal',
+      };
     }
   }
 }
@@ -120,6 +209,30 @@ export const pieces = (s: StationState): number => s.levels.filter((l) => l.done
 export function chosen(level: Level, lp: LevelProgress): string | null {
   if (level.task.type !== 'choose') return null;
   return level.task.options.find((o) => o.state === lp.state)?.id ?? null;
+}
+
+// ---- 這一拍要讀者看哪裡 ----------------------------------------------------
+
+export type Region = 'chat' | 'shelf' | 'paper' | 'tries' | 'result';
+
+/** 每一拍的焦點區域；其他區域會淡下去，讓讀者知道現在看哪裡。 */
+export function focusOf(station: StationContent, s: StationState): Region[] {
+  const task = station.levels[s.level]!.task;
+  switch (s.beat) {
+    case 'scene':
+      return ['chat'];
+    case 'walk':
+      // 上方的五步流程是進度指示，一直保持彩色，不搶外框
+      return [['chat'], ['shelf'], ['paper'], ['paper'], ['chat', 'tries']][s.step - 1] as Region[];
+    case 'act':
+      return task.type === 'find-line' ? ['paper'] : ['paper', 'chat'];
+    case 'predict':
+      return ['paper'];
+    case 'reveal':
+      return ['chat', 'tries'];
+    case 'done':
+      return ['result', 'paper'];
+  }
 }
 
 // ---- 透視窗要畫什麼 -------------------------------------------------------
@@ -145,10 +258,10 @@ export interface PeekView {
 }
 
 /**
- * step 是透視窗播到第幾步（0 到 5）。0 是還沒開始；5 是她回答完。
+ * step 是透視窗播到第幾步（0 到 5），預設依目前的節拍推算。
  * 文件在第 2 步亮起、紙在第 3 步寫上、回答和「問 3 次」在第 5 步出來。
  */
-export function peek(station: StationContent, s: StationState, step: number): PeekView {
+export function peek(station: StationContent, s: StationState, step: number = stepOf(s)): PeekView {
   const level = station.levels[s.level]!;
   const lp = s.levels[s.level]!;
   const view = level.states[lp.state]!;
@@ -187,7 +300,7 @@ export function peek(station: StationContent, s: StationState, step: number): Pe
       { key: 'ask', kind: 'ask', index: 0, name: null, text: level.ask, hi: false, nudge: false },
     ],
     tries: reveal ? view.tries : null,
-    note: step >= 3 && !lp.awaiting ? (view.note ?? null) : null,
+    note: step >= 3 && !lp.awaiting && s.beat !== 'walk' ? (view.note ?? null) : null,
     answerVisible: reveal,
   };
 }

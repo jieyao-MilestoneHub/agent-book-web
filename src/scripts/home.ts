@@ -49,6 +49,11 @@ export function initHome(): void {
     const hasProgress = doneCount > 0 || anyTerm || Object.keys(progress.levels).length > 0;
     const resetWrap = $('[data-reset-wrap]');
     if (resetWrap) resetWrap.hidden = !hasProgress && !undo;
+    // 第一次來：右邊是「每一站怎麼走」；玩過之後：換成你的進度
+    const firstVisit = $('[data-first-visit]');
+    const returning = $('[data-returning]');
+    if (firstVisit) firstVisit.hidden = hasProgress || Boolean(undo);
+    if (returning) returning.hidden = !(hasProgress || undo);
 
     // 地圖
     for (const btn of $$<HTMLButtonElement>('[data-stop]')) {

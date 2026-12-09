@@ -3,47 +3,44 @@ import { fill } from '../lib/i18n';
 import { addTerm, levelsDone, load, markDone, markLevel, save } from '../lib/progress';
 import type { OutcomeKind, StationContent, Ui } from '../lib/schema';
 import {
-  AWAIT_STEP,
   STEPS,
   canEnter,
   chosen,
+  focusOf,
   init,
   peek,
   pieces,
   reduce,
   type Action,
   type Guess,
+  type Region,
   type StationState,
 } from '../lib/station-machine';
 
 interface StationData {
   num: number;
   station: StationContent;
-  ui: Pick<Ui, 'station' | 'predict' | 'peek'>;
+  ui: Pick<Ui, 'station' | 'predict' | 'peek' | 'guide'>;
   cardHref: string;
 }
 
 const SYMBOL: Record<OutcomeKind, string> = { no: '✗', unsure: '△', yes: '✓' };
-const STEP_MS = 650;
-const narrow = () => globalThis.matchMedia?.('(max-width: 60rem)').matches ?? false;
 
 export function initStation(): void {
   document.documentElement.classList.add('js');
   const data = readJson<StationData>('station-data');
   const app = $('[data-app]');
-  if (!data || !app) return;
+  const guide = $('[data-guide]');
+  if (!data || !app || !guide) return;
   const { station, ui, num } = data;
+  const colon = document.documentElement.lang === 'en' ? ': ' : '：';
 
   let state: StationState = init(station, levelsDone(load(), num));
-  let step = 0;
-  let timer: number | undefined;
-  let focusAfter: string | null = null;
-  let predictShown = false;
-  const colon = document.documentElement.lang === 'en' ? ': ' : '：';
+  /** 換拍之後把焦點帶到引導列的主按鈕；第一次載入不搶焦點。 */
+  let moveFocus = false;
 
   const level = () => station.levels[state.level]!;
   const lp = () => state.levels[state.level]!;
-  const target = () => (lp().awaiting ? AWAIT_STEP : STEPS);
   const outcome = (k: OutcomeKind) => `${SYMBOL[k]} ${station.outcomes[k]}`;
 
   // ---- 進度存檔 ----
@@ -58,151 +55,173 @@ export function initStation(): void {
     save(p);
   };
 
-  // ---- 手機：關卡／透視窗分頁 ----
-  const showPane = (pane: 'level' | 'peek') => {
-    app.dataset.pane = pane;
-    for (const tab of $$<HTMLButtonElement>('[data-tab]')) {
-      const on = tab.dataset.tab === pane;
-      tab.setAttribute('aria-selected', String(on));
-      tab.tabIndex = on ? 0 : -1;
-    }
-  };
-  const tabs = $$<HTMLButtonElement>('[data-tab]');
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => showPane(tab.dataset.tab === 'peek' ? 'peek' : 'level'));
-    tab.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      const other = tabs.find((t) => t !== tab);
-      other?.click();
-      other?.focus();
-    });
-  }
+  // ---- 引導列：現在要做什麼，一次只有一個主按鈕 ----
+  const btn = (label: string, attrs: Record<string, string>, primary = false) =>
+    h('button', { type: 'button', class: primary ? 'btn' : 'btn btn--quiet', ...attrs }, label);
+  const link = (label: string, attrs: Record<string, string>) =>
+    h('button', { type: 'button', class: 'linkbtn', ...attrs }, label);
 
-  // ---- 播放透視窗 ----
-  const stop = () => {
-    if (timer !== undefined) clearInterval(timer);
-    timer = undefined;
-  };
-  const play = () => {
-    stop();
-    if (prefersReducedMotion()) {
-      step = target();
-      render();
-      return;
-    }
-    step = 1;
-    render();
-    timer = window.setInterval(() => {
-      if (step >= target()) {
-        stop();
-        return;
+  const renderGuide = () => {
+    const L = level();
+    const cur = lp();
+    const g = ui.guide;
+    const view = L.states[cur.state]!;
+    let label = '';
+    const text: (Node | string)[] = [];
+    const actions: Node[] = [];
+
+    switch (state.beat) {
+      case 'scene':
+        label = g.labels.scene;
+        text.push(g.scene);
+        actions.push(btn(g.open, { 'data-do': 'next', 'data-primary': '' }, true));
+        break;
+
+      case 'walk': {
+        const p = station.pipeline[state.step - 1]!;
+        label = fill(g.labels.walk, { n: state.step });
+        text.push(cur.awaiting && state.step === 3 ? g.newPaper : p.explain);
+        if (!cur.awaiting) actions.push(btn(g.back, { 'data-do': 'back' }));
+        const nextLabel = cur.awaiting
+          ? g.toPredict
+          : state.step < STEPS
+            ? g.next
+            : cur.done
+              ? g.continue
+              : g.toAct;
+        actions.push(btn(nextLabel, { 'data-do': 'next', 'data-primary': '' }, true));
+        break;
       }
-      step += 1;
-      render();
-      if (step >= target()) stop();
-    }, STEP_MS);
-  };
 
-  const dispatch = (action: Action, after?: () => void) => {
-    const before = state;
-    state = reduce(station, state, action);
-    if (state === before) return;
-    persist(before);
-    after?.();
+      case 'act': {
+        const task = L.task;
+        label = L.prompt;
+        if (task.type === 'find-line') {
+          text.push(task.instruction);
+          if (cur.wrong > 0) text.push(h('span', { class: 'guide__hint' }, task.hint));
+        } else if (task.type === 'choose') {
+          text.push(g.actChoose);
+          const pick = cur.state !== L.start ? chosen(L, cur) : null;
+          task.options.forEach((o, i) =>
+            actions.push(
+              h(
+                'button',
+                {
+                  type: 'button',
+                  // 選對的那個按下去是晴衣藍，選錯的是墨色（照設計稿）
+                  class: o.state === L.win ? 'btn btn--quiet' : 'btn btn--quiet is-ink',
+                  'aria-pressed': String(pick === o.id),
+                  'data-option': o.id,
+                  ...(i === 0 ? { 'data-primary': '' } : {}),
+                },
+                o.label,
+              ),
+            ),
+          );
+        } else {
+          text.push(g.actFix);
+          actions.push(btn(task.label, { 'data-fix': '', 'data-primary': '' }, true));
+        }
+        actions.push(link(g.rewatch, { 'data-do': 'rewatch' }));
+        break;
+      }
+
+      case 'predict':
+        label = g.labels.predict;
+        text.push(ui.predict.question);
+        (['no', 'unsure', 'yes'] as const).forEach((k, i) =>
+          actions.push(btn(outcome(k), { 'data-guess': k, ...(i === 0 ? { 'data-primary': '' } : {}) })),
+        );
+        actions.push(link(ui.predict.skip, { 'data-guess': 'skip' }));
+        break;
+
+      case 'reveal': {
+        label = g.labels.reveal;
+        const pr = cur.prediction;
+        if (pr && pr.guess !== 'skip') {
+          text.push(
+            h(
+              'span',
+              { class: 'compare' },
+              h(
+                'span',
+                { class: 'compare__item' },
+                ui.predict.you,
+                h('span', { class: 'try', 'data-kind': pr.guess }, outcome(pr.guess)),
+              ),
+              h(
+                'span',
+                { class: 'compare__item' },
+                ui.predict.her,
+                h('span', { class: 'try', 'data-kind': pr.actual }, outcome(pr.actual)),
+              ),
+            ),
+            h(
+              'span',
+              { class: 'guide__verdict' },
+              pr.guess === pr.actual ? ui.predict.match : ui.predict.miss,
+            ),
+          );
+        } else if (view.note) text.push(view.note);
+        actions.push(btn(cur.done ? g.continue : g.retry, { 'data-do': 'next', 'data-primary': '' }, true));
+        break;
+      }
+
+      case 'done': {
+        const last = state.level === station.levels.length - 1;
+        label = g.labels.done;
+        text.push(last ? g.doneLast : fill(g.done, { n: pieces(state) }));
+        actions.push(
+          last
+            ? h('a', { class: 'btn', href: data.cardHref, 'data-primary': '' }, ui.station.toCard)
+            : btn(ui.station.next, { 'data-do': 'next', 'data-primary': '' }, true),
+        );
+        actions.push(link(g.rewatch, { 'data-do': 'rewatch' }));
+        break;
+      }
+    }
+
+    $('[data-guide-label]', guide)!.textContent = label;
+    $('[data-guide-text]', guide)!.replaceChildren(...text);
+    $('[data-guide-actions]', guide)!.replaceChildren(...actions);
   };
 
   // ---- 畫面 ----
   const renderHeader = () => {
-    $$<HTMLButtonElement>('.level-btn').forEach((btn, i) => {
+    $$<HTMLButtonElement>('.level-btn').forEach((b, i) => {
       const l = state.levels[i]!;
       const open = canEnter(state, i);
-      btn.textContent = l.done ? '✓' : String(i + 1);
-      btn.dataset.done = String(l.done);
-      btn.setAttribute(
+      b.textContent = l.done ? '✓' : String(i + 1);
+      b.dataset.done = String(l.done);
+      b.setAttribute(
         'aria-label',
         open ? fill(ui.station.level, { n: i + 1 }) : fill(ui.station.levelLocked, { n: i + 1 }),
       );
-      if (i === state.level) btn.setAttribute('aria-current', 'step');
-      else btn.removeAttribute('aria-current');
-      if (open) btn.removeAttribute('aria-disabled');
-      else btn.setAttribute('aria-disabled', 'true');
+      if (i === state.level) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+      if (open) b.removeAttribute('aria-disabled');
+      else b.setAttribute('aria-disabled', 'true');
     });
-    const p = $('[data-pieces]');
-    if (p) p.textContent = fill(ui.station.pieces, { n: pieces(state) });
   };
 
   const renderLevel = () => {
     const L = level();
     const cur = lp();
     const view = L.states[cur.state]!;
-    const answered = !cur.awaiting && step >= STEPS;
 
     $('[data-title]')!.textContent = L.title;
     $('[data-brief]')!.textContent = L.brief;
 
-    const reply = !answered
+    const reply = cur.awaiting
       ? h('p', { class: 'bubble bubble--out bubble--wait' }, ui.peek.waiting)
       : 'quote' in view.answer
         ? h('p', { class: 'bubble bubble--out' }, view.answer.quote)
         : h('p', { class: 'bubble bubble--out bubble--summary' }, view.answer.summary);
     $('[data-chat]')!.replaceChildren(h('p', { class: 'bubble bubble--in' }, L.ask), reply);
 
-    // 任務
-    const task = L.task;
-    let body: Node;
-    if (task.type === 'find-line') {
-      body = h(
-        'div',
-        {},
-        h('p', { class: 'task__body' }, task.instruction),
-        cur.wrong > 0 && !cur.done ? h('p', { class: 'hint', role: 'status' }, task.hint) : null,
-      );
-    } else if (task.type === 'choose') {
-      const pick = cur.seen.length > 1 || cur.state !== L.start ? chosen(L, cur) : null;
-      body = h(
-        'div',
-        { class: 'task__options task__body' },
-        task.options.map((o) =>
-          h(
-            'button',
-            {
-              type: 'button',
-              // 選對的那個按下去是晴衣藍，選錯的是墨色（照設計稿）
-              class: o.state === L.win ? 'btn btn--quiet' : 'btn btn--quiet is-ink',
-              'aria-pressed': String(pick === o.id),
-              'data-key': `opt-${o.id}`,
-              'data-option': o.id,
-              disabled: cur.awaiting,
-            },
-            o.label,
-          ),
-        ),
-      );
-    } else {
-      const fixed = cur.state === task.state;
-      body = h(
-        'div',
-        { class: 'task__body' },
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn btn--quiet',
-            'aria-pressed': String(fixed),
-            'data-key': 'fix',
-            'data-fix': '',
-            disabled: cur.awaiting || fixed,
-          },
-          task.label,
-        ),
-      );
-    }
-    $('[data-task]')!.replaceChildren(h('p', { class: 'task__prompt' }, L.prompt), body);
-
-    // 過關
     const result = $('[data-result]')!;
-    if (cur.done && answered) {
-      const last = state.level === station.levels.length - 1;
+    if (state.beat === 'done') {
+      result.hidden = false;
       result.replaceChildren(
         h(
           'div',
@@ -213,7 +232,7 @@ export function initStation(): void {
             h('strong', {}, ui.station.gotPiece),
             h('span', {}, ui.station.learned),
           ),
-          h('p', { class: 'result__lesson', tabindex: '-1', 'data-key': 'lesson' }, L.lesson),
+          h('p', { class: 'result__lesson' }, L.lesson),
           L.unlock
             ? h(
                 'p',
@@ -222,34 +241,20 @@ export function initStation(): void {
                 ` ${L.unlock.term}${colon}${L.unlock.text}`,
               )
             : null,
-          h(
-            'p',
-            { class: 'result__next' },
-            last
-              ? h('a', { class: 'btn', href: data.cardHref }, ui.station.toCard)
-              : h(
-                  'button',
-                  { type: 'button', class: 'btn', 'data-next-level': '', 'data-key': 'next-level' },
-                  ui.station.next,
-                ),
-          ),
         ),
       );
-    } else result.replaceChildren();
+    } else {
+      result.hidden = true;
+      result.replaceChildren();
+    }
   };
 
   const renderPeek = () => {
     const L = level();
     const cur = lp();
-    const v = peek(station, state, step);
+    const v = peek(station, state);
 
     $$('[data-pipeline] li').forEach((li, i) => (li.dataset.step = v.pipeline[i] ?? 'future'));
-    const explain = $('[data-explain]')!;
-    const p = station.pipeline[step - 1];
-    explain.replaceChildren(...(p ? [h('strong', {}, fill(ui.peek.stepOf, { n: step })), p.explain] : []));
-    ($('[data-prev]') as HTMLButtonElement).disabled = step <= 1;
-    ($('[data-next]') as HTMLButtonElement).disabled = step >= target();
-    ($('[data-replay]') as HTMLButtonElement).disabled = false;
 
     $('[data-shelf]')!.replaceChildren(
       ...v.shelf.map((d) =>
@@ -262,7 +267,7 @@ export function initStation(): void {
       h('li', { class: 'shelf__more' }, fill(ui.peek.more, { more: station.shelf.more })),
     );
 
-    const clickable = L.task.type === 'find-line' && !cur.done && step >= 3;
+    const clickable = state.beat === 'act' && L.task.type === 'find-line' && !cur.done;
     $('[data-paper]')!.replaceChildren(
       ...v.paper.map((line) => {
         const tag =
@@ -290,11 +295,7 @@ export function initStation(): void {
           'li',
           {},
           clickable
-            ? h(
-                'button',
-                { ...attrs, type: 'button', 'data-line': line.key, 'data-key': `line-${line.key}` },
-                inner,
-              )
+            ? h('button', { ...attrs, type: 'button', 'data-line': line.key }, inner)
             : h('div', attrs, inner),
         );
       }),
@@ -304,149 +305,79 @@ export function initStation(): void {
     note.hidden = !v.note;
     note.textContent = v.note ?? '';
 
-    // 先猜再看
-    const predict = $('[data-predict]')!;
-    if (cur.awaiting && step >= AWAIT_STEP) {
-      predict.replaceChildren(
-        h(
-          'div',
-          { class: 'predict' },
-          h('p', { class: 'predict__q', tabindex: '-1', 'data-key': 'predict-q' }, ui.predict.question),
-          h(
-            'div',
-            { class: 'predict__options' },
-            (['no', 'unsure', 'yes'] as const).map((k) =>
-              h(
-                'button',
-                { type: 'button', class: 'btn btn--quiet btn--small', 'data-guess': k },
-                outcome(k),
-              ),
-            ),
-          ),
-          h('button', { type: 'button', class: 'linkbtn', 'data-guess': 'skip' }, ui.predict.skip),
-        ),
-      );
-      // 猜的框第一次出現時，把焦點帶過去
-      if (!predictShown && !focusAfter) focusAfter = 'predict-q';
-      predictShown = true;
-    } else {
-      predict.replaceChildren();
-      predictShown = false;
-    }
-
     $('[data-tries]')!.replaceChildren(
       h('span', { class: 'tries__label' }, ui.peek.tries),
       ...(v.tries
         ? v.tries.map((k) => h('span', { class: 'try', 'data-kind': k }, outcome(k)))
         : [0, 1, 2].map(() => h('span', { class: 'try', 'data-kind': 'pending' }, ui.peek.waiting))),
     );
+  };
 
-    const compare = $('[data-compare]')!;
-    const pr = cur.prediction;
-    if (pr && pr.guess !== 'skip' && step >= STEPS) {
-      compare.replaceChildren(
-        h(
-          'div',
-          { class: 'compare', role: 'status' },
-          h(
-            'span',
-            { class: 'compare__item' },
-            ui.predict.you,
-            h('span', { class: 'try', 'data-kind': pr.guess }, outcome(pr.guess)),
-          ),
-          h(
-            'span',
-            { class: 'compare__item' },
-            ui.predict.her,
-            h('span', { class: 'try', 'data-kind': pr.actual }, outcome(pr.actual)),
-          ),
-          h('p', { class: 'compare__verdict' }, pr.guess === pr.actual ? ui.predict.match : ui.predict.miss),
-        ),
-      );
-    } else compare.replaceChildren();
+  /** 這一拍要看的區域亮著，其他淡下去。 */
+  const renderFocus = () => {
+    const focus = focusOf(station, state);
+    app.dataset.beat = state.beat;
+    for (const region of $$('[data-region]', app))
+      region.dataset.focus = String(focus.includes(region.dataset.region as Region));
   };
 
   const render = () => {
-    const active = document.activeElement as HTMLElement | null;
-    const key = focusAfter ?? (app.contains(active) ? (active?.dataset.key ?? null) : null);
-    focusAfter = null;
     renderHeader();
     renderLevel();
     renderPeek();
-    if (key) {
-      const el = $<HTMLElement>(`[data-key="${key}"]`, app);
-      if (el && el !== document.activeElement) {
-        el.focus({ preventScroll: true });
-        el.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-      }
+    renderFocus();
+    renderGuide();
+    if (moveFocus) {
+      moveFocus = false;
+      $<HTMLElement>('[data-primary]', guide)?.focus({ preventScroll: true });
     }
   };
 
+  /** 換拍後，第一個焦點區域不在畫面裡就捲過去。 */
+  const bringIntoView = () => {
+    const first = $<HTMLElement>('[data-focus="true"]', app);
+    if (!first) return;
+    const r = first.getBoundingClientRect();
+    const bottomEdge = window.innerHeight - guide.offsetHeight;
+    if (r.top >= 0 && r.bottom <= bottomEdge) return;
+    first.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+
+  const dispatch = (action: Action) => {
+    const before = state;
+    state = reduce(station, state, action);
+    if (state === before) return;
+    persist(before);
+    // 點錯紙上的行：焦點留在紙上，讓讀者繼續找；其他情況帶到引導列的主按鈕
+    const stayOnPaper = action.type === 'line' && state.beat === 'act';
+    moveFocus = !stayOnPaper;
+    render();
+    if (stayOnPaper) $<HTMLElement>(`[data-line="${action.doc}"]`, app)?.focus();
+    else bringIntoView();
+  };
+
   // ---- 事件 ----
-  app.addEventListener('click', (e) => {
+  const onClick = (e: Event) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!t || t.hasAttribute('disabled')) return;
+    const d = t.dataset;
+    if (d.do === 'next') dispatch({ type: 'next' });
+    else if (d.do === 'back') dispatch({ type: 'back' });
+    else if (d.do === 'rewatch') dispatch({ type: 'rewatch' });
+    else if (d.line) dispatch({ type: 'line', doc: d.line });
+    else if (d.option) dispatch({ type: 'choose', option: d.option });
+    else if (d.fix !== undefined) dispatch({ type: 'fix' });
+    else if (d.guess) dispatch({ type: 'predict', guess: d.guess as Guess });
+  };
+  app.addEventListener('click', onClick);
+  guide.addEventListener('click', onClick);
 
-    if (t.dataset.line) {
-      dispatch({ type: 'line', doc: t.dataset.line }, () => {
-        if (lp().done) {
-          focusAfter = 'lesson';
-          step = STEPS;
-          showPane('level');
-        }
-      });
-      render();
-    } else if (t.dataset.option) {
-      dispatch({ type: 'choose', option: t.dataset.option }, () => {
-        if (narrow()) showPane('peek');
-        play();
-      });
-    } else if (t.dataset.fix !== undefined) {
-      dispatch({ type: 'fix' }, () => {
-        if (narrow()) showPane('peek');
-        play();
-      });
-    } else if (t.dataset.guess) {
-      dispatch({ type: 'predict', guess: t.dataset.guess as Guess }, () => {
-        stop();
-        step = STEPS;
-        render();
-        $<HTMLElement>('[data-compare] .compare, [data-tries]', app)?.scrollIntoView({ block: 'nearest' });
-        if (lp().done && narrow()) {
-          // 手機上過關的說明在「關卡」分頁，讓讀者自己點過去
-          const tab = $<HTMLButtonElement>('[data-tab="level"]');
-          tab?.focus();
-        } else focusAfter = null;
-      });
-    } else if (t.dataset.nextLevel !== undefined) {
-      dispatch({ type: 'go', level: state.level + 1 }, () => {
-        focusAfter = null;
-        play();
-        $<HTMLElement>('[data-title]')?.focus();
-      });
-    } else if (t.hasAttribute('data-prev')) {
-      stop();
-      step = Math.max(1, step - 1);
-      render();
-    } else if (t.hasAttribute('data-next')) {
-      stop();
-      step = Math.min(target(), step + 1);
-      render();
-    } else if (t.hasAttribute('data-replay')) {
-      play();
-    }
-  });
-
-  for (const btn of $$<HTMLButtonElement>('.level-btn')) {
-    btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.level);
-      if (!canEnter(state, i) || i === state.level) return;
-      dispatch({ type: 'go', level: i }, () => {
-        showPane('level');
-        play();
-      });
+  for (const b of $$<HTMLButtonElement>('.level-btn')) {
+    b.addEventListener('click', () => {
+      const i = Number(b.dataset.level);
+      if (canEnter(state, i)) dispatch({ type: 'go', level: i });
     });
   }
 
-  play();
+  render();
 }
