@@ -1,10 +1,12 @@
-# 安全政策／Security policy
+# 安全政策
+
+**繁體中文** | [English](SECURITY.en.md)
 
 ## 回報漏洞
 
 請**不要**在公開 issue 裡回報安全問題。
 
-請用 GitHub 的私密回報：到本 repo 的 **Security → Report a vulnerability**（Private vulnerability reporting）。我們會在 7 天內回覆。
+請用 GitHub 的私密回報：到本 repo 的 **Security → Report a vulnerability**。我們會在 7 天內回覆。
 
 ## 範圍
 
@@ -20,8 +22,5 @@
 - 瀏覽器端只用 `textContent` 與 DOM API 建立內容，ESLint 禁止 `innerHTML`
 - 不使用 cookie、分析或任何外部腳本，字體全部自架
 - 進度只存在讀者自己瀏覽器的 localStorage，不含個人資料
-- GitHub Actions 釘在 commit SHA，權限最小化；Dependabot 每週更新
-
----
-
-Please report vulnerabilities privately through **Security → Report a vulnerability** on this repository, not in public issues. We aim to respond within 7 days.
+- `main` 分支受保護：必須透過 pull request、CI 通過才能合併，禁止強制推送
+- GitHub Actions 釘在 commit SHA，權限最小化；Dependabot 與 secret scanning 已開啟

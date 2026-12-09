@@ -1,0 +1,54 @@
+# Contributing
+
+[繁體中文](CONTRIBUTING.md) | **English**
+
+Thanks for helping. Before you start, read “Teaching design” and “Content rules” in the [README](README.en.md).
+
+## Workflow
+
+```sh
+npm ci
+npm run dev
+```
+
+`main` is protected: work on a branch, open a pull request, and it merges (squashed) once CI passes. Before opening one, run locally:
+
+```sh
+npm run check && npm run lint && npm test && npm run test:e2e
+```
+
+CI runs the same checks, and also confirms the Simplified Chinese content is in sync with the Traditional and that `npm audit` finds no high-severity issues.
+
+## Changing copy
+
+- The source text is `src/content/zh-hant/`. After editing it, run `npm run gen:zh-hans` to regenerate Simplified Chinese, then **read the result**, especially words that differ across the strait (資料, 程式). The conversion rules are in `scripts/gen-zh-hans.mjs`.
+- English lives in `src/content/en/` and is kept in sync by hand. A unit test checks that all three locales have the same level structure.
+- Lines spoken by Xiao Qing or a customer may only come from the measured responses recorded in the book’s `02_全書設定檔`. **Don’t write new ones**, and don’t create combinations the book never tested.
+- Use full-width punctuation in Chinese and curly quotes (’ “ ”) in English. No dashes anywhere on the site.
+
+## Adding a station
+
+1. Find the recorded lines and measured results for that chapter in the book’s settings file.
+2. Copy `src/content/zh-hant/station-02.json` to `station-0N.json` and fill in:
+   - `docs`: the documents that appear in the file cabinet and on the page
+   - `levels`: three levels, each with a `task` (`find-line` to click a line, `choose` to pick one, `fix` to edit) and `states` (what is on the page, what she says, and the “ask 3 times” result in each state)
+   - `card`: the six station-card questions
+3. Add the new file to `bundle()` in `src/lib/i18n.ts`, and set the station’s `playable` to `true` in `stations.json`.
+4. Generate Simplified Chinese and add the English translation.
+5. Run `npm test`: the schema catches misspelt document names or states.
+
+If the three task types in `station-machine.ts` aren’t enough, open an issue first rather than adding a one-off case for a single station.
+
+## Design rules
+
+- Colours, fonts and spacing always come from the tokens in `src/styles/tokens.css`; no hard-coded colours or pixel spacing.
+- No inline `style="..."`: the CSP blocks it.
+- Every interactive element has `:focus-visible` and a hit area of at least 44px.
+- Animate only `transform` and `opacity`, and support `prefers-reduced-motion`.
+- Never signal state by colour alone (✓ ✗ △, dashed borders, text).
+- In the browser, build DOM with `textContent` or `h()` from `src/scripts/dom.ts` only.
+
+## Commits and pull requests
+
+- One change per pull request, saying what changed and why.
+- For interface changes, attach before-and-after screenshots (one desktop, one phone).

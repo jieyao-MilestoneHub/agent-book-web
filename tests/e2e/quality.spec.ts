@@ -70,3 +70,20 @@ test('沒有任何 CSP 違規（字體、腳本、樣式都從自己的網域來
   for (const path of ALL) await page.goto(path, { waitUntil: 'networkidle' });
   expect(violations).toEqual([]);
 });
+
+test('英文頁面只有英文：除了語言切換，不夾雜中文', async ({ page }) => {
+  for (const path of PAGES.map((p) => `/en${p}`)) {
+    await page.goto(path);
+    const leaks = await page.evaluate(() => {
+      const out: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!el || el.closest('script, [lang]:not(html)') || !el.checkVisibility()) continue;
+        if (/[㐀-鿿]/.test(n.textContent ?? '')) out.push(n.textContent!.trim());
+      }
+      return out;
+    });
+    expect(leaks, path).toEqual([]);
+  }
+});
