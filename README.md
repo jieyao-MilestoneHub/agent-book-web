@@ -1,121 +1,51 @@
-# AgentMap：《Agent 理解地圖》互動網站
+# Agent 理解地圖：互動網站
 
 **繁體中文** | [English](README.en.md)
 
-跟著晴衣選物的 AI 客服小晴，從顧客的一句問題走到她的一句回答。九站，每站對應書裡的一章：先看她出錯，再動手改一個設定，親眼看她的回答怎麼變。
+不會寫程式，也能看懂 AI 客服在做什麼。跟著晴衣選物的客服小晴闖關：先看她答錯，再打開她看到的東西，動手改一個地方，親眼看她的回答怎麼變。
 
-讀者不需要會寫程式。網站只放讀者會做的判斷（找出錯的那一行、替店長做決定、動手改文件），不出現「混合檢索」「權重」「相似度門檻」這類參數。
+**[開始玩](https://jieyao-milestonehub.github.io/agent-book-web/)**　｜　網站也有 [简体中文](https://jieyao-milestonehub.github.io/agent-book-web/zh-hans/) 和 [English](https://jieyao-milestonehub.github.io/agent-book-web/en/) 版
 
-## 網站有什麼
+## 適合誰
 
-| 頁面     | 路徑                 | 內容                                                   |
-| -------- | -------------------- | ------------------------------------------------------ |
-| 首頁地圖 | `/`                  | 九站蛇行地圖、站點預覽、你的進度、解鎖的新詞、書的目錄 |
-| 站內     | `/stations/02/`      | 三關闖關，右邊是一直開著的透視窗                       |
-| 站卡     | `/stations/02/card/` | 補上的拼圖、站卡六問、下一站伏筆                       |
+PM、求職者、學生：想弄懂 AI 客服為什麼會答錯、該從哪裡改，但不想寫程式的人。網站裡沒有參數要調，只有你本來就會做的判斷：找出錯的那一行、替店長做決定、動手改文件。
 
-三種語系：繁體中文（`/`）、简体中文（`/zh-hans/`）、English（`/en/`）。目前開放第 2 站「找資料」，其他站可以預覽，標示「製作中」。
+## 九站在學什麼
 
-## 教學設計：為什麼這樣做
+每一站對應書裡的一章。目前開放第 2 站，其他站可以先在地圖上預覽。
 
-每一個機制都有學習研究的根據，而且只用書裡實測登記過的原話，不編造小晴的回答。
+| 站                | 這站要回答的問題                                               | 對應章  | 狀態                                                                      |
+| ----------------- | -------------------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
+| 01 模型與系統提示 | 在指令裡寫「不確定就說不知道」，它能照做到什麼程度？           | 第 1 章 | 製作中                                                                    |
+| 02 找資料         | FAQ 都給它了，它還會答錯嗎？                                   | 第 2 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/02/) |
+| 03 工具           | 顧客只說「我的訂單到哪了」，它該先問清楚，還是自己猜一筆去查？ | 第 3 章 | 製作中                                                                    |
+| 04 迴圈與記憶     | 退貨辦到一半顧客改口要換貨，它會不會兩張單都開？               | 第 4 章 | 製作中                                                                    |
+| 05 分流           | 顧客問個運費，也要等它想十秒嗎？                               | 第 5 章 | 製作中                                                                    |
+| 06 防線與轉真人   | 說錯一次就要公司賠的問題，還能讓它自己答嗎？                   | 第 6 章 | 製作中                                                                    |
+| 07 評估           | 改了一句語氣，怎麼知道沒有改壞別的？                           | 第 7 章 | 製作中                                                                    |
+| 08 框架           | 換了框架，什麼沒有變？                                         | 第 8 章 | 製作中                                                                    |
+| 09 上線之後       | 一次退貨對話，錢花在哪？                                       | 第 9 章 | 製作中                                                                    |
 
-1. **先猜再看**（Predict–Observe–Explain）
-   - 讀者每做一個新決定（第 2 關選聽誰的、第 3 關改文件），透視窗先換上新的那張紙，停在「模型讀紙」。
-   - 讀者先猜她會答 ✗ 不能退、△ 不敢保證，還是 ✓ 可以退，再揭曉。猜錯不扣分，畫面只說「看透視窗，找找差在哪一步」。
-   - 先預測再看到答案，對預測過的題目有中等的學習效果（St. Hilaire 等人 2024 的預測題統合分析，g = 0.54）。而且讀者猜的對象，正是這個網站要教的事：看紙上寫了什麼，推出模型會說什麼。
-2. **先嘗試，再說明**（Productive Failure，Sinha & Kapur 2021，53 篇研究的統合分析）
-   - 每關先讓讀者動手，「這關學到的」放在過關之後。
-   - 第 1 關點錯時，提示分兩層：先給書裡登記的提示，第二次點錯才把對的那一行加上虛線框，只指方向，不直接給答案。
-3. **錯了要說為什麼**（Wisniewski, Zierer & Hattie 2020：回饋的效果取決於它帶了多少資訊）
-   - 選錯不只顯示錯，透視窗會把選錯的那一次重播出來，附上登記過的說明。
-4. **讀者自己控制節奏**（Mayer 的分段、提示、鄰近原則）
-   - 透視窗的五步可以上一步、下一步、重播，每一步配一句白話說明。
-   - 系統設定「減少動態」時不自動播放。
-   - 手機上「關卡／透視窗」分頁切換，答題後自動切到透視窗，看結果不用捲過一整頁。
-5. **間隔提取**（測試效應）
-   - 走完一站、回到地圖時，下一站的預覽先從上一站的站卡抽一題，讀者先想一下再翻開答案。
-6. **進度與詞庫**
-   - 進度存在瀏覽器的 localStorage，只記過了哪幾關、哪一站走完、解鎖了哪些新詞，不存任何個人資料。可以清除，清除後也能復原。
+## 怎麼玩，學得最多
 
-不做：積分、排行榜、計時。這些和理解本身無關，只會增加負擔。
+1. **先猜再看。** 每次你做完決定，網站會先讓你猜小晴會怎麼答。就算沒把握也猜一個，別按「直接看結果」。猜錯的地方，就是這一站真正要教你的地方。
+2. **一步一步看透視窗。** 揭曉之後，用「上一步／下一步」把五個步驟走一遍，找出是哪一步讓答案變了：紙上換了哪一段文件？
+3. **點錯沒關係。** 提示有兩層，先給方向，再指出範圍，不會直接告訴你答案。先自己找，記得比較牢。
+4. **站卡先答再翻。** 拿到站卡後，先在心裡回答每一題，再點開對照。
+5. **隔天再回來。** 回到地圖時，下一站的預覽會抽一題上一站的站卡考你。隔一段時間再回想，比當天重讀一遍記得久。
+6. **玩完一站，再讀書裡對應的那一章。** 網站讓你先有感覺，書裡有完整的拆解、實測數字與來源。
 
-## 開發
+## 你的進度
 
-需要 Node.js 22 以上。
+進度只存在你自己的瀏覽器裡：不用註冊，也不收集任何資料。換瀏覽器或換裝置會從頭開始。在共用電腦上玩完，可以到首頁按「清除進度」（按錯了還能復原）。
 
-```sh
-npm ci                 # 照 lockfile 安裝
-npm run dev            # 本機開發 http://localhost:4321
-npm run check          # 型別檢查
-npm run lint           # ESLint + Prettier
-npm test               # 單元測試（關卡狀態、進度存檔）
-npm run test:e2e       # 端對端測試：完整走一站、無障礙（axe）、CSP、無 JS、橫向捲動
-npm run build          # 輸出靜態網站到 dist/
-```
+## 關於這本書
 
-## 專案結構
+《Agent 理解地圖》預計 2027 年一月底以電子書出版。早鳥表單和電子報連結準備中。
 
-```
-src/
-  content/            # 所有文字內容，依語系分資料夾
-    zh-hant/          #   原稿（繁體中文）
-    zh-hans/          #   由 npm run gen:zh-hans 從繁體產生，再人工校對
-    en/               #   英文翻譯
-  lib/
-    schema.ts         # 內容的 Zod schema，資料有錯 build 就失敗
-    station-machine.ts# 一站三關的狀態（純函式，有單元測試）
-    progress.ts       # 進度存檔
-    i18n.ts           # 語系、路徑
-  components/         # 頁面元件（Astro）
-  scripts/            # 瀏覽器端互動，原生 TypeScript，不用前端框架
-  styles/             # tokens.css（書的 C 風格）、base.css、site.css
-  pages/              # 路由：/、/zh-hans/、/en/
-docs/design/          # 原始設計交接稿（Claude Design 畫布匯出）
-tests/                # unit（Vitest）、e2e（Playwright）
-```
+## 其他
 
-## 內容規則
-
-- 小晴與顧客的每一句原話、每個「問 3 次」的結果，都來自書的 `02_全書設定檔` 登記的實測原文。**不要自己編小晴的回答，也不要做書裡沒有實測過的組合。**
-- 書中不出現版本號（v0、v1），網站也一樣。
-- 方括號 `[...]`、`［...］` 是待補的佔位文字，上線前要換掉。
-- `pipeline[].reviewed: false` 的透視窗說明是網站新增的草稿，等作者確認。
-- 英文版的小晴回答是翻譯，頁面上會註明原話是中文實測。
-
-新增一站的方法寫在 [CONTRIBUTING.md](CONTRIBUTING.md)。
-
-## 安全與隱私
-
-- 完全靜態，沒有後端、沒有 cookie、沒有分析或追蹤腳本。
-- 字體全部自己架設，不連 Google Fonts 或任何外部網域（e2e 測試會檢查）。
-- 每頁都有 Content Security Policy：`default-src 'self'`，腳本和樣式用雜湊放行。
-- 瀏覽器端一律用 `textContent` 建 DOM，ESLint 禁止 `innerHTML`。
-- GitHub Actions 釘在 commit SHA、權限最小化；Dependabot 每週檢查套件。
-
-回報安全問題請看 [SECURITY.md](SECURITY.md)。
-
-## 部署
-
-`npm run build` 產生的 `dist/` 可以放到任何靜態主機。
-
-- **GitHub Pages**：到 Settings → Pages，把 Source 設成 GitHub Actions，再到 Actions 手動執行 `Deploy to GitHub Pages`。
-- **子路徑**：部署在子路徑時，設定環境變數 `BASE_PATH`（例如 `/agent-book-web/`）和 `SITE_URL`。
-- **Netlify／Cloudflare Pages**：會自動套用 `public/_headers` 裡的安全標頭。
-
-上線前要補的連結（早鳥表單、電子報）在 `src/site.config.ts`。
-
-## 授權
-
-- **程式碼**：[MIT](LICENSE)（授權條文以英文原文為準）。
-- **書的文字、小晴與顧客的對話、站卡內容**（`src/content/`、`docs/design/`）：保留所有權利，見 [CONTENT-LICENSE.md](CONTENT-LICENSE.md)。
-- **字體**：Noto Sans TC／SC／Latin、IBM Plex Mono、LXGW WenKai（SIL Open Font License 1.1），透過 Fontsource 與 lxgw-wenkai-webfont 自架。
-
-## 參考文獻
-
-- Sinha, T., & Kapur, M. (2021). When problem solving followed by instruction works: Evidence for productive failure. _Review of Educational Research_, 91(5). doi:10.3102/00346543211019105
-- Wisniewski, B., Zierer, K., & Hattie, J. (2020). The power of feedback revisited: A meta-analysis of educational feedback research. _Frontiers in Psychology_, 10, 3087. doi:10.3389/fpsyg.2019.03087
-- St. Hilaire, K. J., Chan, J. C. K., & Ahn, D. (2024). Guessing as a learning intervention: A meta-analytic review of the prequestion effect. _Psychonomic Bulletin & Review_, 31, 411–441. doi:10.3758/s13423-023-02353-8
-- Pan, S. C., & Carpenter, S. K. (2023). Prequestioning and pretesting effects: A review of empirical research, theoretical perspectives, and implications for educational practice. _Educational Psychology Review_. doi:10.1007/s10648-023-09814-5
-- Mayer, R. E. (2021). _Multimedia Learning_ (3rd ed.). Cambridge University Press.
-- Roediger, H. L., & Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. _Psychological Science_, 17(3), 249–255.
+- 為什麼這樣設計，背後的學習研究：[教學設計](docs/teaching-design.md)
+- 發現錯字、看不懂的地方，或有建議：[開一個 issue](https://github.com/jieyao-MilestoneHub/agent-book-web/issues)
+- 想參與開發：[貢獻指南](CONTRIBUTING.md)
+- 授權：程式碼採 [MIT](LICENSE)；書的文字與對話保留所有權利（[內容授權](CONTENT-LICENSE.md)）

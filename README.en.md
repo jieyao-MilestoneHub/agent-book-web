@@ -1,121 +1,51 @@
-# AgentMap: the interactive companion to _The Agent Map_
+# The Agent Map: interactive site
 
 [繁體中文](README.md) | **English**
 
-Follow Xiao Qing, the AI support assistant at Qingyi Select, from a customer’s question to her reply. There are nine stations, one for each chapter of the book. At each one you watch her get something wrong, change one setting yourself, and see how her answer changes.
+See what an AI support assistant is actually doing, no coding needed. Play through stations with Xiao Qing, the assistant at Qingyi Select: watch her get it wrong, open up what she saw, change one thing yourself, and see how her answer changes.
 
-Readers don’t need to code. The site only asks for judgements a reader would actually make: spot the line that caused the mistake, decide as the store owner, fix the document. It never exposes parameters such as “hybrid search”, “weights” or “similarity thresholds”.
+**[Start playing](https://jieyao-milestonehub.github.io/agent-book-web/en/)**　|　Also in [繁體中文](https://jieyao-milestonehub.github.io/agent-book-web/) and [简体中文](https://jieyao-milestonehub.github.io/agent-book-web/zh-hans/)
 
-## What’s on the site
+## Who it’s for
 
-| Page         | Path                    | Contents                                                                                                      |
-| ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Map          | `/en/`                  | The nine-station route map, a preview of each station, your progress, unlocked words, the book’s chapter list |
-| Station      | `/en/stations/02/`      | Three levels, with the “look inside” panel always open beside them                                            |
-| Station card | `/en/stations/02/card/` | The piece you filled in, the six station-card questions, a hint of the next station                           |
+Product managers, job seekers and students who want to understand why an AI assistant gets things wrong and where to fix it, without writing code. There are no parameters to tune, only judgements you already know how to make: spot the line that caused the mistake, decide as the store owner, fix the document.
 
-Three locales, each at its own URL: Traditional Chinese (`/`), Simplified Chinese (`/zh-hans/`) and English (`/en/`). Station 2, “Looking things up”, is open; the other stations can be previewed and are marked “Being built”.
+## What the nine stations cover
 
-## Teaching design: why it works this way
+Each station matches a chapter of the book. Station 2 is open; the others can be previewed on the map.
 
-Each mechanism is grounded in learning research, and uses only replies recorded in the book’s test log. Xiao Qing’s answers are never invented.
+| Station                         | The question it answers                                                                           | Chapter | Status                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| 01 Model and system prompt      | You told it “if you’re not sure, say you don’t know.” How far will it follow that?                | 1       | Being built                                                                  |
+| 02 Looking things up            | We gave it the FAQ. Can it still get the answer wrong?                                            | 2       | [Open](https://jieyao-milestonehub.github.io/agent-book-web/en/stations/02/) |
+| 03 Tools                        | The customer only says “where’s my order?” Should it ask first, or guess an order and look it up? | 3       | Being built                                                                  |
+| 04 Loops and memory             | Halfway through a return, the customer switches to an exchange. Will it open both?                | 4       | Being built                                                                  |
+| 05 Routing                      | A customer asks about shipping costs. Do they have to wait ten seconds while it thinks?           | 5       | Being built                                                                  |
+| 06 Guardrails and human handoff | If one wrong answer means the company pays, should it still answer on its own?                    | 6       | Being built                                                                  |
+| 07 Evaluation                   | You changed one line about tone. How do you know nothing else broke?                              | 7       | Being built                                                                  |
+| 08 Frameworks                   | After switching frameworks, what stayed the same?                                                 | 8       | Being built                                                                  |
+| 09 After launch                 | One return conversation: where does the money go?                                                 | 9       | Being built                                                                  |
 
-1. **Predict, then observe** (Predict–Observe–Explain)
-   - Each time the reader makes a new choice (whose word wins in level 2, fixing the document in level 3), the panel first shows the new page sent to the model and stops at “Model reads”.
-   - The reader guesses whether she will answer ✗ no returns, △ can’t promise, or ✓ can return, and only then sees the reply. A wrong guess costs nothing; the page just says “look inside and find the step where it changed”.
-   - Guessing before seeing the answer gives a moderate learning benefit for the questions guessed (St. Hilaire et al. 2024 meta-analysis of the prequestion effect, g = 0.54). Here the reader guesses exactly what the site teaches: what the model will say, given what is on its page.
-2. **Try first, explanation after** (Productive Failure; Sinha & Kapur 2021, a meta-analysis of 53 studies)
-   - Each level starts with the reader acting; “What this level showed” comes only after it is solved.
-   - Wrong clicks in level 1 get two tiers of hints: first the hint recorded in the book, then, on a second miss, a dashed outline around the right line. It points the way without giving the answer.
-3. **Feedback that says why** (Wisniewski, Zierer & Hattie 2020: feedback works according to the information it carries)
-   - A wrong choice is not just marked wrong. The panel replays that choice, with the recorded explanation.
-4. **Self-paced** (Mayer’s segmenting, signalling and contiguity principles)
-   - The five steps of the panel can be stepped back, forward and replayed, each with one plain-language line.
-   - With “reduce motion” set in the system, nothing plays automatically.
-   - On phones, “Level” and “Look inside” are tabs, and the page switches to “Look inside” after each answer, so the result is never a long scroll away.
-5. **Spaced recall** (the testing effect)
-   - Back on the map after finishing a station, the next station’s preview asks one question from the previous station card. The reader thinks first, then reveals the answer.
-6. **Progress and glossary**
-   - Progress is kept in the browser’s localStorage: which levels are done, which station is finished, which words are unlocked. No personal data. It can be cleared, and the clear can be undone.
+## How to learn the most
 
-Left out on purpose: points, leaderboards and timers. They don’t help understanding and add load.
+1. **Guess before you look.** After each choice, the site asks you to predict Xiao Qing’s reply. Guess even if you’re unsure, and skip “Just show me”. Where your guess is wrong is exactly what the station is there to teach.
+2. **Step through the “look inside” panel.** Once the answer is out, use “Previous step” and “Next step” to walk the five steps and find the one that changed her answer: which document on the page was swapped?
+3. **Wrong clicks are fine.** Hints come in two tiers, first a direction, then a narrower area; they never just hand you the answer. Finding it yourself makes it stick.
+4. **Answer the station card before opening it.** When you get the card, answer each question in your head first, then open it to compare.
+5. **Come back the next day.** On the map, the next station’s preview asks one question from the last station card. Recalling after a gap lasts longer than rereading the same day.
+6. **Read the matching chapter after each station.** The site gives you the feel for it; the book has the full breakdown, measured numbers and sources.
 
-## Development
+## Your progress
 
-Requires Node.js 22 or later.
+Progress is kept only in your own browser: no sign-up, and nothing is collected. A different browser or device starts from scratch. On a shared computer, use “Clear progress” on the map page when you’re done (and “Undo” if you clicked it by mistake).
 
-```sh
-npm ci                 # install from the lockfile
-npm run dev            # local dev server at http://localhost:4321
-npm run check          # type check
-npm run lint           # ESLint + Prettier
-npm test               # unit tests (level state, saved progress)
-npm run test:e2e       # end-to-end: a full station, accessibility (axe), CSP, no-JS, horizontal scroll
-npm run build          # static site in dist/
-```
+## About the book
 
-## Project structure
+_The Agent Map_ (published in Traditional Chinese) is planned as an ebook for late January 2027. The early-bird form and newsletter links are coming soon.
 
-```
-src/
-  content/            # all copy, one folder per locale
-    zh-hant/          #   the source text (Traditional Chinese)
-    zh-hans/          #   generated from zh-hant by npm run gen:zh-hans, then proofread
-    en/               #   English translation
-  lib/
-    schema.ts         # Zod schema for the content; bad data fails the build
-    station-machine.ts# state of a station’s three levels (pure functions, unit tested)
-    progress.ts       # saved progress
-    i18n.ts           # locales and paths
-  components/         # page components (Astro)
-  scripts/            # in-browser interaction, plain TypeScript, no client framework
-  styles/             # tokens.css (the book’s style), base.css, site.css
-  pages/              # routes: /, /zh-hans/, /en/
-docs/design/          # the original design handoff (exported from a Claude Design canvas)
-tests/                # unit (Vitest), e2e (Playwright)
-```
+## More
 
-## Content rules
-
-- Every line spoken by Xiao Qing or a customer, and every “ask 3 times” result, comes from the measured responses recorded in the book’s `02_全書設定檔` (master settings file). **Don’t write new replies for her, and don’t create combinations the book never tested.**
-- The book never shows version numbers (v0, v1), and neither does the site.
-- Text in square brackets `[...]` or `［...］` is a placeholder and must be replaced before launch.
-- Panel explanations with `pipeline[].reviewed: false` are drafts written for the site and await the author’s review.
-- Xiao Qing’s replies in English are translations; the English pages say the originals were recorded in Chinese.
-
-How to add a station is in [CONTRIBUTING.en.md](CONTRIBUTING.en.md).
-
-## Security and privacy
-
-- Fully static: no backend, no cookies, no analytics or tracking scripts.
-- All fonts are self-hosted; nothing loads from Google Fonts or any other domain (checked by the e2e tests).
-- Every page has a Content Security Policy: `default-src 'self'`, with scripts and styles allowed by hash.
-- In the browser, the DOM is built with `textContent` only; ESLint forbids `innerHTML`.
-- GitHub Actions are pinned to commit SHAs with least privilege; Dependabot checks dependencies weekly.
-
-To report a security issue, see [SECURITY.en.md](SECURITY.en.md).
-
-## Deployment
-
-`npm run build` produces `dist/`, which any static host can serve.
-
-- **GitHub Pages**: in Settings → Pages, set Source to GitHub Actions, then run “Deploy to GitHub Pages” from the Actions tab.
-- **Sub-path**: when deploying under a sub-path, set the `BASE_PATH` (for example `/agent-book-web/`) and `SITE_URL` environment variables.
-- **Netlify / Cloudflare Pages**: the security headers in `public/_headers` apply automatically.
-
-Links still to fill in before launch (early-bird form, newsletter) live in `src/site.config.ts`.
-
-## Licences
-
-- **Code**: [MIT](LICENSE).
-- **The book’s text, the dialogue of Xiao Qing and the customers, and the station cards** (`src/content/`, `docs/design/`): all rights reserved; see [CONTENT-LICENSE.en.md](CONTENT-LICENSE.en.md).
-- **Fonts**: Noto Sans TC / SC / Latin, IBM Plex Mono and LXGW WenKai (SIL Open Font License 1.1), self-hosted through Fontsource and lxgw-wenkai-webfont.
-
-## References
-
-- Sinha, T., & Kapur, M. (2021). When problem solving followed by instruction works: Evidence for productive failure. _Review of Educational Research_, 91(5). doi:10.3102/00346543211019105
-- Wisniewski, B., Zierer, K., & Hattie, J. (2020). The power of feedback revisited: A meta-analysis of educational feedback research. _Frontiers in Psychology_, 10, 3087. doi:10.3389/fpsyg.2019.03087
-- St. Hilaire, K. J., Chan, J. C. K., & Ahn, D. (2024). Guessing as a learning intervention: A meta-analytic review of the prequestion effect. _Psychonomic Bulletin & Review_, 31, 411–441. doi:10.3758/s13423-023-02353-8
-- Pan, S. C., & Carpenter, S. K. (2023). Prequestioning and pretesting effects: A review of empirical research, theoretical perspectives, and implications for educational practice. _Educational Psychology Review_. doi:10.1007/s10648-023-09814-5
-- Mayer, R. E. (2021). _Multimedia Learning_ (3rd ed.). Cambridge University Press.
-- Roediger, H. L., & Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. _Psychological Science_, 17(3), 249–255.
+- Why it’s designed this way, and the learning research behind it: [Teaching design](docs/teaching-design.en.md)
+- Found a typo, something unclear, or have a suggestion: [open an issue](https://github.com/jieyao-MilestoneHub/agent-book-web/issues)
+- Want to contribute code: [Contributing](CONTRIBUTING.en.md)
+- Licences: code under [MIT](LICENSE); the book’s text and dialogue all rights reserved ([content licence](CONTENT-LICENSE.en.md))

@@ -88,7 +88,7 @@ const path = cardPath(num);
         </div>
         <div class="qa">
           {card.qa.map((item, i) => (
-            <details name="station-card" open={i === 0}>
+            <details name="station-card">
               <summary>
                 <span class="mono">{pad(i + 1)}</span>
                 <span>{item.q}</span>
