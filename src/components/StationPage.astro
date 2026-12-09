@@ -1,0 +1,215 @@
+---
+import Base from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
+import ArrowLeft from './ArrowLeft.astro';
+import ReplayIcon from './ReplayIcon.astro';
+import { cardPath, content, fill, href, pad, stationPath, safeJson, type Locale } from '../lib/i18n';
+import { init, peek, STEPS } from '../lib/station-machine';
+
+interface Props {
+  locale: Locale;
+  num: number;
+}
+const { locale, num } = Astro.props;
+const { ui, stations } = content(locale);
+const station = content(locale).station[num]!;
+const meta = stations.stations.find((s) => s.num === num)!;
+const first = station.levels[0]!;
+const view = peek(station, init(station), STEPS);
+const startView = first.states[first.start]!;
+const symbol = { no: '✗', unsure: '△', yes: '✓' } as const;
+
+const clientData = {
+  num,
+  station,
+  ui: { station: ui.station, predict: ui.predict, peek: ui.peek },
+  cardHref: href(locale, cardPath(num)),
+};
+const json = safeJson(clientData);
+---
+
+<Base
+  locale={locale}
+  path={stationPath(num)}
+  title={`${fill(ui.station.label, { n: num })} ${meta.name}｜${ui.site.name}`}
+>
+  <header class="site-head">
+    <div class="container station-head__bar">
+      <a class="backlink" href={`${href(locale, '/')}#map`}>
+        <ArrowLeft />
+        {ui.station.back}
+      </a>
+      <p class="station-head__title">
+        {fill(ui.station.label, { n: num })} <strong>{meta.name}</strong>
+      </p>
+      <nav aria-label={ui.station.levels}>
+        <ol class="level-nav">
+          {station.levels.map((_, i) => (
+            <li>
+              <button
+                type="button"
+                class="level-btn"
+                data-level={i}
+                aria-label={fill(ui.station.level, { n: i + 1 })}
+                aria-current={i === 0 ? 'step' : undefined}
+                aria-disabled={i === 0 ? undefined : 'true'}
+              >
+                {i + 1}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <p class="pieces" data-pieces>
+        {fill(ui.station.pieces, { n: 0 })}
+      </p>
+      <LangSwitch locale={locale} path={stationPath(num)} />
+    </div>
+  </header>
+
+  <main id="main" class="station">
+    <div class="container">
+      <p class="mission">
+        <span class="mission__tag">{ui.station.mission}</span>
+        <span class="mission__text">{station.mission}</span>
+      </p>
+
+      <div class="panes-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          id="tab-level"
+          aria-controls="level-pane"
+          aria-selected="true"
+          data-tab="level"
+        >
+          {ui.station.tabLevel}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-peek"
+          aria-controls="peek-pane"
+          aria-selected="false"
+          data-tab="peek"
+          tabindex="-1"
+        >
+          {ui.station.tabPeek}
+        </button>
+      </div>
+
+      <div class="station__grid" data-pane="level" data-app>
+        <section class="level" id="level-pane" aria-labelledby="level-title">
+          <h1 id="level-title" data-title tabindex="-1">
+            {first.title}
+          </h1>
+          <p class="level__brief" data-brief>
+            {first.brief}
+          </p>
+          <div class="chat" data-chat aria-live="polite">
+            <p class="bubble bubble--in">{first.ask}</p>
+            {'quote' in startView.answer && <p class="bubble bubble--out">{startView.answer.quote}</p>}
+          </div>
+          <div class="task" data-task>
+            <p class="task__prompt">{first.prompt}</p>
+            {first.task.type === 'find-line' && <p class="task__body">{first.task.instruction}</p>}
+          </div>
+          <div data-result></div>
+          <noscript>
+            <p class="hint">{ui.station.noscript}</p>
+            <ol>
+              {station.levels.slice(1).map((l) => (
+                <li>
+                  <strong>{l.title}</strong> {l.brief}
+                </li>
+              ))}
+            </ol>
+          </noscript>
+        </section>
+
+        <section class="peek" id="peek-pane" aria-labelledby="peek-title">
+          <div class="peek__head">
+            <h2 id="peek-title">
+              {ui.peek.title}
+              <small>{ui.peek.sub}</small>
+            </h2>
+            <div class="peek__controls">
+              <button type="button" class="btn btn--quiet btn--small" data-prev disabled>
+                {ui.peek.prev}
+              </button>
+              <button type="button" class="btn btn--quiet btn--small" data-next disabled>
+                {ui.peek.next}
+              </button>
+              <button type="button" class="btn btn--quiet btn--small" data-replay disabled>
+                <ReplayIcon />
+                {ui.peek.replay}
+              </button>
+            </div>
+          </div>
+          <ol class="pipeline" data-pipeline>
+            {station.pipeline.map((p, i) => (
+              <li data-step={view.pipeline[i]}>
+                <span class="mono">{pad(i + 1)}</span>
+                {p.label}
+              </li>
+            ))}
+          </ol>
+          <p class="peek__explain" data-explain aria-live="polite"></p>
+
+          <p class="peek__label">
+            {ui.peek.shelf}
+            <span>{fill(ui.peek.shelfSub, { total: station.shelf.total })}</span>
+          </p>
+          <ul class="shelf" data-shelf>
+            {view.shelf.map((d) => (
+              <li data-lit={String(d.lit)} data-cut={String(d.cut)}>
+                {d.name}
+              </li>
+            ))}
+            <li class="shelf__more">{fill(ui.peek.more, { more: station.shelf.more })}</li>
+          </ul>
+
+          <p class="peek__label">
+            {ui.peek.paper}
+            <span>{ui.peek.paperSub}</span>
+          </p>
+          <ol class="paper" data-paper>
+            {view.paper.map((line) => (
+              <li class="line" data-hi={String(line.hi)}>
+                <span class="line__tag">
+                  {line.kind === 'system'
+                    ? station.system.tag
+                    : line.kind === 'ask'
+                      ? ui.peek.askTag
+                      : fill(ui.peek.docTag, { n: line.index })}
+                </span>
+                <span>
+                  {line.name && <span class="line__name">{line.name}</span>}
+                  {line.text}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p class="peek__note" data-note hidden></p>
+          <div data-predict></div>
+          <div class="tries" data-tries>
+            <span class="tries__label">{ui.peek.tries}</span>
+            {view.tries?.map((k) => (
+              <span class="try" data-kind={k}>
+                {symbol[k]} {station.outcomes[k]}
+              </span>
+            ))}
+          </div>
+          <div data-compare></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="application/json" id="station-data" set:html={json} />
+</Base>
+
+<script>
+  import { initStation } from '../scripts/station';
+  initStation();
+</script>

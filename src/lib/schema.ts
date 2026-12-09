@@ -1,0 +1,198 @@
+import { z } from 'astro/zod';
+
+/** 三種結果：✗ 不能退、△ 不敢保證、✓ 可以退。符號固定，文字依語系。 */
+export const OUTCOME_KINDS = ['no', 'unsure', 'yes'] as const;
+export const outcomeKind = z.enum(OUTCOME_KINDS);
+export type OutcomeKind = z.infer<typeof outcomeKind>;
+
+const text = z.string().min(1);
+
+export const stationsSchema = z.object({
+  parts: z.array(z.object({ id: z.number().int(), label: text })).length(3),
+  stations: z
+    .array(
+      z.object({
+        num: z.number().int().min(1).max(9),
+        part: z.number().int().min(1).max(3),
+        name: text,
+        chapter: text,
+        hook: text,
+        lab: text,
+        teaser: text.optional(),
+        playable: z.boolean(),
+      }),
+    )
+    .length(9),
+});
+export type StationsContent = z.infer<typeof stationsSchema>;
+export type StationMeta = StationsContent['stations'][number];
+
+const answer = z.union([z.object({ quote: text }).strict(), z.object({ summary: text }).strict()]);
+
+export const levelStateSchema = z.object({
+  shelf: z.array(text).min(1),
+  paper: z.array(text).length(2),
+  highlight: z.array(text).optional(),
+  cut: z.array(text).optional(),
+  answer,
+  tries: z.array(outcomeKind).length(3),
+  note: text.optional(),
+});
+export type LevelStateView = z.infer<typeof levelStateSchema>;
+
+const task = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('find-line'), instruction: text, answer: text, hint: text }),
+  z.object({
+    type: z.literal('choose'),
+    options: z.array(z.object({ id: text, label: text, state: text })).min(2),
+  }),
+  z.object({ type: z.literal('fix'), label: text, state: text }),
+]);
+export type Task = z.infer<typeof task>;
+
+export const levelSchema = z.object({
+  title: text,
+  brief: text,
+  ask: text,
+  prompt: text,
+  lesson: text,
+  unlock: z.object({ term: text, text }).optional(),
+  task,
+  start: text,
+  win: text,
+  states: z.record(z.string(), levelStateSchema),
+});
+export type Level = z.infer<typeof levelSchema>;
+
+export const stationSchema = z
+  .object({
+    num: z.number().int(),
+    mission: text,
+    outcomes: z.object({ no: text, unsure: text, yes: text }),
+    system: z.object({ tag: text, text }),
+    docs: z.record(z.string(), z.object({ name: text, text: z.string() })),
+    shelf: z.object({ total: z.number().int(), more: z.number().int() }),
+    pipeline: z.array(z.object({ label: text, explain: text, reviewed: z.boolean() })).length(5),
+    levels: z.array(levelSchema).length(3),
+    card: z.object({
+      gained: text,
+      titleLead: text,
+      titleMark: text,
+      summary: text,
+      mapLabel: text,
+      mapStops: z.array(text).length(3),
+      mapAlt: text,
+      cantDoLabel: text,
+      cantDoAsk: text,
+      cantDoText: text,
+      next: text,
+      replay: text,
+      heading: text,
+      footnote: text,
+      qa: z.array(z.object({ q: text, a: text, recall: z.boolean() })).length(6),
+    }),
+  })
+  .superRefine((s, ctx) => {
+    // 每一關引用的文件、狀態都要存在，避免資料打錯字時靜靜壞掉。
+    s.levels.forEach((level, i) => {
+      const where = (msg: string) => ctx.addIssue({ code: 'custom', message: `第 ${i + 1} 關：${msg}` });
+      for (const key of [level.start, level.win]) if (!level.states[key]) where(`找不到狀態 ${key}`);
+      if (level.task.type === 'choose')
+        level.task.options.forEach((o) => !level.states[o.state] && where(`找不到狀態 ${o.state}`));
+      if (level.task.type === 'fix' && !level.states[level.task.state])
+        where(`找不到狀態 ${level.task.state}`);
+      if (level.task.type === 'find-line' && !s.docs[level.task.answer])
+        where(`找不到文件 ${level.task.answer}`);
+      for (const [name, st] of Object.entries(level.states))
+        for (const doc of [...st.shelf, ...st.paper, ...(st.highlight ?? []), ...(st.cut ?? [])])
+          if (!s.docs[doc]) where(`狀態 ${name} 用到不存在的文件 ${doc}`);
+    });
+  });
+export type StationContent = z.infer<typeof stationSchema>;
+
+export const uiSchema = z.object({
+  site: z.object({
+    wordmark: text,
+    name: text,
+    description: text,
+    skip: text,
+    home: text,
+    language: text,
+    translationNote: z.string(),
+  }),
+  nav: z.object({ map: text, how: text, book: text, continue: text }),
+  hero: z.object({ line1: text, line2: text, lede: text, cta: text, ctaAgain: text }),
+  progress: z.object({
+    label: text,
+    unit: text,
+    next: text,
+    allDone: text,
+    glossary: text,
+    glossaryEmpty: text,
+    reset: text,
+    resetDone: text,
+    undo: text,
+  }),
+  map: z.object({
+    heading: text,
+    lead: text,
+    start: text,
+    end: text,
+    startBubble: text,
+    endBubble: text,
+    stationNum: text,
+    status: z.object({ done: text, now: text, soon: text }),
+    doLabel: text,
+    enter: text,
+    again: text,
+    soonNote: text,
+    recallLabel: text,
+    recallFrom: text,
+    recallShow: text,
+  }),
+  how: z.object({
+    heading: text,
+    lead: text,
+    steps: z.array(z.object({ title: text, text })).length(3),
+  }),
+  book: z.object({ heading: text, text, earlyBird: text, newsletter: text, pending: text }),
+  footer: z.object({ legal: text, source: text }),
+  station: z.object({
+    back: text,
+    label: text,
+    levels: text,
+    level: text,
+    levelLocked: text,
+    pieces: text,
+    mission: text,
+    gotPiece: text,
+    learned: text,
+    unlock: text,
+    next: text,
+    toCard: text,
+    tabLevel: text,
+    tabPeek: text,
+    noscript: text,
+  }),
+  predict: z.object({ question: text, skip: text, you: text, her: text, match: text, miss: text }),
+  peek: z.object({
+    title: text,
+    sub: text,
+    replay: text,
+    prev: text,
+    next: text,
+    stepOf: text,
+    shelf: text,
+    shelfSub: text,
+    more: text,
+    cut: text,
+    paper: text,
+    paperSub: text,
+    docTag: text,
+    askTag: text,
+    tries: text,
+    waiting: text,
+  }),
+  card: z.object({ crumbPart: text, crumbStation: text, crumbCard: text, stationOf: text }),
+});
+export type Ui = z.infer<typeof uiSchema>;

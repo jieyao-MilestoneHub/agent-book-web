@@ -1,0 +1,127 @@
+{
+  "site": {
+    "wordmark": "AGENTMAP",
+    "name": "Agent 理解地圖",
+    "description": "跟著 AI 客服小晴走九站，邊玩邊看穿 Agent 怎麼想、怎麼做、錢花在哪。",
+    "skip": "跳到主要內容",
+    "home": "回首頁",
+    "language": "語言",
+    "translationNote": ""
+  },
+  "nav": {
+    "map": "地圖",
+    "how": "怎麼走",
+    "book": "關於這本書",
+    "continue": "繼續第 {n} 站：{name}"
+  },
+  "hero": {
+    "line1": "一張地圖，看穿 AI 客服",
+    "line2": "怎麼想、怎麼做、錢花在哪",
+    "lede": "跟著晴衣選物的客服小晴，從顧客的一句問題走到她的一句回答。",
+    "cta": "進入第 {n} 站：{name}",
+    "ctaAgain": "再走一次第 {n} 站：{name}"
+  },
+  "progress": {
+    "label": "你的進度",
+    "unit": "/ 9 站",
+    "next": "下一塊拼圖：",
+    "allDone": "開放的站都走完了，下一站還在製作中。",
+    "glossary": "解鎖的新詞",
+    "glossaryEmpty": "闖關時解鎖的新詞會收在這裡。",
+    "reset": "清除進度",
+    "resetDone": "進度已清除。",
+    "undo": "復原"
+  },
+  "map": {
+    "heading": "中間發生了什麼？",
+    "lead": "顧客問一句話，AI 客服回一句話。",
+    "start": "起點",
+    "end": "終點",
+    "startBubble": "這件外套拆封了還能退嗎？",
+    "endBubble": "到 11 月 19 日都可以申請喔。",
+    "stationNum": "第 {nn} 站",
+    "status": { "done": "✓ 已走過", "now": "這一站", "soon": "製作中" },
+    "doLabel": "這站你會動手做的事",
+    "enter": "進入第 {n} 站",
+    "again": "再走一次第 {n} 站",
+    "soonNote": "這站還在製作中",
+    "recallLabel": "進站前，先想一題",
+    "recallFrom": "來自第 {nn} 站站卡",
+    "recallShow": "翻開答案"
+  },
+  "how": {
+    "heading": "每一站都照同一個順序走",
+    "lead": "不用會寫程式。每一步都在畫面上點、看、比。",
+    "steps": [
+      { "title": "先看小晴出錯", "text": "每站從一句顧客問題開始，先看她當時答出來的原話，錯在哪裡。" },
+      {
+        "title": "打開她看到的東西",
+        "text": "把送進模型的 context、找回來的片段、工具定義或步驟紀錄攤開來看。"
+      },
+      {
+        "title": "動手改一個設定",
+        "text": "換一個做法，馬上看她的回答怎麼變。改完拿到這站的站卡，地圖補上一塊。"
+      }
+    ]
+  },
+  "book": {
+    "heading": "《Agent 理解地圖》",
+    "text": "網站上的每一站，都對應書裡的一章。書裡有完整的拆解、實測數字與來源。預計 2027 年一月底以電子書出版。",
+    "earlyBird": "填早鳥表單",
+    "newsletter": "訂閱電子報",
+    "pending": "連結準備中"
+  },
+  "footer": {
+    "legal": "程式碼以 MIT 授權釋出；書中文字與小晴的對話保留所有權利。",
+    "source": "原始碼"
+  },
+  "station": {
+    "back": "回地圖",
+    "label": "第 {n} 站",
+    "levels": "關卡進度",
+    "level": "第 {n} 關",
+    "levelLocked": "第 {n} 關，先過前一關",
+    "pieces": "碎片 {n} / 3",
+    "mission": "任務",
+    "gotPiece": "拿到碎片",
+    "learned": "這關學到的",
+    "unlock": "解鎖新詞",
+    "next": "下一關",
+    "toCard": "補上這塊拼圖，拿站卡",
+    "tabLevel": "關卡",
+    "tabPeek": "透視窗",
+    "noscript": "這一站的闖關需要開啟 JavaScript。下面先列出三關的題目。"
+  },
+  "predict": {
+    "question": "你猜她這次會怎麼答？",
+    "skip": "直接看結果",
+    "you": "你猜",
+    "her": "她答",
+    "match": "跟你猜的一樣。",
+    "miss": "跟你猜的不一樣。看透視窗，找找差在哪一步。"
+  },
+  "peek": {
+    "title": "透視窗",
+    "sub": "小晴這一次看到了什麼",
+    "replay": "重播這一次",
+    "prev": "上一步",
+    "next": "下一步",
+    "stepOf": "第 {n} 步，共 5 步",
+    "shelf": "文件櫃",
+    "shelfSub": "店裡共 {total} 段，這次翻出的兩段亮起來",
+    "more": "…還有 {more} 段",
+    "cut": "篩掉",
+    "paper": "送進模型的那張紙",
+    "paperSub": "只放得下 2 段資料",
+    "docTag": "資料 {n}",
+    "askTag": "顧客",
+    "tries": "同一題問 3 次",
+    "waiting": "……"
+  },
+  "card": {
+    "crumbPart": "第一部 零件",
+    "crumbStation": "第 2 站 找資料",
+    "crumbCard": "站卡",
+    "stationOf": "第 02 站，共 9 站"
+  }
+}

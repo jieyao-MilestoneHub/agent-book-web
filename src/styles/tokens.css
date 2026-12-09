@@ -1,0 +1,86 @@
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
+  --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27);
+  --color-success: oklch(50% 0.12 150);
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+  /* 書的 C 風格「對話批註」：README §四，色值原樣換成 OKLCH */
+  --color-paper: oklch(99.4% 0.002 250); /* 頁面底，白微帶藍 */
+  --color-paper-2: oklch(97.2% 0.003 247.9); /* paper 紙 #F4F6F8：透視窗那張紙 */
+  --color-paper-3: oklch(93.9% 0.017 250.8); /* brand-tint 淺藍 #E3ECF6 */
+  --color-ink: oklch(22.9% 0.009 255.6); /* ink 墨 #1A1D21 */
+  --color-ink-2: oklch(37.4% 0.016 244.6); /* 次要內文 #3A4249 */
+  --color-muted: oklch(52.3% 0.023 239); /* note-text 小字灰 #5E6C76，白底 5.4:1 */
+  --color-note: oklch(58.1% 0.025 239.7); /* note 批註灰 #6E7D88：只用在線條 */
+  --color-rule: oklch(85.6% 0.012 239.9); /* 紙上每行的細框 */
+  --color-accent: oklch(42.3% 0.139 254.9); /* brand 晴衣藍 #004C97 */
+  --color-accent-2: oklch(32.7% 0.108 255.2); /* 晴衣藍 hover #00336A */
+  --color-accent-ink: oklch(99.4% 0.002 250);
+  --color-highlight: oklch(86.7% 0.151 92.6); /* 螢光筆黃 #F6D04D：一個畫面最多一處 */
+  --color-focus: oklch(46% 0.19 255);
+  --font-display: 'Noto Sans TC', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Noto Sans TC', ui-sans-serif, system-ui, sans-serif;
+  --font-hand: 'LXGW WenKai TC', 'Kaiti TC', ui-serif, serif;
+  --font-outlier: 'IBM Plex Mono', ui-monospace, monospace;
+  --display-weight: 900;
+  --radius-card: 255px 14px 225px 14px / 14px 225px 14px 255px; /* 手繪框，模仿 rough.js */
+  --radius-card-alt: 14px 225px 14px 255px / 255px 14px 225px 14px;
+  --radius-bubble-in: 18px 18px 18px 4px; /* 顧客：左下收尖 */
+  --radius-bubble-out: 18px 18px 4px 18px; /* 小晴：右下收尖 */
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --rule-line: 2px;
+  --rule-road: 4px;
+  --shadow-card: none;
+  --tracking-display: 0;
+}
+:root:lang(zh-Hans) {
+  --font-display: 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-hand: 'LXGW WenKai', 'Kaiti SC', ui-serif, serif;
+}
+:root:lang(en) {
+  --font-display: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-hand: 'LXGW WenKai', ui-serif, serif;
+  --tracking-display: -0.02em;
+}

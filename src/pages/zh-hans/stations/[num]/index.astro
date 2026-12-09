@@ -1,0 +1,13 @@
+---
+import FontsHans from '../../../../components/fonts/FontsHans.astro';
+import StationPage from '../../../../components/StationPage.astro';
+import { pad, playableStations } from '../../../../lib/i18n';
+
+export function getStaticPaths() {
+  return playableStations('zh-hans').map((n) => ({ params: { num: pad(n) }, props: { num: n } }));
+}
+const { num } = Astro.props;
+---
+
+<FontsHans />
+<StationPage locale="zh-hans" num={num} />

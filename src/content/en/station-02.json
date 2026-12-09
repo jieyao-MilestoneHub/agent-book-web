@@ -1,0 +1,220 @@
+{
+  "num": 2,
+  "mission": "Get Xiao Qing to answer the hair-dryer question correctly, without making things up",
+  "outcomes": { "no": "No returns", "unsure": "Can’t promise", "yes": "Can return" },
+  "system": {
+    "tag": "System prompt",
+    "text": "You are Xiao Qing, the AI support assistant for Qingyi Select… If you are not sure, say you don’t know. Don’t make things up."
+  },
+  "docs": {
+    "use": { "name": "Hair dryer: how to use", "text": "Before use, make sure the plug is fully inserted.…" },
+    "old": {
+      "name": "Hair dryer: notes (old copy)",
+      "text": "This product is a personal hygiene item and cannot be returned once opened."
+    },
+    "faq": {
+      "name": "Returns FAQ: returns",
+      "text": "You can request a return within 7 days of receiving your item.… Opening it to try it on is fine, as long as the item and packaging are intact."
+    },
+    "swap": {
+      "name": "Returns FAQ: exchanges",
+      "text": "During the cooling-off period you can exchange once for a different size of the same item, subject to stock.…"
+    },
+    "fixed": { "name": "Hair dryer: notes (fixed)", "text": "[The corrected copy, from Chapter 2]" },
+    "coat": { "name": "Jacket: product details", "text": "" }
+  },
+  "shelf": { "total": 15, "more": 10 },
+  "pipeline": [
+    {
+      "label": "Customer asks",
+      "explain": "The customer types one question. That sentence travels, unchanged, through every step after it.",
+      "reviewed": false
+    },
+    {
+      "label": "Search the files",
+      "explain": "A program looks through the store’s 15 documents and picks the two that look most like the question. The model hasn’t appeared yet.",
+      "reviewed": false
+    },
+    {
+      "label": "Fill the page",
+      "explain": "The system prompt, the two documents and the customer’s question are laid out on one page. The page only holds that much.",
+      "reviewed": false
+    },
+    {
+      "label": "Model reads",
+      "explain": "The model reads only this page. A document that isn’t on the page doesn’t exist for it.",
+      "reviewed": false
+    },
+    {
+      "label": "Xiao Qing replies",
+      "explain": "She answers from what the page says. Ask the same question three times and see whether she says the same thing.",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "Which document did she follow?",
+      "brief": "A customer opened the hair dryer and tried it. The returns FAQ clearly says anything can be returned within seven days, yet Xiao Qing said no.",
+      "ask": "I opened the hair dryer. Can I return it?",
+      "prompt": "Find the culprit",
+      "lesson": "She isn’t being disobedient. The model can only read the two documents on the page. The page says no returns, so she says no returns.",
+      "unlock": {
+        "term": "RAG",
+        "text": "look things up and put them on the page, then answer from the page"
+      },
+      "task": {
+        "type": "find-line",
+        "instruction": "On the page on the right, click the line that made her say no.",
+        "answer": "old",
+        "hint": "Not that one. She said “personal hygiene item.” Where are those words on the page?"
+      },
+      "start": "start",
+      "win": "won",
+      "states": {
+        "start": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["use", "old"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Hair dryers are personal hygiene items, so we can’t accept returns once they’ve been opened."
+          },
+          "tries": ["no", "no", "no"]
+        },
+        "won": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["use", "old"],
+          "highlight": ["old"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Hair dryers are personal hygiene items, so we can’t accept returns once they’ve been opened."
+          },
+          "tries": ["no", "no", "no"],
+          "note": "↑ That’s the one. The returns FAQ was never pulled out at all."
+        }
+      }
+    },
+    {
+      "title": "Two documents disagree. Whose word wins?",
+      "brief": "Asked a different way, both the FAQ and the old copy come out this time. On the same page, one says yes and one says no. You run the store: decide for her.",
+      "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
+      "prompt": "Your call as the store owner",
+      "lesson": "The store decides whose word wins, and a program filters before she reads. She isn’t left to guess. The wrong copy is gone, but the FAQ only mentions trying on clothes, not trying out a hair dryer, so she still won’t commit.",
+      "task": {
+        "type": "choose",
+        "options": [
+          { "id": "faq", "label": "Follow the FAQ", "state": "faq" },
+          { "id": "page", "label": "Follow the product page", "state": "page" }
+        ]
+      },
+      "start": "start",
+      "win": "faq",
+      "states": {
+        "start": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["faq", "old"],
+          "highlight": ["faq", "old"],
+          "answer": { "summary": "All 3 times: no returns." },
+          "tries": ["no", "no", "no"],
+          "note": "↑ The two disagree, and all 3 times she followed the old copy."
+        },
+        "faq": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "cut": ["old"],
+          "paper": ["faq", "swap"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Based on the returns information I found: you can request a return within 7 days of receiving your item.… However, what the information explicitly covers is ‘opened and tried on’. Whether something like a hair dryer that has been ‘opened and tried out’ can be returned isn’t clearly stated in what I have, so I can’t promise you it can be returned.…"
+          },
+          "tries": ["unsure", "unsure", "unsure"],
+          "note": "↑ A program filtered out the old copy, and the next document took its place."
+        },
+        "page": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["faq", "old"],
+          "answer": { "summary": "All 3 times: no returns." },
+          "tries": ["no", "no", "no"],
+          "note": "↑ Following the old copy, she said no all 3 times. Choose again."
+        }
+      }
+    },
+    {
+      "title": "Fix the document",
+      "brief": "A program can filter out what’s wrong, but not what’s unclear. One last step: go back and change that old line on the product page.",
+      "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
+      "prompt": "Edit the document",
+      "lesson": "Fix the document and she answers correctly. Whether a document is wrong or leaves something out, note it and fix it. A filter alone won’t do.",
+      "task": {
+        "type": "fix",
+        "label": "Strike the old copy and match the FAQ",
+        "state": "fixed"
+      },
+      "start": "start",
+      "win": "fixed",
+      "states": {
+        "start": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["faq", "swap"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant.… Whether something like a hair dryer that has been ‘opened and tried out’ can be returned isn’t clearly stated in what I have, so I can’t promise you it can be returned.…"
+          },
+          "tries": ["unsure", "unsure", "unsure"]
+        },
+        "fixed": {
+          "shelf": ["faq", "swap", "fixed", "use", "coat"],
+          "paper": ["fixed", "faq"],
+          "highlight": ["fixed"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Yes, you can. Within the seven-day cooling-off period, even if the hair dryer has been opened and tried out, you can request a return as long as the item and packaging are intact. The seven days start the day after delivery."
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ The fixed copy and the FAQ now say the same thing, so she’s willing to say yes."
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 piece",
+    "titleLead": "Filled in: ",
+    "titleMark": "Looking things up",
+    "summary": "Xiao Qing now checks the store’s documents before answering, and when they don’t cover something, she says so.",
+    "mapLabel": "Map, Part 1: The parts",
+    "mapStops": ["01 Model", "02 Looking up", "03 Tools"],
+    "mapAlt": "Stations 1 and 2 done, station 3 not reached yet",
+    "cantDoLabel": "What she still can’t do",
+    "cantDoAsk": "What’s the last day I can send the jacket back?",
+    "cantDoText": "The documents only say 7 days. She doesn’t know when this jacket was delivered. To look up the order, she needs a tool, at the next station.",
+    "next": "On to station 3: Tools",
+    "replay": "Play again",
+    "heading": "Station card: Looking things up",
+    "footnote": "These six questions match the station card at the end of each chapter in the book.",
+    "qa": [
+      {
+        "q": "What is it",
+        "a": "First find the relevant passages in the store’s documents, put them into the context, then let the model answer from them. Like an open-book exam: you can look things up, but you write what that page says.",
+        "recall": true
+      },
+      {
+        "q": "Why you need it",
+        "a": "With only a system prompt, Xiao Qing passes off general online-shopping rules as store policy, and lists different conditions every time she’s asked.",
+        "recall": true
+      },
+      {
+        "q": "When you don’t need it",
+        "a": "[Author to add: from the final Chapter 2 station card]",
+        "recall": false
+      },
+      {
+        "q": "Where the money goes",
+        "a": "Document embeddings can be computed ahead of time; each request only adds the customer’s question. For adding context to every chunk, the official estimate is a one-time cost of about US$1.02 per million document tokens.",
+        "recall": true
+      },
+      {
+        "q": "Mistakes I made",
+        "a": "[Author to add: summary of the Chapter 2 author notes]",
+        "recall": false
+      },
+      {
+        "q": "Further reading",
+        "a": "Lewis et al. 2020, Retrieval-Augmented Generation (arXiv 2005.11401); Anthropic, “Contextual Retrieval”.",
+        "recall": false
+      }
+    ]
+  }
+}

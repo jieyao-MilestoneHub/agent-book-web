@@ -1,0 +1,26 @@
+---
+import { LOCALES, LOCALE_INFO, content, href, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  path: string;
+}
+const { locale, path } = Astro.props;
+---
+
+<nav aria-label={content(locale).ui.site.language}>
+  <ul class="langs">
+    {LOCALES.map((l) => (
+      <li>
+        <a
+          href={href(l, path)}
+          hreflang={LOCALE_INFO[l].lang}
+          lang={LOCALE_INFO[l].lang}
+          aria-current={l === locale ? 'true' : undefined}
+        >
+          {LOCALE_INFO[l].label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

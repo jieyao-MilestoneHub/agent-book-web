@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>AgentMap 首頁地圖</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=LXGW+WenKai+TC:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff;color:#1A1D21;font-family:'Noto Sans TC',sans-serif}
+a{color:#004C97}a:hover{color:#00336a}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wk{font-family:'LXGW WenKai TC',serif}
+button{font-family:inherit;cursor:pointer}
+@media (max-width:820px){.uturn{display:none}.road{display:none}.row{flex-direction:column !important;height:auto !important;padding:48px 0 16px !important;align-items:stretch !important}.row button{width:100% !important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#fff">
+
+<header style="border-bottom:1.5px solid #1A1D21">
+<nav style="max-width:1240px;margin:0 auto;padding:16px 32px;display:flex;flex-wrap:wrap;align-items:center;gap:24px">
+<a href="Main.dc.html" style="display:flex;align-items:baseline;gap:10px;text-decoration:none;color:#1A1D21">
+<span class="mono" style="font-size:18px;font-weight:600;letter-spacing:0.04em">AGENTMAP</span>
+<span style="font-size:15px;font-weight:500">Agent 理解地圖</span>
+</a>
+<div style="display:flex;flex-wrap:wrap;gap:20px;flex-grow:1;font-size:15px">
+<a href="#map" style="color:#1A1D21;text-decoration:none;font-weight:700">地圖</a>
+<a href="#how" style="color:#1A1D21;text-decoration:none">怎麼走</a>
+<a href="#book" style="color:#1A1D21;text-decoration:none">關於這本書</a>
+</div>
+<a href="Station.dc.html" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;background:#004C97;color:#fff;text-decoration:none;font-weight:700;font-size:15px;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">繼續第 2 站：找資料</a>
+</nav>
+</header>
+
+<section style="max-width:1240px;margin:0 auto;padding:72px 32px 40px;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-end">
+<div style="flex:999 1 560px;min-width:0">
+<p class="wk" style="margin:0 0 16px;font-size:20px;color:#5E6C76">顧客問一句話，AI 客服回一句話。中間發生了什麼？</p>
+<h1 style="margin:0;font-size:52px;line-height:1.25;font-weight:900;letter-spacing:0.01em">一張地圖，看穿 AI 客服<br><span style="background:linear-gradient(transparent 58%,#F6D04D 58%)">怎麼想、怎麼做、錢花在哪</span></h1>
+<p style="margin:24px 0 0;font-size:18px;line-height:1.8;max-width:640px">跟著晴衣選物的客服小晴，從顧客的一句問題走到她的一句回答。九站，每站先看她出錯，再動手改一個設定，親眼看她的回答怎麼變。</p>
+</div>
+<div style="flex:1 1 300px;border:2px solid #1A1D21;padding:24px;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">
+<p style="margin:0 0 12px;font-size:14px;color:#5E6C76">你的進度</p>
+<p style="margin:0 0 16px"><span class="mono" style="font-size:40px;font-weight:600">1</span><span class="mono" style="font-size:20px;color:#5E6C76"> / 9 站</span></p>
+<div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px" aria-hidden="true">
+<div style="height:10px;background:#1A1D21"></div>
+<div style="height:10px;background:#004C97"></div>
+<div style="height:10px;border:1.5px dashed #6E7D88;box-sizing:border-box"></div>
+<div style="height:10px;border:1.5px dashed #6E7D88;box-sizing:border-box"></div>
+<div style="height:10px;border:1.5px dashed #6E7D88;box-sizing:border-box"></div>
+<div style="height:10px;border:1.5px dashed #6E7D88;box-sizing:border-box"></div>
+<div style="height:10px;border:1.5px dashed #6E7D88;box-sizing:border-box"></div>
+<div style="height:10px;border:1.5px dashed #6E7D88;box-sizing:border-box"></div>
+<div style="height:10px;border:1.5px dashed #6E7D88;box-sizing:border-box"></div>
+</div>
+<p style="margin:16px 0 0;font-size:14px;line-height:1.6">下一塊拼圖：<strong>找資料</strong>。小晴拿到 FAQ 了，為什麼還會答錯？</p>
+</div>
+</section>
+
+<section id="map" style="max-width:1240px;margin:0 auto;padding:24px 32px 64px;display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+<div style="flex:999 1 760px;min-width:0">
+
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 8px">
+<span class="mono" style="font-size:13px;color:#5E6C76">起點</span>
+<p class="wk" style="margin:0;padding:12px 20px;border:2px solid #1A1D21;background:#fff;font-size:20px;border-radius:18px 18px 18px 4px">這件外套拆封了還能退嗎？</p>
+</div>
+
+<div style="position:relative">
+<div class="uturn" style="position:absolute;right:0;top:96px;width:56px;height:224px;border:4px dashed #6E7D88;border-left:none;border-radius:0 112px 112px 0;box-sizing:border-box" aria-hidden="true"></div>
+<div class="uturn" style="position:absolute;left:0;top:316px;width:56px;height:224px;border:4px dashed #6E7D88;border-right:none;border-radius:112px 0 0 112px;box-sizing:border-box" aria-hidden="true"></div>
+
+<sc-for list="{{parts}}" as="part" hint-placeholder-count="3">
+<div class="row" style="{{part.rowStyle}}">
+<span style="position:absolute;top:8px;left:56px;font-size:14px;font-weight:700;padding:2px 10px;background:#fff;border:1.5px solid #1A1D21;border-radius:999px">{{part.label}}</span>
+<div class="road" style="position:absolute;left:56px;right:56px;top:96px;border-top:4px dashed #6E7D88" aria-hidden="true"></div>
+<sc-if value="{{part.trail}}" hint-placeholder-val="{{false}}">
+<div class="road" style="position:absolute;left:56px;width:calc(50% - 56px);top:96px;border-top:4px solid #1A1D21" aria-hidden="true"></div>
+</sc-if>
+<sc-for list="{{part.items}}" as="s" hint-placeholder-count="3">
+<button onClick="{{s.pick}}" aria-pressed="{{s.isSel}}" style="{{s.cardStyle}}">
+<span class="mono" style="font-size:13px;color:{{s.numColor}}">STATION {{s.num}}</span>
+<span style="font-size:21px;font-weight:700;line-height:1.3"><span style="{{s.markStyle}}">{{s.name}}</span></span>
+<span style="font-size:13px;color:{{s.subColor}}">{{s.status}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:8px 0 0">
+<p class="wk" style="margin:0;padding:12px 20px;background:#004C97;color:#fff;font-size:20px;border-radius:18px 18px 4px 18px">到 11 月 19 日都可以申請喔。</p>
+<span class="mono" style="font-size:13px;color:#5E6C76">終點</span>
+</div>
+</div>
+
+<aside style="flex:1 1 320px;border:2px solid #1A1D21;background:#fff;padding:28px;box-sizing:border-box;border-radius:14px 225px 14px 255px/255px 14px 225px 14px">
+<p class="mono" style="margin:0;font-size:13px;color:#5E6C76">STATION {{sel.num}} · {{sel.part}}</p>
+<h2 style="margin:8px 0 4px;font-size:28px;font-weight:900">{{sel.name}}</h2>
+<p style="margin:0 0 20px;font-size:14px;color:#5E6C76">{{sel.chapter}}</p>
+<p class="wk" style="margin:0 0 20px;padding:14px 16px;background:#E3ECF6;font-size:18px;line-height:1.6">{{sel.hook}}</p>
+<p style="margin:0 0 6px;font-size:14px;font-weight:700">這站你會動手做的事</p>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.75">{{sel.lab}}</p>
+<sc-if value="{{sel.open}}" hint-placeholder-val="{{true}}">
+<a href="Station.dc.html" style="display:flex;justify-content:center;align-items:center;min-height:48px;background:#004C97;color:#fff;font-weight:700;text-decoration:none;font-size:16px;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">{{sel.cta}}</a>
+</sc-if>
+<sc-if value="{{sel.locked}}" hint-placeholder-val="{{false}}">
+<p style="margin:0;min-height:48px;display:flex;justify-content:center;align-items:center;border:2px dashed #6E7D88;color:#5E6C76;font-size:15px">走完前一站就會打開</p>
+</sc-if>
+</aside>
+</section>
+
+<section id="how" style="background:#E3ECF6;border-top:1.5px solid #1A1D21;border-bottom:1.5px solid #1A1D21">
+<div style="max-width:1240px;margin:0 auto;padding:64px 32px">
+<h2 style="margin:0 0 8px;font-size:32px;font-weight:900">每一站都照同一個順序走</h2>
+<p style="margin:0 0 36px;font-size:16px;color:#3a4249">不用會寫程式。每一步都在畫面上點、看、比。</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px">
+<div style="background:#fff;border:2px solid #1A1D21;padding:24px;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">
+<p class="mono" style="margin:0 0 8px;font-size:28px;font-weight:600;color:#004C97">01</p>
+<h3 style="margin:0 0 8px;font-size:20px">先看小晴出錯</h3>
+<p style="margin:0;font-size:15px;line-height:1.75">每站從一句顧客問題開始，先看她當時答出來的原話，錯在哪裡。</p>
+</div>
+<div style="background:#fff;border:2px solid #1A1D21;padding:24px;border-radius:14px 225px 14px 255px/255px 14px 225px 14px">
+<p class="mono" style="margin:0 0 8px;font-size:28px;font-weight:600;color:#004C97">02</p>
+<h3 style="margin:0 0 8px;font-size:20px">打開她看到的東西</h3>
+<p style="margin:0;font-size:15px;line-height:1.75">把送進模型的 context、找回來的片段、工具定義或步驟紀錄攤開來看。</p>
+</div>
+<div style="background:#fff;border:2px solid #1A1D21;padding:24px;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">
+<p class="mono" style="margin:0 0 8px;font-size:28px;font-weight:600;color:#004C97">03</p>
+<h3 style="margin:0 0 8px;font-size:20px">動手改一個設定</h3>
+<p style="margin:0;font-size:15px;line-height:1.75">換一個做法，馬上看她的回答怎麼變。改完拿到這站的站卡，地圖補上一塊。</p>
+</div>
+</div>
+</div>
+</section>
+
+<footer id="book" style="max-width:1240px;margin:0 auto;padding:56px 32px 72px;display:flex;flex-wrap:wrap;gap:32px;align-items:center">
+<div style="flex:999 1 480px;min-width:0">
+<p class="mono" style="margin:0 0 8px;font-size:13px;color:#5E6C76">THE BOOK</p>
+<h2 style="margin:0 0 12px;font-size:28px;font-weight:900">《Agent 理解地圖》</h2>
+<p style="margin:0;font-size:16px;line-height:1.8">網站上的每一站，都對應書裡的一章。書裡有完整的拆解、實測數字與來源。預計 2027 年一月底以電子書出版。</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<a href="#book" style="display:inline-flex;align-items:center;min-height:48px;padding:0 24px;background:#1A1D21;color:#fff;text-decoration:none;font-weight:700;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">填早鳥表單 [連結]</a>
+<a href="#book" style="display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border:2px solid #1A1D21;color:#1A1D21;text-decoration:none;font-weight:700;border-radius:14px 225px 14px 255px/255px 14px 225px 14px">訂閱電子報</a>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2160}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 2 }; }
+  renderVals() {
+    const S = [
+      { n: 1, name: '模型與系統提示', part: '第一部 零件', chapter: '第 1 章　模型只會接話', hook: '「我在指令裡寫了『不確定就說不知道』，它能照做到什麼程度？」', lab: '同一句「這件外套拆封了還能退嗎？」連問 10 次，再替系統提示加一句指令，看她的回答怎麼變。', st: 'done' },
+      { n: 2, name: '找資料', part: '第一部 零件', chapter: '第 2 章　讓客服照資料回答', hook: '「FAQ 都給它了，它還會答錯嗎？」', lab: '挑哪幾段文件放進 context、兩份文件打架時聽誰的，看吹風機那題的答案跟著變。', st: 'now' },
+      { n: 3, name: '工具', part: '第一部 零件', chapter: '第 3 章　讓客服動手', hook: '「顧客只說『我的訂單到哪了』，它該先問清楚，還是自己猜一筆去查？」', lab: '替查訂單工具決定參數由誰填，看對話是多問一輪，還是查錯人。', st: 'lock' },
+      { n: 4, name: '迴圈與記憶', part: '第二部 組裝', chapter: '第 4 章　自己想下一步', hook: '「退貨辦到一半，顧客改口要換貨，它會不會兩張單都開？」', lab: '一步一步看鞋子退換的步驟紀錄，決定走到哪裡該停、哪一步不能做兩次。', st: 'lock' },
+      { n: 5, name: '分流', part: '第二部 組裝', chapter: '第 5 章　不是每件事都該交給 Agent', hook: '「顧客問個運費，也要等它想十秒嗎？」', lab: '把幾句顧客問題分到固定流程或 Agent，看哪一邊又慢又貴。', st: 'lock' },
+      { n: 6, name: '防線與轉真人', part: '第二部 組裝', chapter: '第 6 章　擋住壞問題', hook: '「說錯一次就要公司賠的問題，還能讓它自己答嗎？」', lab: '在入口、出口和工具旁擺檢查，擋下藏在「退貨說明.pdf」裡的白字。', st: 'lock' },
+      { n: 7, name: '評估', part: '第三部 上線與帳單', chapter: '第 7 章　怎麼知道改版變好', hook: '改了一句語氣，怎麼知道沒有改壞別的？', lab: '把語氣從「親切」改成「簡潔」，跑一次測試集，找出哪一題變差。', st: 'lock' },
+      { n: 8, name: '框架', part: '第三部 上線與帳單', chapter: '第 8 章　同一個客服，三個框架', hook: '換了框架，什麼沒有變？', lab: '同一段「退貨＋轉真人」，看三個框架各把它放在哪裡。', st: 'lock' },
+      { n: 9, name: '上線之後', part: '第三部 上線與帳單', chapter: '第 9 章　成本、延遲、快取與監控', hook: '一次退貨對話，錢花在哪？', lab: '拆開一次退貨對話的帳單，看 token 花在系統提示、工具定義還是對話紀錄。', st: 'lock' }
+    ];
+    const hand = 'border-radius:255px 14px 225px 14px/14px 225px 14px 255px;';
+    const items = S.map((s) => {
+      const isSel = this.state.sel === s.n;
+      const base = 'position:relative;z-index:1;width:220px;min-height:116px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;text-align:left;' + hand;
+      let look = 'background:#fff;border:2px solid #1A1D21;color:#1A1D21;';
+      if (s.st === 'now') look = 'background:#E3ECF6;border:3px solid #004C97;color:#1A1D21;';
+      if (s.st === 'lock') look = 'background:#fff;border:2px dashed #6E7D88;color:#5E6C76;';
+      const ring = isSel ? 'box-shadow:0 0 0 5px #F6D04D;' : '';
+      return {
+        ...s, isSel, num: '0' + s.n,
+        cardStyle: base + look + ring,
+        numColor: s.st === 'now' ? '#004C97' : '#5E6C76',
+        subColor: s.st === 'now' ? '#004C97' : '#5E6C76',
+        markStyle: s.st === 'now' ? 'background:linear-gradient(transparent 55%,#F6D04D 55%)' : '',
+        status: s.st === 'done' ? '✓ 已走過' : (s.st === 'now' ? '這一站' : '還沒走到'),
+        pick: () => this.setState({ sel: s.n })
+      };
+    });
+    const row = 'position:relative;height:220px;padding:40px 72px 0;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;';
+    const parts = [
+      { label: '第一部　零件', items: items.slice(0, 3), trail: true, rowStyle: row + 'flex-direction:row;' },
+      { label: '第二部　組裝', items: items.slice(3, 6), trail: false, rowStyle: row + 'flex-direction:row-reverse;' },
+      { label: '第三部　上線與帳單', items: items.slice(6, 9), trail: false, rowStyle: row + 'flex-direction:row;' }
+    ];
+    const cur = items.find((i) => i.n === this.state.sel);
+    const sel = { ...cur, open: cur.st !== 'lock', locked: cur.st === 'lock', cta: cur.st === 'done' ? '再走一次第 ' + cur.n + ' 站' : '進入第 ' + cur.n + ' 站' };
+    return { parts, sel };
+  }
+}
+</script>
+</body>
+</html>

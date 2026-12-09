@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+playwright-report/
+test-results/
+.DS_Store
+.env
+.env.*
+# Hallmark 的截圖和紀錄是本機產物
+.hallmark/before/
+.hallmark/after/
+.hallmark/*.png
+.hallmark/compare.html
+
+# Hallmark 的本機紀錄（含截圖與提示文字），不進版控
+.hallmark/

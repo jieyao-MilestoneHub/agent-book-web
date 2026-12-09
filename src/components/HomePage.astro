@@ -1,0 +1,345 @@
+---
+import Base from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
+import SiteFooter from './SiteFooter.astro';
+import Figures from './Figures.astro';
+import {
+  content,
+  fill,
+  href,
+  pad,
+  phrases,
+  playableStations,
+  stationPath,
+  safeJson,
+  type Locale,
+} from '../lib/i18n';
+import { empty, statuses } from '../lib/progress';
+import { SITE_LINKS } from '../site.config';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const { ui, stations, station: stationContent } = content(locale);
+const list = stations.stations;
+const status = statuses(empty(), list);
+const first = list.find((s) => s.num === playableStations(locale)[0])!;
+const selected = first.num;
+const firstHref = href(locale, stationPath(first.num));
+
+const rows = [0, 1, 2].map((i) => ({
+  part: stations.parts[i]!,
+  items: list.slice(i * 3, i * 3 + 3),
+  // 每列兩端的短路段屬於哪一段路：第 n 段是第 n 站到第 n+1 站。
+  stubs: [i * 3, i * 3 + 3] as const,
+}));
+
+// 已解鎖新詞的對照表：「站號-關號」→ 新詞
+const terms = Object.entries(stationContent).flatMap(([num, s]) =>
+  s.levels.flatMap((level, i) =>
+    level.unlock ? [{ id: `${pad(Number(num))}-${i + 1}`, ...level.unlock }] : [],
+  ),
+);
+
+const homeData = {
+  status: ui.map.status,
+  stations: list.map((s) => ({
+    num: s.num,
+    name: s.name,
+    teaser: s.teaser ?? '',
+    playable: s.playable,
+    enter: fill(ui.map.enter, { n: s.num }),
+    again: fill(ui.map.again, { n: s.num }),
+  })),
+  allDone: ui.progress.allDone,
+  next: ui.progress.next,
+  sep: locale === 'en' ? '. ' : '。',
+};
+const json = safeJson(homeData);
+---
+
+<Base
+  locale={locale}
+  path="/"
+  title={`${ui.site.name}｜${ui.hero.line1}${locale === 'en' ? ' ' : ''}${ui.hero.line2}`}
+>
+  <header class="site-head">
+    <div class="container site-head__bar">
+      <a class="wordmark" href={href(locale, '/')}>
+        <span class="wordmark__mark" aria-hidden="true">
+          {ui.site.wordmark}
+        </span>
+        <span class="wordmark__name">{ui.site.name}</span>
+      </a>
+      <nav class="site-nav" aria-label={ui.site.name}>
+        <a href="#map">{ui.nav.map}</a>
+        <a href="#how">{ui.nav.how}</a>
+        <a href="#book">{ui.nav.book}</a>
+      </nav>
+      <LangSwitch locale={locale} path="/" />
+      <a class="btn btn--quiet btn--small" href={firstHref}>
+        {fill(ui.nav.continue, { n: first.num, name: first.name })}
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div>
+          <h1 id="hero-title">
+            <span>{ui.hero.line1}</span>
+            <span>
+              <span class="mark">
+                {phrases(ui.hero.line2).map((part) => (
+                  <span class="nobr">{part}</span>
+                ))}
+              </span>
+            </span>
+          </h1>
+          <p class="lead">{ui.hero.lede}</p>
+          {ui.site.translationNote && <p class="translation-note">{ui.site.translationNote}</p>}
+          <div class="hero__actions">
+            <a
+              class="btn"
+              href={firstHref}
+              data-hero-cta
+              data-again={fill(ui.hero.ctaAgain, { n: first.num, name: first.name })}
+            >
+              {fill(ui.hero.cta, { n: first.num, name: first.name })}
+            </a>
+          </div>
+        </div>
+
+        <aside class="progress" aria-labelledby="progress-label">
+          <p class="progress__label" id="progress-label">
+            {ui.progress.label}
+          </p>
+          <p class="progress__count">
+            <span class="mono n" data-count>
+              0
+            </span>{' '}
+            <span class="of">{ui.progress.unit}</span>
+          </p>
+          <ol class="progress__bar" aria-hidden="true">
+            {list.map((s) => (
+              <li data-bar={s.num} data-status={status[s.num]} />
+            ))}
+          </ol>
+          <p class="progress__next" data-next>
+            {ui.progress.next}
+            <strong>{first.name}</strong>
+            {homeData.sep}
+            {first.teaser}
+          </p>
+          <section class="glossary" aria-labelledby="glossary-title">
+            <h2 class="glossary__title" id="glossary-title">
+              {ui.progress.glossary}
+            </h2>
+            <p class="small muted" data-glossary-empty>
+              {ui.progress.glossaryEmpty}
+            </p>
+            <dl>
+              {terms.map((t) => (
+                <div class="glossary__row" data-term={t.id} hidden>
+                  <dt>{t.term}</dt>
+                  <dd>{t.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <div class="progress__foot" data-reset-wrap hidden>
+            <button type="button" class="linkbtn" data-reset>
+              {ui.progress.reset}
+            </button>
+            <p class="small" role="status" data-reset-status data-done={ui.progress.resetDone}></p>
+            <button type="button" class="linkbtn" data-undo hidden>
+              {ui.progress.undo}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="map" class="map-section" aria-labelledby="map-title">
+      <div class="container">
+        <div class="map-head">
+          <h2 id="map-title">{ui.map.heading}</h2>
+          <p class="lead">{ui.map.lead}</p>
+        </div>
+        <div class="map-grid">
+          <div>
+            <div class="endpoint">
+              <span class="endpoint__tag">{ui.map.start}</span>
+              <p class="bubble bubble--in">{ui.map.startBubble}</p>
+            </div>
+            <div class="route-box">
+              <ol class="route">
+                {rows.map((row) => (
+                  <li class="route__row">
+                    <p class="route__part">{row.part.label}</p>
+                    <span class="road road--stub" data-seg={row.stubs[0]} aria-hidden="true" />
+                    {row.items.map((s, i) => (
+                      <>
+                        {i > 0 && <span class="road" data-seg={s.num - 1} aria-hidden="true" />}
+                        <button
+                          type="button"
+                          class="stop"
+                          data-stop={s.num}
+                          data-status={status[s.num]}
+                          aria-pressed={s.num === selected ? 'true' : 'false'}
+                          aria-controls={`preview-${pad(s.num)}`}
+                        >
+                          <span class="stop__num">
+                            <Figures text={fill(ui.map.stationNum, { nn: pad(s.num) })} />
+                          </span>
+                          <span class="stop__name">
+                            <span>{s.name}</span>
+                          </span>
+                          <span class="stop__status" data-status-text>
+                            {ui.map.status[status[s.num]!]}
+                          </span>
+                        </button>
+                      </>
+                    ))}
+                    <span class="road road--stub" data-seg={row.stubs[1]} aria-hidden="true" />
+                  </li>
+                ))}
+              </ol>
+              <span class="uturn uturn--right" data-seg="3" aria-hidden="true"></span>
+              <span class="uturn uturn--left" data-seg="6" aria-hidden="true"></span>
+            </div>
+            <div class="endpoint endpoint--end">
+              <p class="bubble bubble--out">{ui.map.endBubble}</p>
+              <span class="endpoint__tag">{ui.map.end}</span>
+            </div>
+          </div>
+
+          <aside class="preview">
+            {list.map((s) => {
+              const prevCard = stationContent[s.num - 1]?.card;
+              const recallItems = prevCard?.qa.filter((q) => q.recall) ?? [];
+              return (
+                <article id={`preview-${pad(s.num)}`} data-preview={s.num} hidden={s.num !== selected}>
+                  <h3>{s.name}</h3>
+                  <p class="preview__chapter">
+                    <Figures text={fill(ui.map.stationNum, { nn: pad(s.num) })} />
+                    <br />
+                    {s.chapter}
+                  </p>
+                  <p class="preview__hook">{s.hook}</p>
+                  <div class="preview__do">
+                    <h4>{ui.map.doLabel}</h4>
+                    <p>{s.lab}</p>
+                  </div>
+                  {s.playable && stationContent[s.num] ? (
+                    <p class="preview__action">
+                      <a class="btn" href={href(locale, stationPath(s.num))} data-cta={s.num}>
+                        {fill(ui.map.enter, { n: s.num })}
+                      </a>
+                    </p>
+                  ) : (
+                    <p class="soon-note">{ui.map.soonNote}</p>
+                  )}
+                  {recallItems.length > 0 && (
+                    <div class="recall" data-recall-from={s.num - 1} hidden>
+                      <p class="recall__label">{ui.map.recallLabel}</p>
+                      <p class="recall__from">{fill(ui.map.recallFrom, { nn: pad(s.num - 1) })}</p>
+                      {recallItems.map((item) => (
+                        <div data-recall-item hidden>
+                          <p class="recall__q">{item.q}</p>
+                          <details>
+                            <summary>{ui.map.recallShow}</summary>
+                            <p>{item.a}</p>
+                          </details>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="how__head">
+          <h2 id="how-title">{ui.how.heading}</h2>
+          <p class="lead">{ui.how.lead}</p>
+        </div>
+        <ol class="steps">
+          {ui.how.steps.map((step) => (
+            <li>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section id="book" class="book" aria-labelledby="book-title">
+      <div class="container book__grid">
+        <div>
+          <h2 id="book-title">{ui.book.heading}</h2>
+          <p class="book__text">{ui.book.text}</p>
+          <div class="book__actions">
+            {SITE_LINKS.earlyBird ? (
+              <a class="btn btn--ink" href={SITE_LINKS.earlyBird} rel="noopener">
+                {ui.book.earlyBird}
+              </a>
+            ) : (
+              <span class="btn btn--ink" aria-disabled="true">
+                {ui.book.earlyBird}
+              </span>
+            )}
+            {SITE_LINKS.newsletter ? (
+              <a class="btn btn--quiet" href={SITE_LINKS.newsletter} rel="noopener">
+                {ui.book.newsletter}
+              </a>
+            ) : (
+              <span class="btn btn--quiet" aria-disabled="true">
+                {ui.book.newsletter}
+              </span>
+            )}
+          </div>
+          {(!SITE_LINKS.earlyBird || !SITE_LINKS.newsletter) && (
+            <p class="book__pending">{ui.book.pending}</p>
+          )}
+        </div>
+        <ol class="toc" aria-label={ui.book.heading}>
+          {stations.parts.map((part) => (
+            <li>
+              <p class="toc__part">{part.label}</p>
+              <ol>
+                {list
+                  .filter((s) => s.part === part.id)
+                  .map((s) => (
+                    <li class="toc__row">
+                      <span>{s.chapter}</span>
+                      <span class="toc__station">
+                        <Figures text={fill(ui.map.stationNum, { nn: pad(s.num) })} />
+                      </span>
+                    </li>
+                  ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <SiteFooter locale={locale} path="/" />
+
+  <script type="application/json" id="home-data" set:html={json} />
+</Base>
+
+<script>
+  import { initHome } from '../scripts/home';
+  initHome();
+</script>

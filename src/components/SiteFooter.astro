@@ -1,0 +1,23 @@
+---
+import { content, type Locale } from '../lib/i18n';
+import LangSwitch from './LangSwitch.astro';
+
+interface Props {
+  locale: Locale;
+  path: string;
+}
+const { locale, path } = Astro.props;
+const { ui } = content(locale);
+---
+
+<footer class="site-foot">
+  <div class="container site-foot__grid">
+    <p>{ui.footer.legal}</p>
+    <div class="site-foot__links">
+      <a href="https://github.com/jieyao-MilestoneHub/agent-book-web" rel="noopener">
+        {ui.footer.source}
+      </a>
+      <LangSwitch locale={locale} path={path} />
+    </div>
+  </div>
+</footer>

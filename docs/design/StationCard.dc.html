@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>第 2 站站卡</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=LXGW+WenKai+TC:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff;color:#1A1D21;font-family:'Noto Sans TC',sans-serif}
+a{color:#004C97}a:hover{color:#00336a}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wk{font-family:'LXGW WenKai TC',serif}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#fff">
+
+<header style="border-bottom:1.5px solid #1A1D21">
+<div style="max-width:1240px;margin:0 auto;padding:14px 32px;display:flex;flex-wrap:wrap;align-items:center;gap:20px">
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;min-height:44px;color:#1A1D21;text-decoration:none;font-weight:700;font-size:15px">← 回地圖</a>
+<p style="margin:0;font-size:14px;color:#5E6C76;flex-grow:1">第一部 零件 › 第 2 站 找資料 › <strong style="color:#1A1D21">站卡</strong></p>
+</div>
+</header>
+
+<div style="max-width:1240px;margin:0 auto;padding:48px 32px 72px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start">
+
+<section style="flex:1 1 340px;max-width:420px">
+<p class="mono" style="margin:0 0 10px;font-size:13px;color:#004C97">+1 塊拼圖</p>
+<h1 style="margin:0 0 12px;font-size:40px;line-height:1.3;font-weight:900">補上了：<span style="background:linear-gradient(transparent 58%,#F6D04D 58%)">找資料</span></h1>
+<p style="margin:0 0 28px;font-size:16px;line-height:1.8">小晴現在會先翻店裡的文件再回答，文件沒寫到時也會說沒寫到。</p>
+<div style="padding:24px;border:2px solid #1A1D21;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">
+<p style="margin:0 0 14px;font-size:14px;font-weight:700">地圖　第一部 零件</p>
+<div style="display:flex;align-items:center;gap:0" role="img" aria-label="第 1、2 站已走過，第 3 站還沒走到">
+<span style="flex:none;padding:10px 12px;border:2px solid #1A1D21;font-size:14px;font-weight:700">01 模型</span>
+<span style="flex:1;border-top:4px solid #1A1D21"></span>
+<span style="flex:none;padding:10px 12px;border:3px solid #004C97;background:#E3ECF6;font-size:14px;font-weight:700;box-shadow:0 0 0 4px #F6D04D">02 找資料</span>
+<span style="flex:1;border-top:4px dashed #6E7D88"></span>
+<span style="flex:none;padding:10px 12px;border:2px dashed #6E7D88;font-size:14px;color:#5E6C76">03 工具</span>
+</div>
+</div>
+<div style="margin:28px 0 0;padding:20px;background:#E3ECF6;border:1.5px solid #004C97">
+<p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#004C97">她還做不到的事</p>
+<p class="wk" style="margin:0 0 10px;display:inline-block;padding:10px 16px;border:2px solid #1A1D21;background:#fff;font-size:17px;border-radius:18px 18px 18px 4px">那外套我最晚哪一天要寄回？</p>
+<p style="margin:0;font-size:15px;line-height:1.7">文件只寫了 7 天，她不知道這件外套哪一天到貨。要查訂單，得在下一站給她工具。</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0">
+<a href="Main.dc.html" style="display:inline-flex;align-items:center;min-height:52px;padding:0 26px;background:#004C97;color:#fff;font-weight:700;font-size:16px;text-decoration:none;border-radius:255px 14px 225px 14px/14px 225px 14px 255px">前往第 3 站：工具</a>
+<a href="Station.dc.html" style="display:inline-flex;align-items:center;min-height:52px;padding:0 22px;border:2px solid #1A1D21;color:#1A1D21;font-weight:700;font-size:16px;text-decoration:none">再玩一次</a>
+</div>
+</section>
+
+<section style="flex:999 1 520px;min-width:0" aria-label="第 2 站站卡">
+<div style="border:2.5px solid #1A1D21;padding:28px;border-radius:14px 225px 14px 255px/255px 14px 225px 14px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 20px">
+<h2 style="margin:0;font-size:26px;font-weight:900">站卡　找資料</h2>
+<p class="mono" style="margin:0;font-size:13px;color:#5E6C76">STATION 02 / 09</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{qs}}" as="q" hint-placeholder-count="6">
+<div style="{{q.boxStyle}}">
+<button onClick="{{q.toggle}}" aria-expanded="{{q.exp}}" style="width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:0 18px;background:transparent;border:none;text-align:left;font-size:17px;font-weight:700;color:#1A1D21">
+<span class="mono" style="font-size:13px;color:#5E6C76;width:22px">{{q.num}}</span><span style="flex-grow:1">{{q.q}}</span><span class="mono" style="font-size:18px" aria-hidden="true">{{q.sign}}</span>
+</button>
+<sc-if value="{{q.open}}" hint-placeholder-val="{{false}}">
+<p style="margin:0;padding:0 18px 18px 54px;font-size:15px;line-height:1.8">{{q.a}}</p>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin:16px 0 0;font-size:13px;color:#5E6C76">站卡的六問和書裡每章結尾的站卡同一套。</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: 0 }; }
+  renderVals() {
+    const Q = [
+      ['它是什麼', '先從店裡的文件找出相關段落，放進 context，再讓模型照著回答。像開書考：可以翻書，但翻到哪一頁就照哪一頁寫。'],
+      ['為什麼需要', '只靠系統提示的小晴，會把網購通則說成店規，同一題每次列的條件都不一樣。'],
+      ['什麼時候不需要', '[作者補充：照第 2 章站卡定稿填入]'],
+      ['錢會花在哪', '文件的嵌入可以事先算好，每次只多算顧客的問題。替每個片段補上下文的做法，官方算過一次性成本約每百萬文件 token 1.02 美元。'],
+      ['我踩過的坑', '[作者補充：照第 2 章作者筆記摘要填入]'],
+      ['延伸閱讀', 'Lewis et al. 2020，Retrieval-Augmented Generation（arXiv 2005.11401）；Anthropic〈Contextual Retrieval〉。']
+    ];
+    const qs = Q.map(([q, a], i) => {
+      const open = this.state.open === i;
+      return {
+        q, a, open, num: '0' + (i + 1), sign: open ? '−' : '+', exp: open ? 'true' : 'false',
+        boxStyle: open ? 'background:#E3ECF6;border:2px solid #004C97;' : 'background:#fff;border:1.5px solid #1A1D21;',
+        toggle: () => this.setState({ open: open ? -1 : i })
+      };
+    });
+    return { qs };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+---
+// 文字裡的數字用等寬的 IBM Plex Mono，其他字用內文字體。例如「第 02 站」。
+interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split(/(\d+)/);
+---
+
+{parts.map((p, i) => (i % 2 ? <span class="mono">{p}</span> : p))}

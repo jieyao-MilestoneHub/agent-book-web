@@ -1,0 +1,130 @@
+{
+  "site": {
+    "wordmark": "AGENTMAP",
+    "name": "The Agent Map",
+    "description": "Walk nine stations with Xiao Qing, an AI support assistant, and see how an agent thinks, acts and spends money.",
+    "skip": "Skip to main content",
+    "home": "Home",
+    "language": "Language",
+    "translationNote": "Xiao Qing’s replies were recorded in Chinese. The English here is a translation."
+  },
+  "nav": {
+    "map": "Map",
+    "how": "How it works",
+    "book": "The book",
+    "continue": "Continue station {n}: {name}"
+  },
+  "hero": {
+    "line1": "One map to see through",
+    "line2": "how an AI assistant thinks, acts and spends",
+    "lede": "Follow Xiao Qing, the support assistant at Qingyi Select, from a customer’s question to her reply.",
+    "cta": "Enter station {n}: {name}",
+    "ctaAgain": "Replay station {n}: {name}"
+  },
+  "progress": {
+    "label": "Your progress",
+    "unit": "/ 9 stations",
+    "next": "Next piece: ",
+    "allDone": "You’ve finished every open station. The next one is still being built.",
+    "glossary": "Words you’ve unlocked",
+    "glossaryEmpty": "New words you unlock along the way are kept here.",
+    "reset": "Clear progress",
+    "resetDone": "Progress cleared.",
+    "undo": "Undo"
+  },
+  "map": {
+    "heading": "What happens in between?",
+    "lead": "A customer asks one thing. The AI assistant says one thing back.",
+    "start": "Start",
+    "end": "Finish",
+    "startBubble": "Can I return this jacket after opening it?",
+    "endBubble": "You can request a return until November 19.",
+    "stationNum": "Station {nn}",
+    "status": { "done": "✓ Done", "now": "You are here", "soon": "Being built" },
+    "doLabel": "What you’ll do here",
+    "enter": "Enter station {n}",
+    "again": "Replay station {n}",
+    "soonNote": "This station is still being built",
+    "recallLabel": "Before you go in, recall one thing",
+    "recallFrom": "From the station {nn} card",
+    "recallShow": "Show the answer"
+  },
+  "how": {
+    "heading": "Every station runs in the same order",
+    "lead": "No coding. At every step you click, look and compare on screen.",
+    "steps": [
+      {
+        "title": "Watch Xiao Qing get it wrong",
+        "text": "Each station starts with one customer question and her actual reply, and what went wrong."
+      },
+      {
+        "title": "Open up what she saw",
+        "text": "Lay out the context sent to the model, the passages it found, the tool definitions or the step log."
+      },
+      {
+        "title": "Change one thing yourself",
+        "text": "Try another way and see her answer change. Then collect the station card and fill in a piece of the map."
+      }
+    ]
+  },
+  "book": {
+    "heading": "The Agent Map (《Agent 理解地圖》)",
+    "text": "Each station on this site matches a chapter in the book, which has the full breakdown, measured numbers and sources. The ebook is planned for late January 2027, in Traditional Chinese.",
+    "earlyBird": "Early-bird form",
+    "newsletter": "Subscribe to the newsletter",
+    "pending": "Link coming soon"
+  },
+  "footer": {
+    "legal": "Code released under the MIT licence. The book’s text and Xiao Qing’s dialogue: all rights reserved.",
+    "source": "Source code"
+  },
+  "station": {
+    "back": "Back to the map",
+    "label": "Station {n}",
+    "levels": "Level progress",
+    "level": "Level {n}",
+    "levelLocked": "Level {n}, finish the one before first",
+    "pieces": "Pieces {n} / 3",
+    "mission": "Mission",
+    "gotPiece": "Piece collected",
+    "learned": "What this level showed",
+    "unlock": "New word",
+    "next": "Next level",
+    "toCard": "Fill in this piece and get the card",
+    "tabLevel": "Level",
+    "tabPeek": "Look inside",
+    "noscript": "The levels on this station need JavaScript. Here are the three questions to read first."
+  },
+  "predict": {
+    "question": "What do you think she’ll say this time?",
+    "skip": "Just show me",
+    "you": "You guessed",
+    "her": "She said",
+    "match": "Just as you guessed.",
+    "miss": "Not what you guessed. Look inside and find the step where it changed."
+  },
+  "peek": {
+    "title": "Look inside",
+    "sub": "What Xiao Qing saw this time",
+    "replay": "Replay this one",
+    "prev": "Previous step",
+    "next": "Next step",
+    "stepOf": "Step {n} of 5",
+    "shelf": "The file cabinet",
+    "shelfSub": "{total} documents in the store; the two pulled out this time light up",
+    "more": "…and {more} more",
+    "cut": "filtered out",
+    "paper": "The page sent to the model",
+    "paperSub": "room for only 2 documents",
+    "docTag": "Doc {n}",
+    "askTag": "Customer",
+    "tries": "Same question, 3 times",
+    "waiting": "…"
+  },
+  "card": {
+    "crumbPart": "Part 1: The parts",
+    "crumbStation": "Station 2: Looking things up",
+    "crumbCard": "Station card",
+    "stationOf": "Station 02 of 09"
+  }
+}

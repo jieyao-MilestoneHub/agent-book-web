@@ -1,0 +1,47 @@
+---
+import '../styles/site.css';
+import { LOCALES, LOCALE_INFO, content, href, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  /** 不含語系前綴的路徑，例如 '/' 或 '/stations/02/'。 */
+  path: string;
+  title: string;
+  description?: string;
+}
+
+const { locale, path, title, description } = Astro.props;
+const { ui } = content(locale);
+const site = Astro.site ?? new URL('https://example.com');
+const abs = (l: Locale) => new URL(href(l, path), site).href;
+---
+
+<!doctype html>
+<html lang={LOCALE_INFO[locale].lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description ?? ui.site.description} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#004C97" />
+    <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} type="image/svg+xml" />
+    <link rel="canonical" href={abs(locale)} />
+    {LOCALES.map((l) => (
+      <link rel="alternate" hreflang={LOCALE_INFO[l].lang} href={abs(l)} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={abs('zh-hant')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description ?? ui.site.description} />
+    <meta property="og:url" content={abs(locale)} />
+    <meta property="og:locale" content={LOCALE_INFO[locale].lang.replace('-', '_')} />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      {ui.site.skip}
+    </a>
+    <slot />
+  </body>
+</html>

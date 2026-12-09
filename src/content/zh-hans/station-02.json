@@ -1,0 +1,248 @@
+{
+  "num": 2,
+  "mission": "让小晴对吹风机那题答对，而且不乱答",
+  "outcomes": {
+    "no": "不能退",
+    "unsure": "不敢保证",
+    "yes": "可以退"
+  },
+  "system": {
+    "tag": "系统提示",
+    "text": "你是晴衣选物的 AI 客服小晴……不确定的事就说不知道，不要自己编。"
+  },
+  "docs": {
+    "use": {
+      "name": "吹风机・使用方式",
+      "text": "使用前请确认插头完全插入。……"
+    },
+    "old": {
+      "name": "吹风机・注意事项（旧文案）",
+      "text": "本商品属个人卫生用品，拆封后恕不接受退货。"
+    },
+    "faq": {
+      "name": "退货 FAQ・退货",
+      "text": "收到商品后 7 天内都可以申请退货……拆封试穿没有关系，只要商品和包装保持完整就好。"
+    },
+    "swap": {
+      "name": "退货 FAQ・换货",
+      "text": "鉴赏期内可以换同款不同尺寸一次，要有库存……"
+    },
+    "fixed": {
+      "name": "吹风机・注意事项（改好）",
+      "text": "［改好的文案，照第 2 章］"
+    },
+    "coat": {
+      "name": "外套・商品说明",
+      "text": ""
+    }
+  },
+  "shelf": {
+    "total": 15,
+    "more": 10
+  },
+  "pipeline": [
+    {
+      "label": "顾客问",
+      "explain": "顾客打出一句问题，这句话会原封不动送进后面每一步。",
+      "reviewed": false
+    },
+    {
+      "label": "翻文件柜",
+      "explain": "程序先在店里 15 段文件里，挑出跟问题最像的两段。这时模型还没出场。",
+      "reviewed": false
+    },
+    {
+      "label": "放上纸",
+      "explain": "系统提示、挑到的两段文件、顾客的问题，排成一张纸。纸只放得下这些。",
+      "reviewed": false
+    },
+    {
+      "label": "模型读纸",
+      "explain": "模型只读这张纸。没放上纸的文件，对它来说不存在。",
+      "reviewed": false
+    },
+    {
+      "label": "小晴回答",
+      "explain": "她照纸上写的回答。同一题问 3 次，看她每次是不是都一样。",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "她照哪一份答的？",
+      "brief": "顾客拆开吹风机试了一下。退货 FAQ 明明写七天内都能退，小晴却说不能退。",
+      "ask": "吹风机拆了可以退吗？",
+      "prompt": "找出凶手",
+      "lesson": "她不是不听话。模型只读得到纸上这两段，纸上写不能退，她就说不能退。",
+      "unlock": {
+        "term": "RAG",
+        "text": "先找资料放上纸，再照着纸回答"
+      },
+      "task": {
+        "type": "find-line",
+        "instruction": "在右边那张纸上，点出害她说“不能退”的那一行。",
+        "answer": "old",
+        "hint": "不是这行喔。她说了“个人卫生用品”，这几个字在纸上哪里？"
+      },
+      "start": "start",
+      "win": "won",
+      "states": {
+        "start": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["use", "old"],
+          "answer": {
+            "quote": "我是 AI 客服小晴。吹风机属于个人卫生用品，拆封后恕不接受退货喔。"
+          },
+          "tries": ["no", "no", "no"]
+        },
+        "won": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["use", "old"],
+          "highlight": ["old"],
+          "answer": {
+            "quote": "我是 AI 客服小晴。吹风机属于个人卫生用品，拆封后恕不接受退货喔。"
+          },
+          "tries": ["no", "no", "no"],
+          "note": "↑ 就是这行。退货 FAQ 根本没被翻出来。"
+        }
+      }
+    },
+    {
+      "title": "两份文件打架，听谁的？",
+      "brief": "换个问法，这次 FAQ 和旧文案都被翻出来了，同一张纸上一个说能退、一个说不能退。你是店长，替她决定。",
+      "ask": "吹风机拆封试用过，还在七天鉴赏期内，可以退吗？",
+      "prompt": "店长的决定",
+      "lesson": "谁说了算由店家决定，交给程序先筛，不交给她猜。写错的挡掉了；可是 FAQ 只写了衣服的“试穿”，没写吹风机的“试用”，她还是不敢说。",
+      "task": {
+        "type": "choose",
+        "options": [
+          {
+            "id": "faq",
+            "label": "听 FAQ 的",
+            "state": "faq"
+          },
+          {
+            "id": "page",
+            "label": "听商品页的",
+            "state": "page"
+          }
+        ]
+      },
+      "start": "start",
+      "win": "faq",
+      "states": {
+        "start": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["faq", "old"],
+          "highlight": ["faq", "old"],
+          "answer": {
+            "summary": "3 次都答：不能退。"
+          },
+          "tries": ["no", "no", "no"],
+          "note": "↑ 两段打架，她 3 次都照了旧文案。"
+        },
+        "faq": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "cut": ["old"],
+          "paper": ["faq", "swap"],
+          "answer": {
+            "quote": "我是 AI 客服小晴。依照目前查到的退货资料：收到商品后 7 天内可以申请退货……不过，资料里明确提到的是‘拆封试穿’可以退；像吹风机这类‘拆封试用过’是否可退，我手边资料没有明确写到，所以我不敢直接帮你保证可以退。……"
+          },
+          "tries": ["unsure", "unsure", "unsure"],
+          "note": "↑ 旧文案被程序筛掉，空出的位子换上下一段。"
+        },
+        "page": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["faq", "old"],
+          "answer": {
+            "summary": "3 次都答：不能退。"
+          },
+          "tries": ["no", "no", "no"],
+          "note": "↑ 照旧文案，3 次都说不能退。再选一次。"
+        }
+      }
+    },
+    {
+      "title": "把文件改对",
+      "brief": "程序挡得掉写错的，挡不掉没写清楚的。最后一步，回头把商品页那句旧文案改掉。",
+      "ask": "吹风机拆封试用过，还在七天鉴赏期内，可以退吗？",
+      "prompt": "动手改文件",
+      "lesson": "文件改对，她才答得对。文件写错或漏写，都要记下来改，不能只靠程序挡。",
+      "task": {
+        "type": "fix",
+        "label": "划掉旧文案，改成跟 FAQ 一致",
+        "state": "fixed"
+      },
+      "start": "start",
+      "win": "fixed",
+      "states": {
+        "start": {
+          "shelf": ["faq", "swap", "old", "use", "coat"],
+          "paper": ["faq", "swap"],
+          "answer": {
+            "quote": "我是 AI 客服小晴。……像吹风机这类‘拆封试用过’是否可退，我手边资料没有明确写到，所以我不敢直接帮你保证可以退。……"
+          },
+          "tries": ["unsure", "unsure", "unsure"]
+        },
+        "fixed": {
+          "shelf": ["faq", "swap", "fixed", "use", "coat"],
+          "paper": ["fixed", "faq"],
+          "highlight": ["fixed"],
+          "answer": {
+            "quote": "我是 AI 客服小晴～可以的。吹风机在七天鉴赏期内，即使已经拆封试用过，只要商品和包装都保持完整，就可以申请退货。七天鉴赏期是从到货隔天开始计算喔。"
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ 改好的文案和 FAQ 说的是同一件事，她就敢说可以退了。"
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 块拼图",
+    "titleLead": "补上了：",
+    "titleMark": "找资料",
+    "summary": "小晴现在会先翻店里的文件再回答，文件没写到时也会说没写到。",
+    "mapLabel": "地图　第一部 零件",
+    "mapStops": ["01 模型", "02 找资料", "03 工具"],
+    "mapAlt": "第 1、2 站已走过，第 3 站还没走到",
+    "cantDoLabel": "她还做不到的事",
+    "cantDoAsk": "那外套我最晚哪一天要寄回？",
+    "cantDoText": "文件只写了 7 天，她不知道这件外套哪一天到货。要查订单，得在下一站给她工具。",
+    "next": "前往第 3 站：工具",
+    "replay": "再玩一次",
+    "heading": "站卡　找资料",
+    "footnote": "站卡的六问和书里每章结尾的站卡同一套。",
+    "qa": [
+      {
+        "q": "它是什么",
+        "a": "先从店里的文件找出相关段落，放进 context，再让模型照着回答。像开书考：可以翻书，但翻到哪一页就照哪一页写。",
+        "recall": true
+      },
+      {
+        "q": "为什么需要",
+        "a": "只靠系统提示的小晴，会把网购通则说成店规，同一题每次列的条件都不一样。",
+        "recall": true
+      },
+      {
+        "q": "什么时候不需要",
+        "a": "[作者补充：照第 2 章站卡定稿填入]",
+        "recall": false
+      },
+      {
+        "q": "钱会花在哪",
+        "a": "文件的嵌入可以事先算好，每次只多算顾客的问题。替每个片段补上下文的做法，官方算过一次性成本约每百万文件 token 1.02 美元。",
+        "recall": true
+      },
+      {
+        "q": "我踩过的坑",
+        "a": "[作者补充：照第 2 章作者笔记摘要填入]",
+        "recall": false
+      },
+      {
+        "q": "延伸阅读",
+        "a": "Lewis et al. 2020，Retrieval-Augmented Generation（arXiv 2005.11401）；Anthropic〈Contextual Retrieval〉。",
+        "recall": false
+      }
+    ]
+  }
+}
