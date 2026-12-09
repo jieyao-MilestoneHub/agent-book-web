@@ -276,20 +276,32 @@ export function initStation(): void {
             : line.kind === 'ask'
               ? ui.peek.askTag
               : fill(ui.peek.docTag, { n: line.index });
-        const inner = [
-          h('span', { class: 'line__tag' }, tag),
-          h(
-            'span',
-            {},
-            line.name ? h('span', { class: 'line__name' }, line.name) : null,
-            line.text ?? ui.peek.waiting,
-          ),
-        ];
+        const doc = line.kind === 'doc' ? station.docs[line.key] : undefined;
+        // 還沒寫上紙：真正的文字先隱形佔位，上面蓋「……」，寫上去時高度不變
+        const body =
+          line.text === null && doc
+            ? h(
+                'span',
+                { class: 'line__body' },
+                h(
+                  'span',
+                  { class: 'line__ghost', 'aria-hidden': 'true' },
+                  h('span', { class: 'line__name' }, doc.name),
+                  doc.text,
+                ),
+                h('span', { class: 'line__dots' }, ui.peek.waiting),
+              )
+            : h(
+                'span',
+                { class: 'line__body' },
+                line.name ? h('span', { class: 'line__name' }, line.name) : null,
+                line.text ?? ui.peek.waiting,
+              );
+        const inner = [h('span', { class: 'line__tag' }, tag), body];
         const attrs = {
           class: 'line',
           'data-hi': String(line.hi),
           'data-nudge': String(line.nudge),
-          'data-dim': String(line.text === null),
         };
         return h(
           'li',
@@ -301,9 +313,8 @@ export function initStation(): void {
       }),
     );
 
-    const note = $('[data-note]')!;
-    note.hidden = !v.note;
-    note.textContent = v.note ?? '';
+    // 批註的位置一直留著，只換文字，下面的東西不會被推動
+    $('[data-note]')!.textContent = v.note ?? '';
 
     $('[data-tries]')!.replaceChildren(
       h('span', { class: 'tries__label' }, ui.peek.tries),

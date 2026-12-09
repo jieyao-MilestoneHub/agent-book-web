@@ -141,7 +141,7 @@
       "reveal": "The answer",
       "done": "Level cleared"
     },
-    "scene": "A customer asked one thing, and this is how Xiao Qing replied. Next, open the panel and see what she had in front of her before she answered.",
+    "scene": "A customer asked, and Xiao Qing replied. Next, look inside to see what she had in front of her.",
     "open": "Look inside",
     "next": "Next step",
     "back": "Previous step",

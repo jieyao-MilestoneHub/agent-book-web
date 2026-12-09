@@ -231,7 +231,7 @@ export function focusOf(station: StationContent, s: StationState): Region[] {
     case 'reveal':
       return ['chat', 'tries'];
     case 'done':
-      return ['result', 'paper'];
+      return ['result']; // 紙上那一行已經用螢光筆標出來，外框只給「這關學到的」
   }
 }
 

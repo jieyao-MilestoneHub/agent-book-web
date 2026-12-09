@@ -1,8 +1,10 @@
 name: Deploy to GitHub Pages
 
-# 手動觸發。要自動部署，先在 Settings → Pages 把 Source 設成 GitHub Actions，
-# 再把下面的 workflow_dispatch 換成 push: branches: [main]。
+# 合併到 main 就自動上線（main 受保護，只有 CI 通過的 PR 能合併進來）。
+# 也可以在 Actions 頁面手動重新部署。
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

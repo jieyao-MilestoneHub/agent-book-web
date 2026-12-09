@@ -130,7 +130,7 @@ const json = safeJson({
             <ol class="paper" data-paper>
               {view.paper.map((line) => (
                 <li>
-                  <div class="line" data-hi={String(line.hi)} data-dim={String(line.text === null)}>
+                  <div class="line" data-hi={String(line.hi)}>
                     <span class="line__tag">
                       {line.kind === 'system'
                         ? station.system.tag
@@ -138,16 +138,26 @@ const json = safeJson({
                           ? ui.peek.askTag
                           : fill(ui.peek.docTag, { n: line.index })}
                     </span>
-                    <span>
-                      {line.name && <span class="line__name">{line.name}</span>}
-                      {line.text ?? ui.peek.waiting}
-                    </span>
+                    {line.text === null && line.kind === 'doc' ? (
+                      <span class="line__body">
+                        <span class="line__ghost" aria-hidden="true">
+                          <span class="line__name">{station.docs[line.key]!.name}</span>
+                          {station.docs[line.key]!.text}
+                        </span>
+                        <span class="line__dots">{ui.peek.waiting}</span>
+                      </span>
+                    ) : (
+                      <span class="line__body">
+                        {line.name && <span class="line__name">{line.name}</span>}
+                        {line.text}
+                      </span>
+                    )}
                   </div>
                 </li>
               ))}
             </ol>
-            <p class="peek__note" data-note hidden></p>
           </div>
+          <p class="peek__note" data-note></p>
 
           <div class="tries" data-tries data-region="tries">
             <span class="tries__label">{ui.peek.tries}</span>
