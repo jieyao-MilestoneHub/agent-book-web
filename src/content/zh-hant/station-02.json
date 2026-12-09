@@ -1,22 +1,51 @@
 {
   "num": 2,
   "mission": "讓小晴對吹風機那題答對，而且不亂答",
-  "outcomes": { "no": "不能退", "unsure": "不敢保證", "yes": "可以退" },
-  "system": { "tag": "系統提示", "text": "你是晴衣選物的 AI 客服小晴……不確定的事就說不知道，不要自己編。" },
+  "outcomes": {
+    "no": "不能退",
+    "unsure": "不敢保證",
+    "yes": "可以退"
+  },
+  "system": {
+    "tag": "系統提示",
+    "text": "你是晴衣選物的 AI 客服小晴……不確定的事就說不知道，不要自己編。"
+  },
   "docs": {
-    "use": { "name": "吹風機・使用方式", "text": "使用前請確認插頭完全插入。……" },
-    "old": { "name": "吹風機・注意事項（舊文案）", "text": "本商品屬個人衛生用品，拆封後恕不接受退貨。" },
+    "use": {
+      "name": "吹風機・使用方式",
+      "text": "使用前請確認插頭完全插入。……"
+    },
+    "old": {
+      "name": "吹風機・注意事項（舊文案）",
+      "text": "本商品屬個人衛生用品，拆封後恕不接受退貨。"
+    },
     "faq": {
       "name": "退貨 FAQ・退貨",
       "text": "收到商品後 7 天內都可以申請退貨……拆封試穿沒有關係，只要商品和包裝保持完整就好。"
     },
-    "swap": { "name": "退貨 FAQ・換貨", "text": "鑑賞期內可以換同款不同尺寸一次，要有庫存……" },
-    "fixed": { "name": "吹風機・注意事項（改好）", "text": "［改好的文案，照第 2 章］" },
-    "coat": { "name": "外套・商品說明", "text": "" }
+    "swap": {
+      "name": "退貨 FAQ・換貨",
+      "text": "鑑賞期內可以換同款不同尺寸一次，要有庫存……"
+    },
+    "fixed": {
+      "name": "吹風機・注意事項（改好）",
+      "text": "［改好的文案，照第 2 章］"
+    },
+    "coat": {
+      "name": "外套・商品說明",
+      "text": ""
+    }
   },
-  "shelf": { "total": 15, "more": 10 },
+  "shelf": {
+    "total": 15,
+    "more": 10
+  },
   "pipeline": [
-    { "label": "顧客問", "explain": "顧客打出一句問題，這句話會原封不動送進後面每一步。", "reviewed": false },
+    {
+      "label": "顧客問",
+      "explain": "顧客打出一句問題，這句話會原封不動送進後面每一步。",
+      "reviewed": false
+    },
     {
       "label": "翻文件櫃",
       "explain": "程式先在店裡 15 段文件裡，挑出跟問題最像的兩段。這時模型還沒出場。",
@@ -27,7 +56,11 @@
       "explain": "系統提示、挑到的兩段文件、顧客的問題，排成一張紙。紙只放得下這些。",
       "reviewed": false
     },
-    { "label": "模型讀紙", "explain": "模型只讀這張紙。沒放上紙的文件，對它來說不存在。", "reviewed": false },
+    {
+      "label": "模型讀紙",
+      "explain": "模型只讀這張紙。沒放上紙的文件，對它來說不存在。",
+      "reviewed": false
+    },
     {
       "label": "小晴回答",
       "explain": "她照紙上寫的回答。同一題問 3 次，看她每次是不是都一樣。",
@@ -41,10 +74,13 @@
       "ask": "吹風機拆了可以退嗎？",
       "prompt": "找出兇手",
       "lesson": "她不是不聽話。模型只讀得到紙上這兩段，紙上寫不能退，她就說不能退。",
-      "unlock": { "term": "RAG", "text": "先找資料放上紙，再照著紙回答" },
+      "unlock": {
+        "term": "RAG",
+        "text": "先找資料放上紙，再照著紙回答"
+      },
       "task": {
         "type": "find-line",
-        "instruction": "在右邊那張紙上，點出害她說「不能退」的那一行。",
+        "instruction": "在透視窗那張紙上，點出害她說「不能退」的那一行。",
         "answer": "old",
         "hint": "不是這行喔。她說了「個人衛生用品」，這幾個字在紙上哪裡？"
       },
@@ -54,14 +90,18 @@
         "start": {
           "shelf": ["faq", "swap", "old", "use", "coat"],
           "paper": ["use", "old"],
-          "answer": { "quote": "我是 AI 客服小晴。吹風機屬於個人衛生用品，拆封後恕不接受退貨喔。" },
+          "answer": {
+            "quote": "我是 AI 客服小晴。吹風機屬於個人衛生用品，拆封後恕不接受退貨喔。"
+          },
           "tries": ["no", "no", "no"]
         },
         "won": {
           "shelf": ["faq", "swap", "old", "use", "coat"],
           "paper": ["use", "old"],
           "highlight": ["old"],
-          "answer": { "quote": "我是 AI 客服小晴。吹風機屬於個人衛生用品，拆封後恕不接受退貨喔。" },
+          "answer": {
+            "quote": "我是 AI 客服小晴。吹風機屬於個人衛生用品，拆封後恕不接受退貨喔。"
+          },
           "tries": ["no", "no", "no"],
           "note": "↑ 就是這行。退貨 FAQ 根本沒被翻出來。"
         }
@@ -76,8 +116,16 @@
       "task": {
         "type": "choose",
         "options": [
-          { "id": "faq", "label": "聽 FAQ 的", "state": "faq" },
-          { "id": "page", "label": "聽商品頁的", "state": "page" }
+          {
+            "id": "faq",
+            "label": "聽 FAQ 的",
+            "state": "faq"
+          },
+          {
+            "id": "page",
+            "label": "聽商品頁的",
+            "state": "page"
+          }
         ]
       },
       "start": "start",
@@ -87,7 +135,9 @@
           "shelf": ["faq", "swap", "old", "use", "coat"],
           "paper": ["faq", "old"],
           "highlight": ["faq", "old"],
-          "answer": { "summary": "3 次都答：不能退。" },
+          "answer": {
+            "summary": "3 次都答：不能退。"
+          },
           "tries": ["no", "no", "no"],
           "note": "↑ 兩段打架，她 3 次都照了舊文案。"
         },
@@ -104,7 +154,9 @@
         "page": {
           "shelf": ["faq", "swap", "old", "use", "coat"],
           "paper": ["faq", "old"],
-          "answer": { "summary": "3 次都答：不能退。" },
+          "answer": {
+            "summary": "3 次都答：不能退。"
+          },
           "tries": ["no", "no", "no"],
           "note": "↑ 照舊文案，3 次都說不能退。再選一次。"
         }
@@ -171,13 +223,21 @@
         "a": "只靠系統提示的小晴，會把網購通則說成店規，同一題每次列的條件都不一樣。",
         "recall": true
       },
-      { "q": "什麼時候不需要", "a": "[作者補充：照第 2 章站卡定稿填入]", "recall": false },
+      {
+        "q": "什麼時候不需要",
+        "a": "[作者補充：照第 2 章站卡定稿填入]",
+        "recall": false
+      },
       {
         "q": "錢會花在哪",
         "a": "文件的嵌入可以事先算好，每次只多算顧客的問題。替每個片段補上下文的做法，官方算過一次性成本約每百萬文件 token 1.02 美元。",
         "recall": true
       },
-      { "q": "我踩過的坑", "a": "[作者補充：照第 2 章作者筆記摘要填入]", "recall": false },
+      {
+        "q": "我踩過的坑",
+        "a": "[作者補充：照第 2 章作者筆記摘要填入]",
+        "recall": false
+      },
       {
         "q": "延伸閱讀",
         "a": "Lewis et al. 2020，Retrieval-Augmented Generation（arXiv 2005.11401）；Anthropic〈Contextual Retrieval〉。",

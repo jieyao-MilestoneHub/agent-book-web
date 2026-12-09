@@ -1,13 +1,20 @@
 {
   "num": 2,
   "mission": "Get Xiao Qing to answer the hair-dryer question correctly, without making things up",
-  "outcomes": { "no": "No returns", "unsure": "Can’t promise", "yes": "Can return" },
+  "outcomes": {
+    "no": "No returns",
+    "unsure": "Can’t promise",
+    "yes": "Can return"
+  },
   "system": {
     "tag": "System prompt",
     "text": "You are Xiao Qing, the AI support assistant for Qingyi Select… If you are not sure, say you don’t know. Don’t make things up."
   },
   "docs": {
-    "use": { "name": "Hair dryer: how to use", "text": "Before use, make sure the plug is fully inserted.…" },
+    "use": {
+      "name": "Hair dryer: how to use",
+      "text": "Before use, make sure the plug is fully inserted.…"
+    },
     "old": {
       "name": "Hair dryer: notes (old copy)",
       "text": "This product is a personal hygiene item and cannot be returned once opened."
@@ -20,10 +27,19 @@
       "name": "Returns FAQ: exchanges",
       "text": "During the cooling-off period you can exchange once for a different size of the same item, subject to stock.…"
     },
-    "fixed": { "name": "Hair dryer: notes (fixed)", "text": "[The corrected copy, from Chapter 2]" },
-    "coat": { "name": "Jacket: product details", "text": "" }
+    "fixed": {
+      "name": "Hair dryer: notes (fixed)",
+      "text": "[The corrected copy, from Chapter 2]"
+    },
+    "coat": {
+      "name": "Jacket: product details",
+      "text": ""
+    }
   },
-  "shelf": { "total": 15, "more": 10 },
+  "shelf": {
+    "total": 15,
+    "more": 10
+  },
   "pipeline": [
     {
       "label": "Customer asks",
@@ -64,7 +80,7 @@
       },
       "task": {
         "type": "find-line",
-        "instruction": "On the page on the right, click the line that made her say no.",
+        "instruction": "On the page in the look-inside panel, click the line that made her say no.",
         "answer": "old",
         "hint": "Not that one. She said “personal hygiene item.” Where are those words on the page?"
       },
@@ -100,8 +116,16 @@
       "task": {
         "type": "choose",
         "options": [
-          { "id": "faq", "label": "Follow the FAQ", "state": "faq" },
-          { "id": "page", "label": "Follow the product page", "state": "page" }
+          {
+            "id": "faq",
+            "label": "Follow the FAQ",
+            "state": "faq"
+          },
+          {
+            "id": "page",
+            "label": "Follow the product page",
+            "state": "page"
+          }
         ]
       },
       "start": "start",
@@ -111,7 +135,9 @@
           "shelf": ["faq", "swap", "old", "use", "coat"],
           "paper": ["faq", "old"],
           "highlight": ["faq", "old"],
-          "answer": { "summary": "All 3 times: no returns." },
+          "answer": {
+            "summary": "All 3 times: no returns."
+          },
           "tries": ["no", "no", "no"],
           "note": "↑ The two disagree, and all 3 times she followed the old copy."
         },
@@ -128,7 +154,9 @@
         "page": {
           "shelf": ["faq", "swap", "old", "use", "coat"],
           "paper": ["faq", "old"],
-          "answer": { "summary": "All 3 times: no returns." },
+          "answer": {
+            "summary": "All 3 times: no returns."
+          },
           "tries": ["no", "no", "no"],
           "note": "↑ Following the old copy, she said no all 3 times. Choose again."
         }

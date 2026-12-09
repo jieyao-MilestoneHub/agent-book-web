@@ -40,7 +40,11 @@
     "startBubble": "Can I return this jacket after opening it?",
     "endBubble": "You can request a return until November 19.",
     "stationNum": "Station {nn}",
-    "status": { "done": "✓ Done", "now": "You are here", "soon": "Being built" },
+    "status": {
+      "done": "✓ Done",
+      "now": "You are here",
+      "soon": "Being built"
+    },
     "doLabel": "What you’ll do here",
     "enter": "Enter station {n}",
     "again": "Replay station {n}",
@@ -126,5 +130,30 @@
     "crumbStation": "Station 2: Looking things up",
     "crumbCard": "Station card",
     "stationOf": "Station 02 of 09"
+  },
+  "guide": {
+    "region": "What to do now",
+    "labels": {
+      "scene": "Read the situation",
+      "walk": "Look inside, step {n} of 5",
+      "act": "Your turn",
+      "predict": "Make a guess",
+      "reveal": "The answer",
+      "done": "Level cleared"
+    },
+    "scene": "A customer asked one thing, and this is how Xiao Qing replied. Next, open the panel and see what she had in front of her before she answered.",
+    "open": "Look inside",
+    "next": "Next step",
+    "back": "Previous step",
+    "toAct": "Your turn",
+    "actChoose": "You run the store. Choose for her.",
+    "actFix": "Press the button to fix this document.",
+    "rewatch": "Watch the steps again",
+    "newPaper": "The page has changed. See which two documents are on it this time.",
+    "toPredict": "Guess her reply",
+    "continue": "Continue",
+    "retry": "Choose again",
+    "done": "Piece {n} of 3 collected. Read what this level showed, then move on.",
+    "doneLast": "All three pieces collected. Go get this station’s card."
   }
 }

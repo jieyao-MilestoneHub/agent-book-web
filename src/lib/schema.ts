@@ -194,5 +194,23 @@ export const uiSchema = z.object({
     waiting: text,
   }),
   card: z.object({ crumbPart: text, crumbStation: text, crumbCard: text, stationOf: text }),
+  guide: z.object({
+    region: text,
+    labels: z.object({ scene: text, walk: text, act: text, predict: text, reveal: text, done: text }),
+    scene: text,
+    open: text,
+    next: text,
+    back: text,
+    toAct: text,
+    actChoose: text,
+    actFix: text,
+    rewatch: text,
+    newPaper: text,
+    toPredict: text,
+    continue: text,
+    retry: text,
+    done: text,
+    doneLast: text,
+  }),
 });
 export type Ui = z.infer<typeof uiSchema>;

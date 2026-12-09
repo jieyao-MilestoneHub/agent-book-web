@@ -74,13 +74,9 @@ const json = safeJson(homeData);
       </a>
       <nav class="site-nav" aria-label={ui.site.name}>
         <a href="#map">{ui.nav.map}</a>
-        <a href="#how">{ui.nav.how}</a>
         <a href="#book">{ui.nav.book}</a>
       </nav>
       <LangSwitch locale={locale} path="/" />
-      <a class="btn btn--quiet btn--small" href={firstHref}>
-        {fill(ui.nav.continue, { n: first.num, name: first.name })}
-      </a>
     </div>
   </header>
 
@@ -112,7 +108,21 @@ const json = safeJson(homeData);
           </div>
         </div>
 
-        <aside class="progress" aria-labelledby="progress-label">
+        <section class="howto" aria-labelledby="how-title" data-first-visit>
+          <h2 class="howto__title" id="how-title">
+            {ui.how.heading}
+          </h2>
+          <ol class="howto__steps">
+            {ui.how.steps.map((step) => (
+              <li>
+                <strong>{step.title}</strong>
+                <span>{step.text}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <aside class="progress" aria-labelledby="progress-label" data-returning hidden>
           <p class="progress__label" id="progress-label">
             {ui.progress.label}
           </p>
@@ -262,23 +272,6 @@ const json = safeJson(homeData);
             })}
           </aside>
         </div>
-      </div>
-    </section>
-
-    <section id="how" class="how" aria-labelledby="how-title">
-      <div class="container">
-        <div class="how__head">
-          <h2 id="how-title">{ui.how.heading}</h2>
-          <p class="lead">{ui.how.lead}</p>
-        </div>
-        <ol class="steps">
-          {ui.how.steps.map((step) => (
-            <li>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
 
