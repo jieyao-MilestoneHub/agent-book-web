@@ -1,7 +1,7 @@
 /* Hallmark · shape: route-map lead (banner hero, the nine-station map with its preview, a steps band, the book close) · genre: editorial · theme: brand · redesign: full
- * paper: oklch(99.4% 0.002 250) · accent: oklch(42.3% 0.139 254.9) · display: Noto Sans TC 900 · body: Noto Sans TC · hero: Banner · nav: edge-aligned bar, wordmark, three links, languages, one quiet action · footer: colophon · signature: the guide bar walking the reader one beat at a time (read, look inside, act, guess, reveal) while one blue frame marks where to look
+ * paper: oklch(99.4% 0.002 250) · accent: oklch(42.3% 0.139 254.9) · display: Noto Sans TC 900 · body: Noto Sans TC · hero: Banner · nav: edge-aligned bar, wordmark, three links, languages, one quiet action · footer: colophon · signature: the guide bar walking the reader one beat at a time while one blue frame marks where to look, on a screen where nothing moves
  * axes: tinted-white/heavy-sans/blue · posture: Restrained · contrast: pass · fold: pass · copy: verbatim · job: start playing · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V4 · weakest: E, grayscale is a quieter dim than opacity; kept because opacity drops text contrast below WCAG, and the blue frame plus the guide bar carry the focus */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, the station screen now spends almost nothing on ornament; cut the hand-drawn corners, the boxed cells and the grayscale dim so the one blue frame carries the focus and nothing moves between beats */
 /* Hallmark · waive 38iii · one highlighter stroke on the hero head, and one on the card head · the book’s C style marks the one key phrase with a yellow highlighter, brand signature */
 /* Hallmark · waive 37 · three families per locale page: Noto Sans, LXGW WenKai, IBM Plex Mono · each locale of the 地圖 loads only its own cut (Noto Sans TC, Noto Sans SC or Noto Sans), never two together */
 /* Hallmark · answered F4 · the filled ink button is the book close and the pressed fills are toggle states of the level and choice buttons, not second primaries */
@@ -596,7 +596,7 @@ h3 {
   box-shadow: 0 0 0 5px var(--color-highlight);
 }
 .stop[data-status='now'] {
-  border: 3px solid var(--color-accent);
+  border-color: var(--color-accent);
   background: var(--color-paper-3);
 }
 .stop[data-status='soon'] {
@@ -968,35 +968,20 @@ h3 {
   margin-top: var(--space-sm);
   color: var(--color-ink-2);
 }
+/* 站內頁的原則：
+ * 1. 穩定：每個狀態的邊框粗細都一樣，之後才出現的東西先留好位置，畫面不跳。
+ * 2. 安靜：只有「送進模型的那張紙」是一個框，其他用細線和留白分隔。
+ * 3. 專注：唯一的強訊號是晴衣藍外框，標出這一拍要看的地方。 */
+
 .chat {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
   margin-top: var(--space-lg);
-  padding: var(--space-md);
-  border: var(--rule-line) solid var(--color-ink);
-  border-radius: var(--radius-card);
+  padding: var(--space-sm);
 }
 .chat .bubble {
   font-size: var(--text-md);
-}
-.task {
-  margin-top: var(--space-lg);
-  padding: var(--space-md) var(--space-lg);
-  border: var(--rule-line) solid var(--color-accent);
-  background: var(--color-paper-3);
-}
-.task__prompt {
-  color: var(--color-accent);
-  font-weight: 700;
-}
-.task__body {
-  margin-top: var(--space-sm);
-}
-.task__options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
 }
 .hint {
   margin-top: var(--space-sm);
@@ -1006,8 +991,9 @@ h3 {
 .result {
   margin-top: var(--space-lg);
   padding: var(--space-lg);
-  border: 2.5px solid var(--color-ink);
-  border-radius: var(--radius-card-alt);
+  border: var(--rule-line) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
 }
 .result__meta {
   display: flex;
@@ -1022,7 +1008,6 @@ h3 {
 .result__lesson {
   margin-top: var(--space-xs);
   font-size: var(--text-lg);
-  font-weight: 500;
   line-height: 1.7;
 }
 .unlock {
@@ -1032,14 +1017,11 @@ h3 {
   background: var(--color-highlight);
   font-size: var(--text-sm);
 }
-.result__next {
-  margin-top: var(--space-md);
-}
 
-/* 透視窗 */
+/* 透視窗：一個安靜的區塊，裡面只有那張紙是框 */
 .peek {
   padding: var(--space-lg);
-  border: var(--rule-line) solid var(--color-ink);
+  border-left: 1px solid var(--color-rule);
 }
 .peek h2 {
   overflow-wrap: break-word;
@@ -1051,49 +1033,45 @@ h3 {
   letter-spacing: 0;
   line-height: 1.4;
 }
-.peek h2 + .pipeline {
-  margin-top: var(--space-sm);
-}
 .peek h2 small {
   margin-left: var(--space-xs);
   color: var(--color-muted);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 400;
 }
+
+/* 五步流程：一條進度線，不是五個框 */
 .pipeline {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-2xs);
-  margin: var(--space-md) 0 0;
+  margin: var(--space-sm) 0 0;
   padding: 0;
   list-style: none;
 }
 .pipeline li {
-  padding: var(--space-xs) var(--space-2xs);
-  border: var(--rule-line) dashed var(--color-note);
+  padding: var(--space-2xs) 0 var(--space-xs);
+  border-bottom: 4px solid var(--color-rule);
   color: var(--color-muted);
   font-size: var(--text-sm);
-  font-weight: 700;
   line-height: 1.35;
-  text-align: center;
-  transition: background-color var(--dur-short) var(--ease-out);
 }
 .pipeline li .mono {
   display: block;
   font-size: var(--text-xs);
 }
 .pipeline li[data-step='past'] {
-  border: var(--rule-line) solid var(--color-accent);
-  background: var(--color-paper-3);
-  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+  color: var(--color-ink-2);
 }
 .pipeline li[data-step='current'] {
-  border: var(--rule-line) solid var(--color-ink);
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border-bottom-color: var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 700;
 }
+
 .peek__label {
-  margin-top: var(--space-md);
+  margin-top: var(--space-lg);
   font-size: var(--text-sm);
   font-weight: 700;
 }
@@ -1102,6 +1080,8 @@ h3 {
   color: var(--color-muted);
   font-weight: 400;
 }
+
+/* 文件櫃：標籤，邊框粗細固定，亮起來只換底色 */
 .shelf {
   display: flex;
   flex-wrap: wrap;
@@ -1111,51 +1091,67 @@ h3 {
   list-style: none;
 }
 .shelf li {
-  padding: var(--space-2xs) var(--space-sm);
-  border: 1.5px solid var(--color-note);
+  padding: var(--space-3xs) var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
 .shelf li[data-lit='true'] {
-  border: var(--rule-line) solid var(--color-ink);
+  border-color: var(--color-ink);
   background: var(--color-highlight);
   color: var(--color-ink);
-  font-weight: 700;
 }
 .shelf li[data-cut='true'] {
   border-style: dashed;
-  color: var(--color-muted);
   text-decoration: line-through;
 }
 .shelf li.shelf__more {
-  border: 0;
+  border-color: transparent;
 }
+
+/* 送進模型的那張紙：全頁唯一的框 */
 .paper {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
   margin: var(--space-xs) 0 0;
-  padding: var(--space-sm);
+  padding: var(--space-2xs) var(--space-md);
   border: 1.5px solid var(--color-ink);
-  background: var(--color-paper-2);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
   list-style: none;
+}
+.paper > li + li {
+  border-top: 1px solid var(--color-rule);
 }
 .line {
   display: grid;
   grid-template-columns: 5.5em minmax(0, 1fr);
   gap: var(--space-xs);
-  align-items: center;
+  align-items: baseline;
   width: 100%;
   min-height: 44px;
-  padding: var(--space-2xs) var(--space-sm);
-  border: 1.5px solid var(--color-rule);
-  background: var(--color-paper);
+  margin: 0;
+  padding: var(--space-xs) var(--space-2xs);
+  border: 0;
+  background: transparent;
   color: var(--color-ink);
   font: 400 var(--text-sm) / 1.6 var(--font-body);
   text-align: left;
 }
+.line__body {
+  position: relative;
+}
+/* 還沒寫上紙的那兩段：真正的文字先佔好位置（看不見），上面蓋「……」，寫上去時高度不變 */
+.line__ghost {
+  visibility: hidden;
+}
+.line__dots {
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--color-muted);
+}
 button.line {
   cursor: pointer;
+  border-radius: var(--radius-card);
   transition: background-color var(--dur-short) var(--ease-out);
 }
 button.line:hover {
@@ -1166,7 +1162,7 @@ button.line:active {
 }
 button.line:focus-visible {
   outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 button.line:disabled {
   cursor: default;
@@ -1185,31 +1181,29 @@ button.line:disabled {
 :lang(en) .line__name::after {
   content: ': ';
 }
-.line[data-dim='true'] {
-  color: var(--color-muted);
-}
 .line[data-hi='true'] {
-  border: var(--rule-line) solid var(--color-ink);
   background: var(--color-highlight);
 }
 .line[data-nudge='true'] {
-  outline: var(--rule-line) dashed var(--color-accent);
-  outline-offset: 3px;
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -2px;
 }
+/* 紙下面的批註：一直留著兩行的位置，出現時不把下面推走 */
 .peek__note {
-  margin-top: var(--space-sm);
+  min-height: calc(2 * 1.5em);
+  margin-top: var(--space-xs);
   color: var(--color-accent);
   font-family: var(--font-hand);
   font-size: var(--text-lg);
+  line-height: 1.5;
 }
+
 .tries {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1.5px dashed var(--color-note);
+  margin-top: var(--space-sm);
 }
 .tries__label {
   margin-right: var(--space-2xs);
@@ -1218,7 +1212,8 @@ button.line:disabled {
 }
 .try {
   padding: var(--space-3xs) var(--space-sm);
-  border: 1.5px solid var(--color-ink);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-card);
   font-size: var(--text-sm);
 }
 .try[data-kind='no'] {
@@ -1229,8 +1224,7 @@ button.line:disabled {
   background: var(--color-highlight);
 }
 .try[data-kind='pending'] {
-  border-style: dashed;
-  border-color: var(--color-note);
+  border-color: var(--color-rule);
   color: var(--color-muted);
 }
 
@@ -1241,27 +1235,19 @@ button.line:disabled {
   gap: var(--space-xs);
 }
 
-/* 引導：一次只看一個地方、做一件事。
- * 不用降低透明度來淡化（文字對比會掉到 WCAG 以下），
- * 改成：焦點區域加晴衣藍外框和淺藍底；其他區域褪成灰階，文字對比不變。 */
-.js [data-region] {
-  border-radius: 6px;
-  transition:
-    filter var(--dur-short) var(--ease-out),
-    background-color var(--dur-short) var(--ease-out);
-}
-.js [data-region][data-focus='false'] {
-  filter: grayscale(1);
-}
+/* 這一拍要看的地方：晴衣藍外框加淺藍底。外框不佔版面，切換時不會推動任何東西。 */
 .js [data-region][data-focus='true'] {
+  border-radius: var(--radius-card);
   outline: 3px solid var(--color-accent);
-  outline-offset: 8px;
+  outline-offset: 6px;
   background-color: var(--color-paper-3);
-  box-shadow: 0 0 0 8px var(--color-paper-3);
+  box-shadow: 0 0 0 6px var(--color-paper-3);
 }
 .js [data-region='result'][hidden] {
   display: none;
 }
+
+/* 引導列：固定在底部，高度固定，換拍時不跳 */
 .guide {
   display: none;
 }
@@ -1271,7 +1257,7 @@ button.line:disabled {
   bottom: 0;
   z-index: var(--z-sticky);
   margin-top: var(--space-2xl);
-  border-top: 3px solid var(--color-ink);
+  border-top: 2px solid var(--color-ink);
   background: var(--color-paper);
 }
 .guide__bar {
@@ -1280,6 +1266,7 @@ button.line:disabled {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm) var(--space-xl);
+  min-height: 120px;
   padding-block: var(--space-md);
 }
 .guide__copy {
@@ -1293,7 +1280,7 @@ button.line:disabled {
 }
 .guide__text {
   margin-top: var(--space-3xs);
-  max-width: 60ch;
+  max-width: 75ch;
   font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1.5;
@@ -1387,7 +1374,7 @@ button.line:disabled {
   font-weight: 700;
 }
 .minimap__stop--now {
-  border: 3px solid var(--color-accent);
+  border-color: var(--color-accent);
   background: var(--color-paper-3);
   box-shadow: 0 0 0 4px var(--color-highlight);
 }
@@ -1467,7 +1454,7 @@ button.line:disabled {
   background: var(--color-paper);
 }
 .qa details[open] {
-  border: var(--rule-line) solid var(--color-accent);
+  border-color: var(--color-accent);
   background: var(--color-paper-3);
 }
 .qa summary {
@@ -1542,6 +1529,11 @@ button.line:disabled {
   .preview {
     position: static;
   }
+  .peek {
+    padding-inline: 0;
+    border-left: 0;
+    border-top: 1px solid var(--color-rule);
+  }
 }
 
 @media (max-width: 820px) {
@@ -1572,6 +1564,18 @@ button.line:disabled {
 }
 
 @media (max-width: 40rem) {
+  /* 手機：引導列和「問 3 次」都先留好高度，換拍時不跳 */
+  .guide__bar {
+    min-height: 220px;
+    align-content: flex-start;
+  }
+  .guide__text {
+    font-size: var(--text-md);
+  }
+  .tries {
+    min-height: 4.75rem;
+    align-content: flex-start;
+  }
   .site-head__bar {
     gap: var(--space-2xs) var(--space-md);
   }

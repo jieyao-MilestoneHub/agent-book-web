@@ -114,3 +114,22 @@ test('只用鍵盤：按 Enter 一路往下走，焦點跟著引導列', async (
   await page.keyboard.press('Enter');
   await expect(guide(page).getByRole('button', { name: '下一關' })).toBeFocused();
 });
+
+test('換拍時畫面不跳：紙、問 3 次、引導列的位置和高度都不變', async ({ page }) => {
+  await page.goto('/stations/02/');
+  await expect(page.locator('html.js')).toHaveCount(1);
+  // 紙和問 3 次：在頁面上的位置和高度；引導列固定在畫面底部，只比高度
+  const layout = () =>
+    page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const doc = (sel: string) => `${Math.round(box(sel).top + scrollY)}/${Math.round(box(sel).height)}`;
+      return [doc('[data-region="paper"]'), doc('[data-tries]'), Math.round(box('[data-guide]').height)].join(
+        ' ',
+      );
+    });
+  const first = await layout();
+  for (let i = 0; i < 6; i++) {
+    await guide(page).locator('[data-primary]').click();
+    expect(await layout()).toBe(first);
+  }
+});

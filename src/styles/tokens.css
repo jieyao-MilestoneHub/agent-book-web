@@ -62,8 +62,9 @@
   --font-hand: 'LXGW WenKai TC', 'Kaiti TC', ui-serif, serif;
   --font-outlier: 'IBM Plex Mono', ui-monospace, monospace;
   --display-weight: 900;
-  --radius-card: 255px 14px 225px 14px / 14px 225px 14px 255px; /* 手繪框，模仿 rough.js */
-  --radius-card-alt: 14px 225px 14px 255px / 255px 14px 225px 14px;
+  /* 原本模仿 rough.js 的不規則手繪框讓整頁看起來搖晃，改成穩定的小圓角。手寫感留給對話泡泡和螢光筆。 */
+  --radius-card: 4px;
+  --radius-card-alt: 4px;
   --radius-bubble-in: 18px 18px 18px 4px; /* 顧客：左下收尖 */
   --radius-bubble-out: 18px 18px 4px 18px; /* 小晴：右下收尖 */
   --radius-pill: 999px;

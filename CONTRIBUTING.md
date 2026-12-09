@@ -78,7 +78,7 @@ tests/                # unit（Vitest）、e2e（Playwright）
 
 `npm run build` 產生的 `dist/` 可以放到任何靜態主機。
 
-- **GitHub Pages**：到 Settings → Pages，把 Source 設成 GitHub Actions，再到 Actions 手動執行 `Deploy to GitHub Pages`。
+- **GitHub Pages**：PR 合併到 `main` 就會自動部署（`.github/workflows/deploy.yml`）。要重新部署，也可以到 Actions 手動執行 `Deploy to GitHub Pages`。
 - **子路徑**：部署在子路徑時，設定環境變數 `BASE_PATH`（例如 `/agent-book-web/`）和 `SITE_URL`。
 - **Netlify／Cloudflare Pages**：會自動套用 `public/_headers` 裡的安全標頭。
 

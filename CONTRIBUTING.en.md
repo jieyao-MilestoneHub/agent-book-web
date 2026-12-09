@@ -78,7 +78,7 @@ tests/                # unit (Vitest), e2e (Playwright)
 
 `npm run build` produces `dist/`, which any static host can serve.
 
-- **GitHub Pages**: in Settings → Pages, set Source to GitHub Actions, then run “Deploy to GitHub Pages” from the Actions tab.
+- **GitHub Pages**: merging a pull request into `main` deploys automatically (`.github/workflows/deploy.yml`). To redeploy, run “Deploy to GitHub Pages” from the Actions tab.
 - **Sub-path**: when deploying under a sub-path, set the `BASE_PATH` (for example `/agent-book-web/`) and `SITE_URL` environment variables.
 - **Netlify / Cloudflare Pages**: the security headers in `public/_headers` apply automatically.
 
