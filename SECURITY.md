@@ -6,11 +6,11 @@
 
 請**不要**在公開 issue 裡回報安全問題。
 
-請用 GitHub 的私密回報：到本 repo 的 **Security → Report a vulnerability**。我們會在 7 天內回覆。
+請用 GitHub 的私密回報：到本 repo 的 **Security → Report a vulnerability**。維護者會在 7 天內回覆。
 
 ## 範圍
 
-這是一個沒有後端的靜態網站。我們特別在意：
+這是一個沒有後端的靜態網站，以下幾類問題最需要回報：
 
 - 能讓頁面執行非本站腳本的問題（XSS、CSP 繞過）
 - 從第三方網域載入資源，或洩漏讀者資料

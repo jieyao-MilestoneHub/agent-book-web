@@ -1,8 +1,17 @@
 {
   "parts": [
-    { "id": 1, "label": "Part 1: The parts" },
-    { "id": 2, "label": "Part 2: Putting it together" },
-    { "id": 3, "label": "Part 3: Going live, and the bill" }
+    {
+      "id": 1,
+      "label": "Part 1: The parts"
+    },
+    {
+      "id": 2,
+      "label": "Part 2: Putting it together"
+    },
+    {
+      "id": 3,
+      "label": "Part 3: Going live, and the bill"
+    }
   ],
   "stations": [
     {
@@ -19,7 +28,7 @@
       "part": 1,
       "name": "Looking things up",
       "chapter": "Chapter 2: Answering from the store’s documents",
-      "hook": "“We gave it the FAQ. Can it still get the answer wrong?”",
+      "hook": "“It has the FAQ now. Can it still get the answer wrong?”",
       "lab": "Choose which documents go into the context, and whose word wins when two documents disagree, then watch the hair-dryer answer change.",
       "teaser": "Xiao Qing has the FAQ. Why does she still get it wrong?",
       "playable": true
