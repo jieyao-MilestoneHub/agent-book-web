@@ -1,14 +1,12 @@
 # AgentMap：《Agent 理解地圖》互動網站
 
-[繁體中文](#繁體中文) · [English](#english)
+**繁體中文** | [English](README.en.md)
 
 跟著晴衣選物的 AI 客服小晴，從顧客的一句問題走到她的一句回答。九站，每站對應書裡的一章：先看她出錯，再動手改一個設定，親眼看她的回答怎麼變。
 
 讀者不需要會寫程式。網站只放讀者會做的判斷（找出錯的那一行、替店長做決定、動手改文件），不出現「混合檢索」「權重」「相似度門檻」這類參數。
 
-## 繁體中文
-
-### 網站有什麼
+## 網站有什麼
 
 | 頁面     | 路徑                 | 內容                                                   |
 | -------- | -------------------- | ------------------------------------------------------ |
@@ -18,7 +16,7 @@
 
 三種語系：繁體中文（`/`）、简体中文（`/zh-hans/`）、English（`/en/`）。目前開放第 2 站「找資料」，其他站可以預覽，標示「製作中」。
 
-### 教學設計：為什麼這樣做
+## 教學設計：為什麼這樣做
 
 每一個機制都有學習研究的根據，而且只用書裡實測登記過的原話，不編造小晴的回答。
 
@@ -42,7 +40,7 @@
 
 不做：積分、排行榜、計時。這些和理解本身無關，只會增加負擔。
 
-### 開發
+## 開發
 
 需要 Node.js 22 以上。
 
@@ -56,7 +54,7 @@ npm run test:e2e       # 端對端測試：完整走一站、無障礙（axe）�
 npm run build          # 輸出靜態網站到 dist/
 ```
 
-### 專案結構
+## 專案結構
 
 ```
 src/
@@ -77,7 +75,7 @@ docs/design/          # 原始設計交接稿（Claude Design 畫布匯出）
 tests/                # unit（Vitest）、e2e（Playwright）
 ```
 
-### 內容規則
+## 內容規則
 
 - 小晴與顧客的每一句原話、每個「問 3 次」的結果，都來自書的 `02_全書設定檔` 登記的實測原文。**不要自己編小晴的回答，也不要做書裡沒有實測過的組合。**
 - 書中不出現版本號（v0、v1），網站也一樣。
@@ -87,7 +85,7 @@ tests/                # unit（Vitest）、e2e（Playwright）
 
 新增一站的方法寫在 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-### 安全與隱私
+## 安全與隱私
 
 - 完全靜態，沒有後端、沒有 cookie、沒有分析或追蹤腳本。
 - 字體全部自己架設，不連 Google Fonts 或任何外部網域（e2e 測試會檢查）。
@@ -97,7 +95,7 @@ tests/                # unit（Vitest）、e2e（Playwright）
 
 回報安全問題請看 [SECURITY.md](SECURITY.md)。
 
-### 部署
+## 部署
 
 `npm run build` 產生的 `dist/` 可以放到任何靜態主機。
 
@@ -107,26 +105,13 @@ tests/                # unit（Vitest）、e2e（Playwright）
 
 上線前要補的連結（早鳥表單、電子報）在 `src/site.config.ts`。
 
-### 授權
+## 授權
 
-- **程式碼**：[MIT](LICENSE)。
+- **程式碼**：[MIT](LICENSE)（授權條文以英文原文為準）。
 - **書的文字、小晴與顧客的對話、站卡內容**（`src/content/`、`docs/design/`）：保留所有權利，見 [CONTENT-LICENSE.md](CONTENT-LICENSE.md)。
 - **字體**：Noto Sans TC／SC／Latin、IBM Plex Mono、LXGW WenKai（SIL Open Font License 1.1），透過 Fontsource 與 lxgw-wenkai-webfont 自架。
 
-## English
-
-An interactive companion to the book _The Agent Map_ (《Agent 理解地圖》). Follow Xiao Qing, an AI customer-support assistant, across nine stations, one per chapter. At each station you watch her get something wrong, open up exactly what the model saw, change one thing, and see her answer change. No coding required.
-
-- **Predict, then observe.** Before her reply is revealed, you guess it from the page the model reads.
-- **Try first, explanation after.** Two-tier hints, and feedback that shows _why_.
-- **Self-paced.** The five-step "look inside" panel can be stepped through and replayed, and respects reduced motion.
-- **Spaced recall.** Returning to the map asks one question from the previous station's card.
-
-Built with Astro and TypeScript (strict), with no client framework. Fully static and self-hosted, with no trackers or cookies. Each page carries a strict CSP, passes automated axe checks, and works in Traditional Chinese, Simplified Chinese and English.
-
-Code is MIT-licensed. The book's text and dialogue are © the author, all rights reserved (see [CONTENT-LICENSE.md](CONTENT-LICENSE.md)).
-
-### References
+## 參考文獻
 
 - Sinha, T., & Kapur, M. (2021). When problem solving followed by instruction works: Evidence for productive failure. _Review of Educational Research_, 91(5). doi:10.3102/00346543211019105
 - Wisniewski, B., Zierer, K., & Hattie, J. (2020). The power of feedback revisited: A meta-analysis of educational feedback research. _Frontiers in Psychology_, 10, 3087. doi:10.3389/fpsyg.2019.03087

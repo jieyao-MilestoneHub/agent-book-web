@@ -1,4 +1,6 @@
-# 內容授權／Content licence
+# 內容授權
+
+**繁體中文** | [English](CONTENT-LICENSE.en.md)
 
 本專案的**程式碼**以 [MIT 授權](LICENSE) 釋出。
 
@@ -14,14 +16,4 @@
 
 想引用或合作，請在 GitHub 開 issue 聯絡。
 
----
-
-The **source code** is released under the [MIT licence](LICENSE).
-
-The following **content** belongs to the author of _The Agent Map_ (《Agent 理解地圖》). **All rights reserved.** It is not covered by the MIT licence:
-
-- All text under `src/content/` in every locale: station and chapter names, level prompts and explanations, the dialogue of Xiao Qing and the customers, the measured "ask 3 times" results, and the station-card questions and answers.
-- The design handoff under `docs/design/`.
-- The names "AgentMap", "Agent 理解地圖", "晴衣選物" (Qingyi Select) and "小晴" (Xiao Qing).
-
-You may read and play the content on this site, and copy and modify it locally to develop, test or contribute to this project. Republishing, adapting or using it elsewhere (other sites, courses, publications or commercial use) requires the author's written permission. Open a GitHub issue to get in touch.
+本文件的英文版僅供參考；兩者有出入時，以繁體中文版為準。

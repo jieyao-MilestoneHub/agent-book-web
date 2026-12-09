@@ -1,5 +1,7 @@
 # 貢獻指南
 
+**繁體中文** | [English](CONTRIBUTING.en.md)
+
 謝謝你願意幫忙。開始前請先讀 [README](README.md) 的「教學設計」和「內容規則」。
 
 ## 開發流程
@@ -9,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-送 PR 前請在本機跑過：
+`main` 受保護：請在分支上開發、開 pull request，CI 通過後以 squash 合併。送 PR 前請在本機跑過：
 
 ```sh
 npm run check && npm run lint && npm test && npm run test:e2e
