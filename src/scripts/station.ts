@@ -36,6 +36,12 @@ export function initStation(): void {
   const { station, ui, num } = data;
   const colon = document.documentElement.lang === 'en' ? ': ' : '：';
 
+  // 引導列黏在畫面底部：把它的高度交給 CSS，捲動和 Tab 移焦點時才不會把要點的東西停在它底下
+  const syncGuideHeight = () =>
+    document.documentElement.style.setProperty('--guide-h', `${guide.offsetHeight}px`);
+  new ResizeObserver(syncGuideHeight).observe(guide);
+  syncGuideHeight();
+
   let state: StationState = init(station, levelsDone(load(), num));
   /** 換拍之後把焦點帶到引導列的主按鈕；第一次載入不搶焦點。 */
   let moveFocus = false;
@@ -110,7 +116,8 @@ export function initStation(): void {
                 {
                   type: 'button',
                   // 選對的那個按下去是晴衣藍，選錯的是墨色（照設計稿）
-                  class: o.state === L.win ? 'btn btn--quiet' : 'btn btn--quiet is-ink',
+                  // 選項是書裡的整句話：排成選項列（choice），太長就換行
+                  class: o.state === L.win ? 'btn btn--quiet choice' : 'btn btn--quiet is-ink choice',
                   'aria-pressed': String(pick === o.id),
                   'data-option': o.id,
                   ...(i === 0 ? { 'data-primary': '' } : {}),
@@ -121,7 +128,7 @@ export function initStation(): void {
           );
         } else {
           text.push(g.actFix);
-          actions.push(btn(task.label, { 'data-fix': '', 'data-primary': '' }, true));
+          actions.push(btn(task.label, { 'data-fix': '', 'data-primary': '', class: 'btn choice' }, true));
         }
         actions.push(link(g.rewatch, { 'data-do': 'rewatch' }));
         break;
@@ -364,7 +371,11 @@ export function initStation(): void {
     const r = first.getBoundingClientRect();
     const bottomEdge = window.innerHeight - guide.offsetHeight;
     if (r.top >= 0 && r.bottom <= bottomEdge) return;
-    first.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    // 引導列底下的高度已經算進 scroll-padding-bottom；比剩下的空間還高的區域，從頂端對齊，免得上下都被切掉
+    first.scrollIntoView({
+      block: r.height > bottomEdge ? 'start' : 'center',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
   };
 
   const dispatch = (action: Action) => {

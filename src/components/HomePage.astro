@@ -98,8 +98,15 @@ const json = safeJson(homeData);
               href={firstHref}
               data-hero-cta
               data-again={fill(ui.hero.ctaAgain, { n: first.num, name: first.name })}
+              data-again-short={fill(ui.map.again, { n: first.num })}
             >
-              {fill(ui.hero.cta, { n: first.num, name: first.name })}
+              {/* 手機上站名放不下就只寫「進入第 n 站」，按鈕不換行 */}
+              <span class="cta-full" data-cta-full>
+                {fill(ui.hero.cta, { n: first.num, name: first.name })}
+              </span>
+              <span class="cta-short" data-cta-short>
+                {fill(ui.map.enter, { n: first.num })}
+              </span>
             </a>
           </div>
         </div>

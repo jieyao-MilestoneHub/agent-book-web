@@ -9,7 +9,7 @@
 /* Hallmark · waive 39b · the nine map stops are 116px station cards holding a number, a name and a status · the book map draws each station as a card the reader picks */
 /* Hallmark · waive 44c · the hero is a Banner at about 55 percent of the screen so the 地圖 shows above the fold · the route map is the page’s reason to come */
 /* Hallmark · answered F15 · 32px between the steps, 40px between level and peek, 64px in the hero and book: each a different kind of pairing, the steps share one */
-/* Hallmark · dismissed 49 · every label flagged sits in .btn with white-space: nowrap, or is a three-line map stop meant to wrap */
+/* Hallmark · dismissed 49 · the labels that wrap are answer choices (.choice): whole sentences quoted from the book, set as a list of options and full-width rows on a phone, not button labels; every other .btn stays on one line, and the English hero CTA drops the station name under 40rem */
 /* Hallmark · dismissed render · fonts verified loaded per locale with document.fonts (Noto Sans TC/SC/Latin, LXGW WenKai, IBM Plex Mono) */
 /* Hallmark · dismissed 23 · the accent is the guidance itself: the one frame to look at and the one action in the guide bar, nothing decorative */
 /* Hallmark · dismissed 77 · the owner asked for less on the first screen; the how-it-works steps moved into the hero for first visits, so the page is hero, map, book */
@@ -27,6 +27,10 @@
 
 /* ---------- 基本 ---------- */
 
+html {
+  /* 站頁的引導列黏在底部；它的高度由 station.ts 寫進 --guide-h，捲動和移焦點時會避開它 */
+  scroll-padding-bottom: var(--guide-h, 0px);
+}
 body {
   line-height: 1.7;
 }
@@ -93,6 +97,7 @@ h3 {
   background: var(--color-accent);
   color: var(--color-accent-ink);
   font: 700 var(--text-md) / 1.2 var(--font-body);
+  max-width: 100%;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
@@ -361,6 +366,17 @@ h3 {
   margin-top: var(--space-lg);
   max-width: 34em;
 }
+.cta-short {
+  display: none;
+}
+@media (max-width: 24rem) {
+  .cta-full {
+    display: none;
+  }
+  .cta-short {
+    display: inline;
+  }
+}
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
@@ -565,7 +581,9 @@ h3 {
   position: relative;
   z-index: var(--z-base);
   display: flex;
-  flex: 0 0 var(--stop-w);
+  /* 地圖欄比三站加路還窄時（平板寬度），站卡一起縮，不擠出地圖外 */
+  flex: 0 1 var(--stop-w);
+  min-width: 0;
   flex-direction: column;
   gap: var(--space-2xs);
   min-height: 116px;
@@ -1314,6 +1332,10 @@ button.line:disabled {
   position: sticky;
   bottom: 0;
   z-index: var(--z-sticky);
+  /* 再多的選項也不吃掉超過一半多的畫面；放不下就在列裡捲 */
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin-top: var(--space-2xl);
   border-top: 2px solid var(--color-ink);
   background: var(--color-paper);
@@ -1355,6 +1377,14 @@ button.line:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs) var(--space-sm);
+}
+/* 選項是書裡的整句話：當成選項列，比引導列還寬就換行，不衝出畫面 */
+.choice {
+  white-space: normal;
+  text-wrap: pretty;
+  padding-block: var(--space-2xs);
+  line-height: 1.4;
+  text-align: start;
 }
 .compare {
   display: flex;
@@ -1562,6 +1592,18 @@ button.line:disabled {
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
+/* 站卡最下面：這一站在書裡哪一章，加兩個報名連結。兩個連結要分得開，手機上才不會讀成同一串字。 */
+.cardbook {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-rule);
+}
+.cardbook__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin-top: var(--space-xs);
+}
 .fill {
   padding: 0 0.25em;
   border: 1px dashed var(--color-note);
@@ -1628,13 +1670,34 @@ button.line:disabled {
 }
 
 @media (max-width: 40rem) {
-  /* 手機：引導列和「問 3 次」都先留好高度，換拍時不跳 */
+  /* 手機：引導列和「問 3 次」都先留好高度，換拍時不跳；引導列留的高度壓低，把畫面讓給要點的紙 */
   .guide__bar {
-    min-height: 220px;
+    min-height: 168px;
     align-content: flex-start;
+    gap: var(--space-xs) var(--space-sm);
+    padding-block: var(--space-sm);
+  }
+  .guide__copy {
+    flex-basis: 100%;
   }
   .guide__text {
     font-size: var(--text-md);
+  }
+  .guide .btn {
+    min-height: 44px;
+    padding-inline: var(--space-md);
+  }
+  /* 選項列在手機上一行一個，整排都能點 */
+  .choice {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  /* 英文的站名放不下，主按鈕只寫「Enter station n」 */
+  :lang(en) .cta-full {
+    display: none;
+  }
+  :lang(en) .cta-short {
+    display: inline;
   }
   .tries {
     min-height: 4.75rem;
@@ -1663,6 +1726,29 @@ button.line:disabled {
   }
   .qa details p {
     padding-left: var(--space-md);
+  }
+}
+
+/* 矮的畫面（手機橫拿）：引導列不留預設高度，文字和按鈕排緊一點 */
+@media (max-height: 32rem) {
+  .guide__bar {
+    min-height: 0;
+    gap: var(--space-2xs) var(--space-sm);
+    padding-block: var(--space-xs);
+  }
+  .guide__copy {
+    flex-basis: 20rem;
+  }
+  .guide__text {
+    font-size: var(--text-md);
+  }
+  .guide__hint,
+  .guide__verdict {
+    margin-top: 0;
+  }
+  .guide .btn {
+    min-height: 44px;
+    padding-inline: var(--space-md);
   }
 }
 
