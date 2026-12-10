@@ -6,7 +6,9 @@
     "skip": "Skip to main content",
     "home": "Home",
     "language": "Language",
-    "translationNote": "Xiao Qing’s replies were recorded in Chinese. The English here is a translation."
+    "translationNote": "Xiao Qing’s replies were recorded in Chinese. The English here is a translation.",
+    "homeTitle": "The Agent Map: see how AI customer service works",
+    "pageTitle": "{page} | {site}"
   },
   "nav": {
     "map": "Map",
@@ -77,11 +79,21 @@
     "text": "Each station on this site matches a chapter of the book. The book has the full breakdown of every station, the measured figures and the sources. The ebook, in Traditional Chinese, is planned for late January 2027.",
     "earlyBird": "Fill in the early-bird form",
     "newsletter": "Subscribe to the newsletter",
-    "pending": "Link coming soon"
+    "checklist": "Get the free checklist",
+    "checklistNote": "Subscribe to the newsletter and get an AI customer service checklist."
   },
   "footer": {
     "legal": "Code released under the MIT licence. The book’s text and Xiao Qing’s dialogue: all rights reserved.",
-    "source": "Source code"
+    "source": "Source code",
+    "follow": "Follow",
+    "read": "Long reads",
+    "contact": "Contact",
+    "newsletter": "Newsletter",
+    "vocus": "Vocus (Chinese)",
+    "dcard": "Dcard (Chinese)",
+    "medium": "Medium",
+    "convilyn": "Convilyn",
+    "allLinks": "All links (Portaly)"
   },
   "station": {
     "back": "Back to the map",
@@ -98,7 +110,8 @@
     "toCard": "Add this piece and collect the station card",
     "tabLevel": "Level",
     "tabPeek": "Look inside",
-    "noscript": "The levels on this station need JavaScript. Here are the questions for all three levels."
+    "noscript": "The levels on this station need JavaScript. Here are the questions for all three levels.",
+    "pageTitle": "Station {n}: {name}"
   },
   "predict": {
     "question": "What do you think she’ll say this time?",
@@ -123,7 +136,11 @@
   },
   "card": {
     "crumbCard": "Station card",
-    "stationOf": "Station {nn} of 09"
+    "stationOf": "Station {nn} of 09",
+    "pageTitle": "Station {n} card: {name}",
+    "bookLine": "Chapter {n} of the book covers this station in full, with the measured figures.",
+    "earlyBird": "Fill in the early-bird form",
+    "subscribe": "Subscribe to the newsletter"
   },
   "guide": {
     "region": "What to do now",
