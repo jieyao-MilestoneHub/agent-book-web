@@ -52,6 +52,7 @@ _The Agent Map_ (published in Traditional Chinese) is planned as an ebook for la
 ## More
 
 - Why it’s designed this way, and the learning research behind it: [Teaching design](docs/teaching-design.en.md)
+- Played a station and want to share what you thought, where you got stuck, or ask a question: [post in Discussions](https://github.com/jieyao-MilestoneHub/agent-book-web/discussions)
 - Found a typo, something unclear, or have a suggestion: [open an issue](https://github.com/jieyao-MilestoneHub/agent-book-web/issues)
 - Want to contribute code: [Contributing](CONTRIBUTING.en.md)
 - Licences: code under [MIT](LICENSE); the book’s text and dialogue all rights reserved ([content licence](CONTENT-LICENSE.en.md))

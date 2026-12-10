@@ -10,6 +10,7 @@ import {
   pieces,
   reduce,
   stepOf,
+  warmupPending,
   type Action,
   type StationState,
 } from '../../src/lib/station-machine';
@@ -209,5 +210,55 @@ describe('三種語系的關卡結構一致', () => {
         ),
       }));
     expect(shape(other)).toEqual(shape(station));
+  });
+});
+
+describe('第 1 站：開場先猜一題，第 1 關二選一', () => {
+  const one = content('zh-hant').station[1]!;
+  const go = (actions: Action[], from: StationState = init(one)) =>
+    actions.reduce((s, a) => reduce(one, s, a), from);
+  const toAct1 = (from: StationState) => {
+    let s = from;
+    for (let i = 0; i < 10 && s.beat !== 'act'; i++) s = reduce(one, s, next);
+    return s;
+  };
+
+  it('還沒答開場那一題，不能打開透視窗', () => {
+    const s = init(one);
+    expect(warmupPending(one, s)).toBe(true);
+    expect(go([next])).toEqual(s);
+  });
+
+  it('答了（或跳過）之後才往下走；不在選項裡的答案不算', () => {
+    expect(go([{ type: 'warmup', pick: '99 次' }]).warmup).toBeNull();
+    const answered = go([{ type: 'warmup', pick: one.warmup!.answer }]);
+    expect(answered.warmup).toBe(one.warmup!.answer);
+    expect(answered.beat).toBe('scene');
+    expect(go([next], answered).beat).toBe('walk');
+    expect(go([{ type: 'warmup', pick: 'skip' }, next]).beat).toBe('walk');
+  });
+
+  it('過了任何一關再回來，不再問開場那一題', () => {
+    expect(warmupPending(one, init(one, [1]))).toBe(false);
+  });
+
+  it('答案和書一致：同一句問 10 次，一次也沒說出天數', () => {
+    expect(one.warmup!.answer).toBe('0 次');
+  });
+
+  it('選「讓模型先想一下」不過關，她照樣說成店規；改選接上那一句才過關', () => {
+    let s = toAct1(go([{ type: 'warmup', pick: 'skip' }]));
+    s = reduce(one, s, { type: 'choose', option: 'think' });
+    for (let i = 0; i < 5 && s.beat === 'walk'; i++) s = reduce(one, s, next);
+    s = reduce(one, s, { type: 'predict', guess: 'no' });
+    expect(s.beat).toBe('reveal');
+    expect(s.levels[0]!.done).toBe(false);
+    expect(s.levels[0]!.prediction).toEqual({ guess: 'no', actual: 'no' });
+    s = reduce(one, s, next);
+    expect(s.beat).toBe('act');
+    s = reduce(one, s, { type: 'choose', option: 'rule' });
+    for (let i = 0; i < 5 && s.beat === 'walk'; i++) s = reduce(one, s, next);
+    s = reduce(one, s, { type: 'predict', guess: 'unsure' });
+    expect(s.levels[0]!.done).toBe(true);
   });
 });

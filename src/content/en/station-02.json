@@ -252,7 +252,7 @@
       },
       {
         "q": "Author’s note",
-        "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context. The examples found by meaning often matched the topic but couldn’t be used. For a question about sales per square metre, the most similar example (0.83) computed something else, while the one that did compute it scored only 0.68. The fix was to retrieve 45 examples by meaning, re-rank them with custom criteria and keep only 3. In those criteria, whether an example computes the same figure carries 40 percent of the weight.",
+        "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context. The examples found by meaning often matched the topic but couldn’t be used: for a question about sales per square metre, the most similar example computed something else entirely. How the examples were picked after that, and the criteria used, are in Chapter 2 of the book.",
         "recall": false
       },
       {

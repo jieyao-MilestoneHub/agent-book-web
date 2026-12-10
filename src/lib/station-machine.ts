@@ -3,7 +3,7 @@
  *
  * 每一關拆成幾個「節拍」，畫面一次只要讀者看一個地方、做一件事：
  *
- *   scene   先讀情境：顧客問了什麼、小晴怎麼答
+ *   scene   先讀情境：顧客問了什麼、小晴怎麼答（第 1 關第一次來，先猜開場那一題）
  *   walk    一步一步看透視窗（第一次從第 1 步看起，之後從第 3 步「放上紙」看起）
  *   act     換你動手：點出那一行、做決定、改文件
  *   predict 先猜：紙已經換好，回答還沒出來
@@ -43,6 +43,8 @@ export interface StationState {
   step: number;
   /** 讀者是否已經完整走過一次透視窗。 */
   walked: boolean;
+  /** 開場那一題讀者選了什麼；'skip' 是跳過。這一站沒有開場題、或還沒答時是 null。 */
+  warmup: string | null;
 }
 
 export type Action =
@@ -53,7 +55,8 @@ export type Action =
   | { type: 'line'; doc: string }
   | { type: 'choose'; option: string }
   | { type: 'fix' }
-  | { type: 'predict'; guess: Guess };
+  | { type: 'predict'; guess: Guess }
+  | { type: 'warmup'; pick: string };
 
 const startOf = (level: Level, done: boolean): LevelProgress => ({
   state: done ? level.win : level.start,
@@ -74,8 +77,13 @@ export function init(station: StationContent, doneLevels: number[] = []): Statio
     beat: levels[level]!.done ? 'done' : 'scene',
     step: 0,
     walked: doneLevels.length > 0,
+    warmup: null,
   };
 }
+
+/** 開場那一題還在等讀者答：只在第 1 關的情境、而且第一次走這一站時出現。 */
+export const warmupPending = (station: StationContent, s: StationState): boolean =>
+  Boolean(station.warmup) && s.level === 0 && s.beat === 'scene' && !s.walked && s.warmup === null;
 
 export const canEnter = (s: StationState, level: number): boolean =>
   level === 0 || Boolean(s.levels[level - 1]?.done);
@@ -129,9 +137,17 @@ export function reduce(station: StationContent, s: StationState, action: Action)
       return { ...s, level: action.level, beat: lp.done ? 'done' : 'scene', step: 0 };
     }
 
+    case 'warmup': {
+      const w = station.warmup;
+      if (!w || !warmupPending(station, s)) return s;
+      if (action.pick !== 'skip' && !w.options.includes(action.pick)) return s;
+      return { ...s, warmup: action.pick };
+    }
+
     case 'next':
       switch (s.beat) {
         case 'scene':
+          if (warmupPending(station, s)) return s; // 先答開場那一題（或跳過）
           return { ...s, beat: 'walk', step: walkStart(s) };
         case 'walk':
           if (cur.awaiting && s.step >= SHORT_WALK_FROM) return { ...s, beat: 'predict' };

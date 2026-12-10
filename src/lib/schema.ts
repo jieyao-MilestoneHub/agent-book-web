@@ -99,6 +99,14 @@ export const stationSchema = z
         }),
       )
       .length(5),
+    /**
+     * 開場先猜一題（選填）：第 1 關讀完情境、打開透視窗之前，讓讀者先下一個判斷。
+     * answer 要是 options 其中一個；reveal 是揭曉時那一句，數字要跟書一致。
+     */
+    warmup: z
+      .object({ ask: text, options: z.array(text).min(2).max(4), answer: text, reveal: text })
+      .refine((w) => w.options.includes(w.answer), { message: 'warmup.answer 要是 options 其中一個' })
+      .optional(),
     levels: z.array(levelSchema).length(3),
     card: z.object({
       gained: text,
@@ -197,6 +205,7 @@ export const uiSchema = z.object({
   footer: z.object({
     legal: text,
     source: text,
+    feedback: text,
     tagline: text,
     mailLabel: text,
     book: text,
