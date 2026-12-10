@@ -29,6 +29,9 @@ const json = safeJson({
 <Base
   locale={locale}
   path={stationPath(num)}
+  description={meta.teaser}
+  image={`station-${pad(num)}.png`}
+  imageAlt={`${fill(ui.station.label, { n: num })} ${meta.name}${locale === 'en' ? ': ' : '：'}${meta.teaser ?? ''}`}
   title={fill(ui.site.pageTitle, {
     page: fill(ui.station.pageTitle, { n: num, name: meta.name }),
     site: ui.site.name,

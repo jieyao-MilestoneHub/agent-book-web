@@ -139,3 +139,15 @@ test('換拍時畫面不跳：紙、問 3 次、引導列的位置和高度都�
     expect(await layout()).toBe(first);
   }
 });
+
+test('手機上揭曉時，畫面捲到「同一題問 10 次」', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '一欄的版面才會離得遠');
+  await page.goto('/stations/01/');
+  await expect(page.locator('html.js')).toHaveCount(1);
+  // 一路按主按鈕（包括第 1 關的動手），直到要猜她怎麼答
+  for (let i = 0; i < 15 && !(await guide(page).locator('[data-guess]').first().isVisible()); i++)
+    await guide(page).locator('[data-primary]').click();
+  await guide(page).locator('[data-guess="no"]').click();
+  await expect(guide(page)).toContainText('揭曉');
+  await expect(page.locator('[data-tries]')).toBeInViewport();
+});

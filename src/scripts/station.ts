@@ -357,14 +357,21 @@ export function initStation(): void {
     }
   };
 
+  // 和 site.css 的窄螢幕斷點一致：這個寬度以下，關卡和透視窗疊成一欄
+  const singleColumn = window.matchMedia('(max-width: 60rem)');
+
   /** 換拍後，第一個焦點區域不在畫面裡就捲過去。 */
   const bringIntoView = () => {
-    const first = $<HTMLElement>('[data-focus="true"]', app);
-    if (!first) return;
-    const r = first.getBoundingClientRect();
+    // 揭曉時，一欄的版面裡「同一題問 10 次」在對話泡泡下面很遠；證據在那裡，直接捲過去
+    const target =
+      state.beat === 'reveal' && singleColumn.matches
+        ? $<HTMLElement>('[data-region="tries"]', app)
+        : $<HTMLElement>('[data-focus="true"]', app);
+    if (!target) return;
+    const r = target.getBoundingClientRect();
     const bottomEdge = window.innerHeight - guide.offsetHeight;
     if (r.top >= 0 && r.bottom <= bottomEdge) return;
-    first.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    target.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
   const dispatch = (action: Action) => {

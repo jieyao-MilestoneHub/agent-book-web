@@ -2,8 +2,10 @@
  * 每一站的資料都要能從頭玩到尾，三種語系的結構也要一致。
  * 只測一站：npx vitest run tests/unit/stations.test.ts -t "第 03 站"
  */
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { content, LOCALES, pad } from '../../src/lib/i18n';
+import { content, LOCALES, pad, playableStations } from '../../src/lib/i18n';
 import { init, pieces, reduce, type Action, type StationState } from '../../src/lib/station-machine';
 import type { StationContent } from '../../src/lib/schema';
 
@@ -78,3 +80,12 @@ for (const num of nums) {
     });
   });
 }
+
+describe('分享預覽圖', () => {
+  // 圖由 scripts/gen-og.mjs 產生並提交；開新站或改站名後要重跑 npm run gen:og
+  it.each(LOCALES)('%s：首頁和每個開放的站都有一張', (locale) => {
+    const files = ['home.png', ...playableStations(locale).map((n) => `station-${pad(n)}.png`)];
+    const missing = files.filter((f) => !existsSync(resolve(__dirname, `../../public/og/${locale}/${f}`)));
+    expect(missing, '缺圖，請跑 npm run gen:og').toEqual([]);
+  });
+});
