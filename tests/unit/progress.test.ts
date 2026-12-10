@@ -72,6 +72,8 @@ describe('地圖上每一站的狀態', () => {
     expect(st[1]).toBe('now');
     expect(Object.values(st).filter((s) => s === 'now')).toHaveLength(1);
     for (const s of stations) if (!s.playable) expect(st[s.num]).toBe('soon');
+    // 其他已開放的站要顯示「可以進入」，不能標成製作中
+    for (const s of stations) if (s.playable && s.num !== 1) expect(st[s.num]).toBe('open');
   });
 
   it('走完第 1 站，第 2 站變成這一站', () => {

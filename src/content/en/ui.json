@@ -43,6 +43,7 @@
     "status": {
       "done": "✓ Done",
       "now": "You are here",
+      "open": "Open",
       "soon": "Being built"
     },
     "doLabel": "What you’ll do here",
