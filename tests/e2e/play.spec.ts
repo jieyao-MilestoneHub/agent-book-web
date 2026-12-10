@@ -151,3 +151,33 @@ test('手機上揭曉時，畫面捲到「同一題問 10 次」', async ({ page
   await expect(guide(page)).toContainText('揭曉');
   await expect(page.locator('[data-tries]')).toBeInViewport();
 });
+
+test('第 1 站：先猜開場那一題，第 1 關二選一', async ({ page }) => {
+  await page.goto('/stations/01/');
+  await expect(page.locator('html.js')).toHaveCount(1);
+  const toGuess = async () => {
+    for (let i = 0; i < 6 && !(await guide(page).locator('[data-guess]').first().isVisible()); i++)
+      await guide(page).locator('[data-primary]').click();
+  };
+
+  // 開場：讀完她的回答，先猜她 10 次裡說出幾次天數
+  await expect(guide(page)).toContainText('她會說出幾次退貨天數');
+  await press(page, '7 次');
+  await expect(guide(page)).toContainText('一次也沒有');
+  await press(page, '打開透視窗');
+  await walkToAct(page, '你是店長，替她選一個。');
+
+  // 先選「讓模型先想一下」：她照樣說成店規，不過關
+  await press(page, '讓模型先想一下再回答');
+  await toGuess();
+  await guide(page).locator('[data-guess="no"]').click();
+  await expect(guide(page)).toContainText('跟你猜的一樣。');
+  await press(page, '再選一次');
+
+  // 改選接上那一句：過關
+  await press(page, '在系統提示接上：不確定就說不知道');
+  await toGuess();
+  await guide(page).locator('[data-guess="unsure"]').click();
+  await press(page, '繼續');
+  await expect(guide(page)).toContainText('過關');
+});

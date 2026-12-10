@@ -251,7 +251,7 @@
       },
       {
         "q": "Author’s note",
-        "a": "The author’s note in Chapter 3 describes a document-processing system. Its parsing tool had a “file location” parameter that the model filled in. The tool checked only the location, not whose file it was, so it would read another user’s path just the same. The gap was found in a code review; the model was never seen actually reading someone else’s file. The fix split the parameters in two: the model fills in only a file ID, and the system confirms the file belongs to this user before turning the ID into a location. For Xiao Qing, the program fills in “who is asking” from the login. Asked 3 times with another member’s order number, she said only that no such order was found, all 3 times. Qingyi Select’s order numbers are QY plus a 6-digit order date, leaving only 4 digits, so this step can’t be skipped. The note ends with five things to check when designing a tool.",
+        "a": "The author’s note in Chapter 3 describes a document-processing system. Its parsing tool had a “file location” parameter that the model filled in. The tool checked only the location, not whose file it was, so it would read another user’s path just the same. The gap was found in a code review; the model was never seen actually reading someone else’s file. How the parameters were changed, how the same idea applies to Xiao Qing, and five things to check when designing a tool are in Chapter 3 of the book.",
         "recall": false
       },
       {

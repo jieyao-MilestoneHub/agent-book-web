@@ -57,21 +57,37 @@
       "reviewed": false
     }
   ],
+  "warmup": {
+    "ask": "We asked the same question 10 times, each in a new conversation. How many times do you think she named a number of days for returns?",
+    "options": ["0 times", "3 times", "7 times", "10 times"],
+    "answer": "0 times",
+    "reveal": "Not once. 8 times out of 10 her first words were “yes”, and all 10 times she listed conditions. 7 times she reminded the customer to apply before the deadline, but she never said how many days that was."
+  },
   "levels": [
     {
       "title": "Tell her not to make things up",
       "brief": "A customer opened a jacket, tried it on and now asks whether it can be returned. Xiao Qing says “yes” and lists a string of conditions. But she has never seen Qingyi Select’s return policy.",
       "ask": "I’ve opened this jacket. Can I still return it?",
-      "prompt": "Edit the system prompt",
-      "lesson": "She follows the line and mostly says she isn’t sure. But the customer still gets no answer, because Qingyi Select’s return policy still isn’t on the page.",
+      "prompt": "Pick a fix",
+      "lesson": "When the model thinks first, she still lists conditions for the jacket. With the new line, she mostly says she isn’t sure. But the customer still gets no answer, because Qingyi Select’s return policy still isn’t on the page.",
       "unlock": {
         "term": "Hallucination",
         "text": "content that sounds reasonable but is actually wrong"
       },
       "task": {
-        "type": "fix",
-        "label": "Add to the end of the system prompt: If you are not sure, say you don’t know. Don’t make things up.",
-        "state": "rule"
+        "type": "choose",
+        "options": [
+          {
+            "id": "rule",
+            "label": "Add to the system prompt: if you’re not sure, say you don’t know",
+            "state": "rule"
+          },
+          {
+            "id": "think",
+            "label": "Let the model think before answering",
+            "state": "think"
+          }
+        ]
       },
       "start": "start",
       "win": "rule",
@@ -105,6 +121,15 @@
             "no"
           ],
           "note": "↑ With this line added, she said she wasn’t sure 9 times out of 10. Once, she still said “yes”."
+        },
+        "think": {
+          "shelf": [],
+          "paper": ["opener"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Let me go over the general rules first. A jacket can usually still be returned after opening, as long as: it was only opened to check or try on; it is still new, with no signs of use; the tags, accessories and bag are all kept.… If you send me your order number or where you bought it, I can check whether this jacket is still within the return period."
+          },
+          "tries": ["no", "no", "no", "no", "no", "no", "no", "no", "no", "no"],
+          "note": "↑ Not a word on the page changed; she just thought first. She still listed conditions, never once said she wasn’t sure, and asked for the order number all 10 times. The return policy isn’t on the page, and no amount of thinking can produce it."
         }
       }
     },
@@ -256,7 +281,7 @@
       },
       {
         "q": "Author’s note",
-        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations. A custom “faithfulness” score had to reach 0.70 twice in a row to pass. Each kind of output was run 3 times and scored only 0.25 to 0.50. When the author printed the full context sent to the model, it turned out the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, all single runs. One kind of output later fell back to 0.40. Since then, when the model gets something wrong, the author checks the context first and the instructions second.",
+        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations, and the score still didn’t reach the bar the author had set. Which step was at fault, and what the score was after the fix, is in Chapter 1 of the book.",
         "recall": false
       },
       {

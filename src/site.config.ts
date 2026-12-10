@@ -26,4 +26,6 @@ export const SITE_LINKS = {
   // 讀者聯絡
   email: 'support@convilyn.com',
   repository: 'https://github.com/jieyao-MilestoneHub/agent-book-web',
+  // 試玩的人留言的地方（GitHub Discussions）
+  discussions: 'https://github.com/jieyao-MilestoneHub/agent-book-web/discussions',
 } as const;

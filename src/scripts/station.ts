@@ -16,6 +16,7 @@ import {
   type Guess,
   type Region,
   type StationState,
+  warmupPending,
 } from '../lib/station-machine';
 
 interface StationData {
@@ -72,11 +73,41 @@ export function initStation(): void {
     const actions: Node[] = [];
 
     switch (state.beat) {
-      case 'scene':
-        label = g.labels.scene;
-        text.push(g.scene);
+      case 'scene': {
+        const w = station.warmup;
+        if (w && warmupPending(station, state)) {
+          // 開場先猜一題：讀完她的回答，先下判斷，再打開透視窗
+          label = g.labels.predict;
+          text.push(w.ask);
+          w.options.forEach((o, i) =>
+            actions.push(btn(o, { 'data-warmup': o, ...(i === 0 ? { 'data-primary': '' } : {}) })),
+          );
+          actions.push(link(ui.predict.skip, { 'data-warmup': 'skip' }));
+          break;
+        }
+        if (w && state.level === 0 && state.warmup !== null) {
+          label = g.labels.reveal;
+          if (state.warmup !== 'skip')
+            text.push(
+              h(
+                'span',
+                { class: 'compare' },
+                h(
+                  'span',
+                  { class: 'compare__item' },
+                  ui.predict.you,
+                  h('span', { class: 'try' }, state.warmup),
+                ),
+              ),
+            );
+          text.push(w.reveal);
+        } else {
+          label = g.labels.scene;
+          text.push(g.scene);
+        }
         actions.push(btn(g.open, { 'data-do': 'next', 'data-primary': '' }, true));
         break;
+      }
 
       case 'walk': {
         const p = station.pipeline[state.step - 1]!;
@@ -399,6 +430,7 @@ export function initStation(): void {
     else if (d.option) dispatch({ type: 'choose', option: d.option });
     else if (d.fix !== undefined) dispatch({ type: 'fix' });
     else if (d.guess) dispatch({ type: 'predict', guess: d.guess as Guess });
+    else if (d.warmup) dispatch({ type: 'warmup', pick: d.warmup });
   };
   app.addEventListener('click', onClick);
   guide.addEventListener('click', onClick);

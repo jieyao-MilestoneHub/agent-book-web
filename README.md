@@ -52,6 +52,7 @@ PM、求職者、學生：想弄懂 AI 客服為什麼會答錯、該從哪裡�
 ## 其他
 
 - 為什麼這樣設計，背後的學習研究：[教學設計](docs/teaching-design.md)
+- 玩過之後的心得、卡住的地方、想問的問題：[到 Discussions 留言](https://github.com/jieyao-MilestoneHub/agent-book-web/discussions)
 - 發現錯字、看不懂的地方，或有建議：[開一個 issue](https://github.com/jieyao-MilestoneHub/agent-book-web/issues)
 - 想參與開發：[貢獻指南](CONTRIBUTING.md)
 - 授權：程式碼採 [MIT](LICENSE)；書的文字與對話保留所有權利（[內容授權](CONTENT-LICENSE.md)）

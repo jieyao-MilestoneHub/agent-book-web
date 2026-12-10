@@ -6,7 +6,14 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { content, LOCALES, pad, playableStations } from '../../src/lib/i18n';
-import { init, pieces, reduce, type Action, type StationState } from '../../src/lib/station-machine';
+import {
+  init,
+  pieces,
+  reduce,
+  warmupPending,
+  type Action,
+  type StationState,
+} from '../../src/lib/station-machine';
 import type { StationContent } from '../../src/lib/schema';
 
 const nums = Object.keys(content('zh-hant').station)
@@ -19,6 +26,7 @@ function playThrough(station: StationContent): StationState {
   const step = (a: Action) => (s = reduce(station, s, a));
   station.levels.forEach((level, i) => {
     expect(s.level, `應該在第 ${i + 1} 關`).toBe(i);
+    if (warmupPending(station, s)) step({ type: 'warmup', pick: station.warmup!.answer });
     for (let k = 0; k < 10 && s.beat !== 'act'; k++) step({ type: 'next' });
     expect(s.beat, `第 ${i + 1} 關走不到「換你動手」`).toBe('act');
     const task = level.task;

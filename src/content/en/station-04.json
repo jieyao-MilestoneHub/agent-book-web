@@ -286,7 +286,7 @@
       },
       {
         "q": "Author’s note",
-        "a": "The author’s note in Chapter 4 describes an agent that turns a user’s request into a flow that runs automatically every day. A user wanted just one news summary sent daily, yet it called the model 18 times and in the end saved nothing. Some of the extra calls came from asking the same question twice: its notes had no field saying “this question has already been asked,” and the “don’t ask again” in its instructions had no program enforcing it. The author first cut the general instructions by nearly a fifth and the tool descriptions by more than half, and the cost per call fell by only a few percent, because instructions that are identical every time get cached and cost only about a tenth to resend. What fixed it was recording “already asked” in a field the program checks, so the program enforces asking only once. The conclusion written in the notes: “The number of calls is the cost.”",
+        "a": "The author’s note in Chapter 4 describes an agent that turns a user’s request into a flow that runs automatically every day. A user wanted just one news summary sent daily, yet it called the model 18 times and in the end saved nothing. The author first shortened the instructions, and the cost per call fell by only a few percent. Why that saved so little, and what finally fixed it, is in Chapter 4 of the book.",
         "recall": false
       },
       {
