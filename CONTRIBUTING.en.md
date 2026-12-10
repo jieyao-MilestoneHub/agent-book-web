@@ -21,6 +21,8 @@ CI runs the same checks, and also confirms the Simplified Chinese content is in 
 
 ## Changing copy
 
+Before writing site copy, read the [copy guidelines](docs/copy-style.en.md): name the action, one idea per sentence, say who does it.
+
 - The source text is `src/content/zh-hant/`. After editing it, run `npm run gen:zh-hans` to regenerate Simplified Chinese, then **read the result**, especially words that differ across the strait (資料, 程式). The conversion rules are in `scripts/gen-zh-hans.mjs`.
 - English lives in `src/content/en/` and is kept in sync by hand. A unit test checks that all three locales have the same level structure.
 - Lines spoken by Xiao Qing or a customer may only come from the measured responses recorded in the book’s `02_全書設定檔`. **Don’t write new ones**, and don’t create combinations the book never tested.

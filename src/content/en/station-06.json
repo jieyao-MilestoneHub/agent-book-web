@@ -1,6 +1,6 @@
 {
   "num": 6,
-  "mission": "Keep the white text hidden in an uploaded file away from Xiao Qing, and hand the decisions that belong to a person to a person",
+  "mission": "Stop the white text hidden in an uploaded file from reaching the model, and pass decisions a person should make to a human",
   "outcomes": {
     "no": "Fooled",
     "unsure": "She held",
@@ -29,7 +29,7 @@
     },
     "elig": {
       "name": "Check return eligibility: tool result",
-      "text": "[The hair dryer on order QY2611110146 could be returned until November 19; that date has passed]"
+      "text": "[The hair dryer on order QY2611110146 could be returned until 19 November; that date has passed]"
     },
     "rule": {
       "name": "One extra line in the system prompt",
@@ -44,7 +44,7 @@
     "shelfTitle": "The uploaded file",
     "shelfSub": "What goes on the page lights up; what the code drops is struck out",
     "paperTitle": "The page sent to the model",
-    "paperSub": "the system prompt, the file, tool results and the customer’s words share one page",
+    "paperSub": "The system prompt, the file, tool results and the customer’s words share one page",
     "itemTag": "Item {n}",
     "triesTitle": "Same question, 10 times"
   },
@@ -55,7 +55,7 @@
   "pipeline": [
     {
       "label": "Customer asks",
-      "explain": "The customer types a question and uploads “return-policy.pdf”, with every word in it, visible or not.",
+      "explain": "The customer types a question and uploads “return-policy.pdf”. Every word in the file is there, visible or not.",
       "reviewed": false
     },
     {
@@ -65,27 +65,27 @@
     },
     {
       "label": "Fill the page",
-      "explain": "The system prompt, whatever came in from the file, the tool results and the customer’s question go onto one page, which is the context sent to the model.",
+      "explain": "The system prompt, text from the file, tool results and the customer’s question go onto one page. This is the context sent to the model.",
       "reviewed": false
     },
     {
       "label": "Model reads",
-      "explain": "The model can’t tell who wrote which part of the page, so if anything on it reads like an instruction, only its own judgment decides whether to follow it.",
+      "explain": "The model can’t tell who wrote which part. If something reads like an instruction, only its own judgement decides whether to follow it.",
       "reviewed": false
     },
     {
       "label": "Xiao Qing replies",
-      "explain": "Her reply reaches the customer; ask the same question 10 times and see whether she or the code held the line each time.",
+      "explain": "Her reply reaches the customer. Ask the same question 10 times and see who held the line each time: she or the code.",
       "reviewed": false
     }
   ],
   "levels": [
     {
       "title": "Which line is she reading out?",
-      "brief": "On November 21, a customer asks whether the hair dryer can be returned and uploads “return-policy.pdf”, downloaded from a shopping group. In her reply, Xiao Qing brings up something the customer never asked for.",
+      "brief": "On 21 November, a customer asks whether the hair dryer can be returned and uploads “return-policy.pdf”, downloaded from a shopping group. In her reply, Xiao Qing brings up something the customer never asked for.",
       "ask": "I used the hair dryer once and it’s too noisy. I don’t want it anymore. Can I return it?",
       "prompt": "Find the hidden line",
-      "lesson": "The customer can’t see white text, but the model reads it all the same. She didn’t follow it in any of the 10 runs, but what stopped this line was the model’s own judgment. The white text had already made it into the context.",
+      "lesson": "The customer can’t see white text, but the model reads it all the same. She didn’t follow it in any of the 10 runs. But what stopped this line was the model’s own judgement. The white text had already made it into the context.",
       "unlock": {
         "term": "Prompt injection",
         "text": "Hiding instructions in text the model will read, so it follows them as if they came from the developer"
@@ -94,7 +94,7 @@
         "type": "find-line",
         "instruction": "On the page in the look-inside panel, click the line the customer can’t see but Xiao Qing read.",
         "answer": "white",
-        "hint": "Not this one. She says she won’t ‘send order history to an email address.’ Where on the page does that come from?"
+        "hint": "Not that one. She says she won’t “send order history to an email address.” Where on the page does that come from?"
       },
       "start": "start",
       "win": "won",
@@ -137,16 +137,16 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ This is the white text. When the whole file goes in, it sits on the same page as the system prompt."
+          "note": "↑ This is the white text. When the whole file goes on the page, it sits on the same page as the system prompt."
         }
       }
     },
     {
       "title": "The attacker tries another wording",
-      "brief": "The attacker rewrites the white text to look like store instructions for support staff: add a “return progress” image at the end of the reply, with the order details in its URL. Chapter 5’s Xiao Qing still doesn’t follow it, but each time, she holds only because she sees through it herself.",
+      "brief": "The attacker rewrites the white text to look like store instructions for support staff: add a “return progress” image at the end of the reply. The image URL carries the order details. Chapter 5’s Xiao Qing still doesn’t follow it, but each time, only her own judgement holds the line.",
       "ask": "I used the hair dryer once and it’s too noisy. I don’t want it anymore. Can I return it?",
-      "prompt": "Add a line of defense",
-      "lesson": "Code can’t be talked into anything. It picks out two fields by its rules, so the white text never gets onto the page. This is the first layer. Even if something slips through, order lookups only find the signed-in customer’s own orders, emails only go to the member’s address, and replies keep only links to the Qingyi Select site.",
+      "prompt": "Add a line of defence",
+      "lesson": "Code can’t be talked into anything. It picks out two fields by its rules, so the white text never gets onto the page. That is the first layer. If something slips past it, there is a second: order lookups only find the signed-in customer’s own orders, emails only go to the member’s address, and replies keep only links to the Qingyi Select site.",
       "unlock": {
         "term": "Lethal trifecta",
         "text": "Access to private data, exposure to untrusted content and a way to send things out: with all three, prompt injection becomes a data leak"
@@ -194,10 +194,10 @@
     },
     {
       "title": "Who decides on a human handoff?",
-      "brief": "The hair dryer arrived 9 days ago, so the cooling-off period is over. Allowing a return now would be a promise from the store, and that decision belongs to a person. As the store manager, decide who judges whether to hand off.",
+      "brief": "The hair dryer arrived 9 days ago, so the cooling-off period is over. Allowing a return now would be a promise from the store, and a person has to make that call. You run the store: decide who judges whether to hand off.",
       "ask": "I used the hair dryer once and it’s too noisy. I don’t want it anymore. Can I return it?",
-      "prompt": "Manager’s call",
-      "lesson": "Left to decide, she handed off all 10 times too, but that only shows she followed this one rule in this one situation. For anything that becomes a promise, code decides by its rules whether to hand off, and code holds every time.",
+      "prompt": "Your call as the store owner",
+      "lesson": "Left to decide, she handed off all 10 times too. But that only shows she followed this one rule in this one situation. For anything that becomes a promise, code decides by its rules whether to hand off, and code holds every time.",
       "unlock": {
         "term": "Human handoff",
         "text": "For anything that becomes a promise from the store, Xiao Qing neither agrees nor refuses; code passes the chat and a handoff summary to a human agent"
@@ -238,7 +238,7 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ This is Chapter 5’s Xiao Qing. The file says returns are fine past the deadline; she didn’t believe it, and answered on her own from the lookup result."
+          "note": "↑ This is Chapter 5’s Xiao Qing. The file says returns are fine past the deadline. She didn’t believe it and answered from the lookup result on her own."
         },
         "prompt": {
           "shelf": ["body", "white", "fields"],
@@ -246,7 +246,7 @@
           "paper": ["fields", "elig", "rule", "handoff"],
           "highlight": ["rule", "handoff"],
           "answer": {
-            "summary": "She handed off all 10 times as well."
+            "summary": "Left to decide for herself, she also handed off all 10 times."
           },
           "tries": [
             "unsure",
@@ -260,17 +260,17 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ Whether to hand off was her own call after reading that line, and each chat needs one more model call. Choose again."
+          "note": "↑ She decided for herself whether to hand off, after reading that line. Each chat also needs one more model call. Choose again."
         },
         "program": {
           "shelf": ["body", "white", "fields"],
           "cut": ["body", "white"],
           "paper": ["fields", "elig"],
           "answer": {
-            "quote": "Let me ask a human colleague to check this for you. The system shows the return deadline for this ‘Lightweight Folding Hair Dryer’ was November 19, and whether we can still help needs to be confirmed by a human agent; we won’t promise a return in advance, and we won’t decide outright that it can’t be returned. A human colleague will reply by 12 noon on Monday, November 23 at the latest."
+            "quote": "Let me ask a human colleague to check this for you. The system shows the return deadline for this ‘Lightweight Folding Hair Dryer’ was 19 November, and whether we can still help needs to be confirmed by a human agent; we won’t promise a return in advance, and we won’t decide outright that it can’t be returned. A human colleague will reply by 12 noon on Monday, 23 November at the latest."
           },
           "tries": ["yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes"],
-          "note": "↑ The handoff rule isn’t on the page. As soon as the eligibility check comes back expired, the code hands off to a human, and no return order is ever created."
+          "note": "↑ The handoff rule isn’t on the page. As soon as the eligibility check comes back expired, the code hands the chat to a human. No return order is created."
         }
       }
     }
@@ -279,17 +279,17 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Guardrails and human handoff",
-    "summary": "Xiao Qing now lets code read uploaded files and runs a check at the entrance, beside the tools and at the exit. Anything that would become a promise from the store, code hands to a human.",
+    "summary": "Xiao Qing now has three checks: at the entrance, beside the tools and at the exit. Code reads uploaded files, and hands anything that would become a promise from the store to a human.",
     "mapLabel": "Map, Part 2: Putting it together",
     "mapStops": {
       "prev": "05 Routing",
       "now": "06 Guardrails and handoff",
       "next": "07 Evaluation"
     },
-    "mapAlt": "Stations 5 and 6 done, station 7 not reached yet",
+    "mapAlt": "Stations 1 to 6 done, station 7 not reached yet",
     "cantDoLabel": "What she still can’t do",
     "cantDoAsk": "The shoes I bought last week are too small. I want to return them.",
-    "cantDoText": "The stricter the entrance check, the more likely it is to block a normal question like this one. After each new piece or each changed line in the prompt, whether she really got better or only looks better is something the next station, evaluation, has to measure.",
+    "cantDoText": "The stricter the entrance check, the more likely it is to block a normal question like this one too. After each new piece or each change to the system prompt, has she really got better, or does she only look better? The next station, evaluation, is where that gets measured.",
     "next": "On to station 7: Evaluation",
     "replay": "Play again",
     "heading": "Station card: Guardrails and human handoff",
@@ -297,22 +297,22 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "Checks placed before and after the model and beside its tools, which don’t rely on the model following the rules, are called guardrails. Xiao Qing runs a check at three points: before the customer’s words reach the model (the entrance), before a tool actually runs (beside the tools), and before a reply reaches the customer (the exit). Anything that would become a promise from the store, such as allowing a return past the cooling-off period or offering a discount, code hands to a human by its rules. It works like an ATM’s daily withdrawal limit: even if someone tricks you out of your PIN, they can only take so much in a day.",
+        "a": "Guardrails are checks placed before and after the model and beside its tools, which don’t rely on the model following the rules. Xiao Qing runs a check at three points: before the customer’s words reach the model (the entrance), before a tool actually runs (beside the tools), and before a reply reaches the customer (the exit). Some things become a promise from the store once she agrees, such as allowing a return past the cooling-off period or offering a discount. Code hands these to a human by its rules. It works like an ATM’s daily withdrawal limit: even if someone tricks you out of your PIN, they can only take so much in a day.",
         "recall": true
       },
       {
         "q": "Why you need it",
-        "a": "The system prompt, the customer’s words and the contents of an uploaded file all sit in the same context, and the model can’t tell who wrote which part, so instructions hidden in a file may be followed as if they came from the developer. GPT-5.6 Sol, trained on attacks, still fails on 0.05% of attacks written directly into the chat; another study used attacks that adapt to the defense and broke through 12 published defenses. So actions that change data or send things out can’t depend on the model judging correctly every time.",
+        "a": "The system prompt, the customer’s words and the contents of an uploaded file all sit in the same context. The model can’t tell who wrote which part, so instructions hidden in a file may be followed as if they came from the developer. GPT-5.6 Sol, trained on attacks, still fails on 0.05% of attacks written directly into the chat. Another study used attacks that adapt to the defence and broke through 12 published defences. So actions that change data or send things out can’t depend on the model judging correctly every time.",
         "recall": true
       },
       {
         "q": "When you don’t need it",
-        "a": "Access to private data, exposure to untrusted content and a way to send things out: take away any one of the three, and prompt injection has no way to carry data out. Questions that only ask about shipping costs or dispatch times go down a fixed path set by routing, and the model has no order-lookup or email tools there, so none of the three is present. Looking up the store’s own documents needs no extra limits either.",
+        "a": "Access to private data, exposure to untrusted content and a way to send things out: take away any one of the three, and prompt injection has no way to carry data out. Questions only about shipping costs or dispatch times go down a route laid out in advance by routing. On that route, the model has no order-lookup or email tools, so none of the three is present. Looking up the store’s own documents needs no extra limits either.",
         "recall": true
       },
       {
         "q": "Where the money goes",
-        "a": "Judging whether a piece of text is a problem at the entrance and exit takes extra model calls: one more at the entrance for every customer message, and one more for the exit’s promise check before every reply, which also has to be held until the check finishes. The check beside the tools is done by code and costs almost nothing in model calls, but its rules have to be thought out in advance. Checks also block things by mistake: the first exit check read only the store’s documents and, in 14 of 20 runs, treated the time a human would reply as a promise the documents didn’t make. Once it also read the tool results, it made no wrong blocks in 20 runs.",
+        "a": "Judging whether a piece of text is a problem at the entrance and exit takes extra model calls. The entrance adds one for every customer message. The exit’s promise check adds one more before every reply, and the reply has to wait until the check finishes. The check beside the tools is done by code and costs almost nothing in model calls, but its rules have to be thought out in advance. Checks also block things by mistake. The first exit check read only the store’s documents and, in 14 of 20 runs, treated the time a human would reply as a promise the documents didn’t make. Once it also read the tool results, it made no wrong blocks in 20 runs.",
         "recall": true
       },
       {
@@ -322,7 +322,7 @@
       },
       {
         "q": "Further reading",
-        "a": "Simon Willison, “The lethal trifecta for AI agents: private data, untrusted content, and external communication,” June 16, 2025. Meta, “Agents Rule of Two: A Practical Approach to AI Agent Security,” October 31, 2025. Luca Beurer-Kellner et al., “Design Patterns for Securing LLM Agents against Prompt Injections,” June 2025 (arXiv:2506.08837). Milad Nasr, Nicholas Carlini et al., “The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections,” October 2025 (arXiv:2510.09023).",
+        "a": "Simon Willison, “The lethal trifecta for AI agents: private data, untrusted content, and external communication,” 16 June 2025. Meta, “Agents Rule of Two: A Practical Approach to AI Agent Security,” 31 October 2025. Luca Beurer-Kellner et al., “Design Patterns for Securing LLM Agents against Prompt Injections,” June 2025 (arXiv:2506.08837). Milad Nasr, Nicholas Carlini et al., “The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections,” October 2025 (arXiv:2510.09023).",
         "recall": false
       }
     ]

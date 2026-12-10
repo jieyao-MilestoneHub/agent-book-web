@@ -60,7 +60,7 @@ test('一步一步走完第 2 站，回地圖看到進度', async ({ page }) => 
   await expect(guide(page)).toContainText('第 3 步');
   await walkToAct(page, '店長的決定');
   await press(page, '聽 FAQ 的');
-  await expect(guide(page)).toContainText('紙換好了');
+  await expect(guide(page)).toContainText('這次送進模型的紙換了');
   await expect(page.locator('[data-tries] [data-kind="pending"]')).toHaveCount(3);
   await press(page, '猜她會怎麼答');
   await press(page, '✓ 可以退');
