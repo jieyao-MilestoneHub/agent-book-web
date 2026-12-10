@@ -9,89 +9,83 @@ interface Props {
 }
 const { locale, path } = Astro.props;
 const { ui } = content(locale);
+const f = ui.footer;
+
+// 依讀者要做的事分組：買書、追蹤、讀文章
+const groups = [
+  {
+    id: 'foot-book',
+    title: f.book,
+    links: [
+      { href: SITE_LINKS.buy, label: f.buy },
+      { href: SITE_LINKS.earlyBird, label: f.earlyBird },
+      { href: SITE_LINKS.checklist, label: f.checklist },
+    ],
+  },
+  {
+    id: 'foot-follow',
+    title: f.follow,
+    links: [
+      { href: SITE_LINKS.newsletter, label: f.newsletter },
+      { href: SITE_LINKS.threads, label: 'Threads' },
+      { href: SITE_LINKS.instagram, label: 'Instagram' },
+      { href: SITE_LINKS.facebook, label: 'Facebook' },
+    ],
+  },
+  {
+    id: 'foot-articles',
+    title: f.articles,
+    links: [
+      { href: SITE_LINKS.vocus, label: f.vocus },
+      { href: SITE_LINKS.dcard, label: f.dcard },
+      { href: SITE_LINKS.medium, label: f.medium },
+      { href: SITE_LINKS.blog, label: f.blog },
+    ],
+  },
+];
 ---
 
 <footer class="site-foot">
   <div class="container">
-    <div class="site-foot__groups">
-      <nav aria-labelledby="foot-follow">
-        <h2 class="site-foot__title" id="foot-follow">
-          {ui.footer.follow}
-        </h2>
-        <ul>
-          <li>
-            <a href={SITE_LINKS.newsletter} rel="noopener">
-              {ui.footer.newsletter}
-            </a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.threads} rel="noopener">
-              Threads
-            </a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.instagram} rel="noopener">
-              Instagram
-            </a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.facebook} rel="noopener">
-              Facebook
-            </a>
-          </li>
-        </ul>
-      </nav>
-      <nav aria-labelledby="foot-read">
-        <h2 class="site-foot__title" id="foot-read">
-          {ui.footer.read}
-        </h2>
-        <ul>
-          <li>
-            <a href={SITE_LINKS.vocus} rel="noopener">
-              {ui.footer.vocus}
-            </a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.dcard} rel="noopener">
-              {ui.footer.dcard}
-            </a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.medium} rel="noopener">
-              {ui.footer.medium}
-            </a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.convilyn} rel="noopener">
-              {ui.footer.convilyn}
-            </a>
-          </li>
-        </ul>
-      </nav>
-      <nav aria-labelledby="foot-contact">
-        <h2 class="site-foot__title" id="foot-contact">
-          {ui.footer.contact}
-        </h2>
-        <ul>
-          <li>
-            <a href={`mailto:${SITE_LINKS.email}`}>{SITE_LINKS.email}</a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.portaly} rel="noopener">
-              {ui.footer.allLinks}
-            </a>
-          </li>
-          <li>
-            <a href={SITE_LINKS.repository} rel="noopener">
-              {ui.footer.source}
-            </a>
-          </li>
-        </ul>
-      </nav>
+    <div class="site-foot__main">
+      <div class="site-foot__brand">
+        <p class="site-foot__wordmark">
+          <span class="wordmark__mark" aria-hidden="true">
+            {ui.site.wordmark}
+          </span>
+          <span class="wordmark__name">{ui.site.name}</span>
+        </p>
+        <p class="site-foot__tagline">{f.tagline}</p>
+        <p class="site-foot__mail">
+          {f.mailLabel}
+          <a href={`mailto:${SITE_LINKS.email}`}>{SITE_LINKS.email}</a>
+        </p>
+      </div>
+      {groups.map((g) => (
+        <nav class="site-foot__group" aria-labelledby={g.id}>
+          <h2 class="site-foot__title" id={g.id}>
+            {g.title}
+          </h2>
+          <ul>
+            {g.links.map((l) => (
+              <li>
+                <a href={l.href} rel="noopener">
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
     </div>
-    <div class="site-foot__grid">
-      <p>{ui.footer.legal}</p>
-      <LangSwitch locale={locale} path={path} />
+    <div class="site-foot__bar">
+      <p>{f.legal}</p>
+      <div class="site-foot__bar-links">
+        <a href={SITE_LINKS.repository} rel="noopener">
+          {f.source}
+        </a>
+        <LangSwitch locale={locale} path={path} />
+      </div>
     </div>
   </div>
 </footer>

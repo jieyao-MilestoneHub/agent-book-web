@@ -80,20 +80,25 @@
     "earlyBird": "Fill in the early-bird form",
     "newsletter": "Subscribe to the newsletter",
     "checklist": "Get the free checklist",
-    "checklistNote": "Subscribe to the newsletter and get an AI customer service checklist."
+    "checklistNote": "Subscribe to the newsletter and get an AI customer service checklist.",
+    "buy": "Buy the ebook"
   },
   "footer": {
     "legal": "Code released under the MIT licence. The book’s text and Xiao Qing’s dialogue: all rights reserved.",
     "source": "Source code",
+    "tagline": "Walk nine stations with Xiao Qing and see how AI customer service thinks, acts and spends.",
+    "mailLabel": "Reader mail",
+    "book": "The book",
+    "buy": "Buy the ebook",
+    "earlyBird": "Early-bird form",
+    "checklist": "Free checklist",
     "follow": "Follow",
-    "read": "Long reads",
-    "contact": "Contact",
+    "articles": "Articles",
     "newsletter": "Newsletter",
     "vocus": "Vocus (Chinese)",
     "dcard": "Dcard (Chinese)",
     "medium": "Medium",
-    "convilyn": "Convilyn",
-    "allLinks": "All links (Portaly)"
+    "blog": "Engineering blog"
   },
   "station": {
     "back": "Back to the map",

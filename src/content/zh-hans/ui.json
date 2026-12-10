@@ -80,20 +80,25 @@
     "earlyBird": "填早鸟表单",
     "newsletter": "订阅电子报",
     "checklist": "领免费检核表",
-    "checklistNote": "订阅电子报就送一份 AI 客服检核表。"
+    "checklistNote": "订阅电子报就送一份 AI 客服检核表。",
+    "buy": "购买电子书"
   },
   "footer": {
     "legal": "代码以 MIT 授权发布；书中文字与小晴的对话保留所有权利。",
     "source": "源代码",
-    "follow": "追踪更新",
-    "read": "长文",
-    "contact": "联络",
+    "tagline": "跟着 AI 客服小晴走过九站，看懂 AI 客服怎么想、怎么做、钱会花在哪。",
+    "mailLabel": "读者来信",
+    "book": "这本书",
+    "buy": "购买电子书",
+    "earlyBird": "填早鸟表单",
+    "checklist": "领免费检核表",
+    "follow": "追踪",
+    "articles": "文章",
     "newsletter": "电子报",
     "vocus": "方格子",
     "dcard": "Dcard",
     "medium": "Medium（英文）",
-    "convilyn": "Convilyn",
-    "allLinks": "所有链接（Portaly）"
+    "blog": "工程部落格（英文）"
   },
   "station": {
     "back": "回地图",

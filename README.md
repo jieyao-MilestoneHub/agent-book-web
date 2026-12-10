@@ -45,8 +45,8 @@ PM、求職者、學生：想弄懂 AI 客服為什麼會答錯、該從哪裡�
 
 - 早鳥表單：https://tally.so/r/WJRKQj?utm_source=github
 - 訂閱電子報，領免費的 AI 客服檢核表：https://joelagentmap.substack.com/p/ai-20?utm_source=github
-- 追蹤更新：[Threads](https://www.threads.com/@joelagentmap)、[Instagram](https://www.instagram.com/joelagentmap/)、[Facebook](https://www.facebook.com/profile.php?id=61596871132633)、[方格子](https://vocus.cc/salon/agentmap)
-- 所有連結：https://portaly.cc/agentmap
+- 追蹤更新：[Threads](https://www.threads.com/@joelagentmap)、[Instagram](https://www.instagram.com/joelagentmap/)、[Facebook](https://www.facebook.com/profile.php?id=61596871132633)、[方格子](https://vocus.cc/salon/agentmap)、[工程部落格（英文）](https://blog.convilyn.com/)
+- 購買電子書：https://portaly.cc/agentmap
 - 讀者聯絡：support@convilyn.com
 
 ## 其他
