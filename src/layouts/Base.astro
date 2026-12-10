@@ -27,6 +27,8 @@ const abs = (l: Locale) => new URL(href(l, path), site).href;
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#004C97" />
     <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} type="image/svg+xml" />
+    <link rel="icon" href={`${import.meta.env.BASE_URL}favicon-32.png`} type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}apple-touch-icon.png`} />
     <link rel="canonical" href={abs(locale)} />
     {LOCALES.map((l) => (
       <link rel="alternate" hreflang={LOCALE_INFO[l].lang} href={abs(l)} />
