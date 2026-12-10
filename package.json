@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "gen:zh-hans": "node scripts/gen-zh-hans.mjs && prettier --write src/content/zh-hans"
+    "gen:zh-hans": "node scripts/gen-zh-hans.mjs && prettier --write src/content/zh-hans",
+    "gen:og": "node scripts/gen-og.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",

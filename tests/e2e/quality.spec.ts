@@ -27,6 +27,35 @@ test('不連任何外部網域', async ({ page, baseURL }) => {
   expect(outside).toEqual([]);
 });
 
+test('每頁都有分享預覽圖：絕對網址、圖片存在、大圖卡片', async ({ page, request }) => {
+  test.setTimeout(120_000); // 逐頁走過所有站
+  for (const path of ALL) {
+    await page.goto(path);
+    const og = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(og, path).toMatch(/^https:\/\/.+\/og\/(zh-hant|zh-hans|en)\/(home|station-\d\d)\.png$/);
+    const station = path.match(/stations\/(\d\d)\//)?.[1];
+    expect(og, path).toContain(station ? `station-${station}.png` : 'home.png');
+    expect((await request.get(new URL(og!).pathname)).status(), og!).toBe(200);
+    await expect(page.locator('meta[name="twitter:card"]'), path).toHaveAttribute(
+      'content',
+      'summary_large_image',
+    );
+    await expect(page.locator('meta[property="og:image:alt"]'), path).toHaveAttribute('content', /\S/);
+  }
+});
+
+test('站卡頁的兩個報名連結分得開', async ({ page }) => {
+  for (const path of LOCALES.map((l) => `${l}/stations/01/card/`)) {
+    await page.goto(path);
+    const [a, b] = await page
+      .locator('.cardbook__links a')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    // 同一行：中間至少 8px；換行：上下不重疊
+    const apart = b!.top >= a!.bottom || b!.left - a!.right >= 8;
+    expect(apart, path).toBe(true);
+  }
+});
+
 test('每頁都有 CSP', async ({ page }) => {
   await page.goto('/');
   const csp = await page.locator('meta[http-equiv="content-security-policy"]').getAttribute('content');

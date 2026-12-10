@@ -18,7 +18,7 @@ Each mechanism is grounded in learning research, and uses only replies recorded 
 4. **Self-paced** (Mayer’s segmenting, signalling and contiguity principles)
    - The five steps of the panel can be stepped back, forward and replayed, each with one plain-language line.
    - With “reduce motion” set in the system, nothing plays automatically.
-   - On phones, “Level” and “Look inside” are tabs, and the page switches to “Look inside” after each answer, so the result is never a long scroll away.
+   - On phones, the level and “Look inside” stack in one column. When a guess is revealed, the page scrolls straight to “Same question, 10 times”, so readers don’t have to hunt for the result.
 5. **Spaced recall** (the testing effect)
    - Back on the map after finishing a station, the next station’s preview asks one question from the previous station card. The reader thinks first, then reveals the answer.
 6. **Progress and glossary**
