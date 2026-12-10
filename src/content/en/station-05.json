@@ -3,7 +3,7 @@
   "mission": "Let a question that is only about shipping skip the loop and its ten tools",
   "outcomes": {
     "no": "Wrong",
-    "unsure": "Adds “not written”",
+    "unsure": "Adds “not in the docs”",
     "yes": "Answers from the doc"
   },
   "system": {
@@ -39,22 +39,22 @@
   "pipeline": [
     {
       "label": "Customer asks",
-      "explain": "The customer types one question, and it goes onto the page as it is.",
+      "explain": "The customer types one question. It goes onto the page as it is.",
       "reviewed": false
     },
     {
       "label": "Routing",
-      "explain": "At the door of the loop, the program decides which route this question takes, and the route decides which items go to the model.",
+      "explain": "At the door of the loop, the program picks a route for this question. The route decides what goes to the model.",
       "reviewed": false
     },
     {
       "label": "Fill the page",
-      "explain": "The system prompt, the items this route carries and the customer’s question go onto one page, which is the context sent to the model.",
+      "explain": "The system prompt, the items this route carries and the customer’s question go onto one page. This page is the context sent to the model.",
       "reviewed": false
     },
     {
       "label": "Model reads",
-      "explain": "The model reads the whole page before answering, and everything on it counts as tokens, whether it gets used or not.",
+      "explain": "The model reads the whole page before answering. Everything on it counts as tokens, used or not.",
       "reviewed": false
     },
     {
@@ -66,17 +66,17 @@
   "levels": [
     {
       "title": "Just shipping. What came along?",
-      "brief": "On 18 November, a customer asked one question about shipping. Xiao Qing went into the loop, and all 3 times she called the model once and used no tools at all. Yet the page holds more than two documents.",
+      "brief": "On 18 November, a customer asked just one question, about shipping. Xiao Qing went into the loop to answer. All 3 times, she called the model once and used no tools. Yet the page holds more than the two documents.",
       "ask": "If I order today, when does it ship? How much is shipping?",
       "prompt": "Find the extra line",
-      "lesson": "The answer is right there in the shipping info. Not one of the ten tools was used, yet they go to the model every time. Tools that can read customer records, create returns and send emails show up in a conversation that is only about shipping.",
+      "lesson": "The answer is right there in the shipping info, and not one of the ten tools was used. Yet their descriptions go to the model every time. Tools that can read customer records, create returns and send emails show up in a conversation that is only about shipping.",
       "unlock": {
         "term": "Workflow",
         "text": "the steps are laid out in advance, and the model fills only a few of them"
       },
       "task": {
         "type": "find-line",
-        "instruction": "On the page in the look-inside panel, click the line this question doesn’t need, but which went to the model anyway.",
+        "instruction": "On the page in the look-inside panel, click the line this question doesn’t need but which still went to the model.",
         "hint": "Not that one. She used no tools in all 3 runs. Which line on the page is about tools?",
         "answer": "tools"
       },
@@ -99,16 +99,16 @@
             "quote": "I’m Xiao Qing, your AI support assistant. Order before 3 p.m. today and it ships the same day. As for shipping: orders of NT$990 or more ship free; below NT$990, shipping is NT$80."
           },
           "tries": ["yes", "unsure", "unsure"],
-          "note": "↑ That’s the one. The descriptions of ten tools go along every time; this question sent 1,224 tokens to the model."
+          "note": "↑ That’s the one. The descriptions of all ten tools go along every time. In total, this question sent 1,224 tokens to the model."
         }
       }
     },
     {
       "title": "Which route should this question take?",
-      "brief": "The same question can go another way: the Chapter 2 approach, with only the two documents pulled out, no tools, and one answer from the model. The customer is about to check out, and a wrong answer costs little, because the checkout page works out the shipping by the rules in the end. Pick a route for this question.",
+      "brief": "The same question can take another route: the Chapter 2 approach. The page holds only the two documents pulled out, with no tools, and the model writes one answer. The customer is about to check out, and a wrong answer costs little, because the checkout page works out the final shipping charge by the rules. Pick a route for this question.",
       "ask": "If I order today, when does it ship? How much is shipping?",
       "prompt": "Pick a route",
-      "lesson": "Both routes give the same rules, and sending about 1,000 fewer tokens doesn’t make it faster. What routing buys is a page holding only the customer’s question and two documents, so the model has one job: turn the rules in the document into an answer.",
+      "lesson": "Both routes give the same rules. Sending about 1,000 fewer tokens doesn’t make the answer any faster. What routing buys is a page holding only the customer’s question and two documents. The model has one job: turn the rules in the documents into an answer.",
       "unlock": {
         "term": "Routing",
         "text": "when a question comes in, first decide which route it takes"
@@ -135,7 +135,7 @@
           "shelf": ["ship", "doc2", "tools"],
           "paper": ["ship", "doc2", "tools"],
           "answer": {
-            "summary": "1,224 tokens sent to the model. All 3 times, one model call and no tools; answered in 2.3 to 4.2 seconds."
+            "summary": "1,224 tokens sent to the model. All 3 times, she called the model once, used no tools and answered in 2.3 to 4.2 seconds."
           },
           "tries": ["yes", "unsure", "unsure"]
         },
@@ -143,17 +143,17 @@
           "shelf": ["ship", "doc2", "tools"],
           "paper": ["ship", "doc2", "tools"],
           "answer": {
-            "summary": "1,224 tokens sent to the model. All 3 times, one model call and no tools; answered in 2.3 to 4.2 seconds."
+            "summary": "1,224 tokens sent to the model. All 3 times, she called the model once, used no tools and answered in 2.3 to 4.2 seconds."
           },
           "tries": ["yes", "unsure", "unsure"],
-          "note": "↑ She can answer, and the ten tools still go along. Try again."
+          "note": "↑ She can answer, but the ten tool descriptions still go along. Choose again."
         },
         "doc": {
           "shelf": ["ship", "doc2", "tools"],
           "paper": ["ship", "doc2"],
           "cut": ["tools"],
           "answer": {
-            "summary": "209 tokens sent to the model, and exactly the same rules in the answer; the 3 runs took 3.1 to 4.9 seconds, no faster at all."
+            "summary": "209 tokens sent to the model, with exactly the same rules in the answer. The 3 runs took 3.1 to 4.9 seconds, no faster at all."
           },
           "tries": ["unsure", "unsure", "yes"],
           "note": "↑ The ten tools no longer go along. The page holds only two documents and the customer’s question."
@@ -165,7 +165,7 @@
       "brief": "Each route was asked 3 times, and the rules came out right every time. But on each route, 2 of the 3 times she added that the documents don’t say when an order placed after 3 p.m. ships.",
       "ask": "If I order today, when does it ship? How much is shipping?",
       "prompt": "Find the line to fix",
-      "lesson": "Routing decides which way a question goes; it can’t fill in what the documents leave out. When an order placed after 3 p.m. ships has to be added to the shipping info.",
+      "lesson": "Routing only decides which route a question takes. It can’t fill in what the documents leave out. The store has to add to the shipping info when an order placed after 3 p.m. ships.",
       "task": {
         "type": "find-line",
         "instruction": "On the page in the look-inside panel, click the line that needs one more sentence.",
@@ -180,7 +180,7 @@
           "paper": ["ship", "doc2"],
           "cut": ["tools"],
           "answer": {
-            "summary": "Each way was asked 3 times, and on each, 2 of the 3 answers added that the documents don’t say when an order placed after 3 p.m. ships."
+            "summary": "Each route was asked 3 times. On each route, 2 of the 3 answers added that the documents don’t say when an order placed after 3 p.m. ships."
           },
           "tries": ["unsure", "unsure", "yes"]
         },
@@ -190,10 +190,10 @@
           "cut": ["tools"],
           "highlight": ["ship"],
           "answer": {
-            "summary": "Each way was asked 3 times, and on each, 2 of the 3 answers added that the documents don’t say when an order placed after 3 p.m. ships."
+            "summary": "Each route was asked 3 times. On each route, 2 of the 3 answers added that the documents don’t say when an order placed after 3 p.m. ships."
           },
           "tries": ["unsure", "unsure", "yes"],
-          "note": "↑ That’s the one. It only says orders before 3 p.m. ship the same day. The sentence about after 3 p.m. has to be added here; no route can fill it in."
+          "note": "↑ That’s the one. It only says orders placed before 3 p.m. ship the same day. The sentence about after 3 p.m. has to be added here. No route can fill it in."
         }
       }
     }
@@ -202,17 +202,17 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Routing",
-    "summary": "Xiao Qing now routes first: questions answered in the documents take a route laid out in advance, and only questions that need several steps, each depending on the last, go into the loop.",
-    "mapLabel": "Map, Part 2: Assembly",
+    "summary": "Xiao Qing now routes first. Questions answered in the documents take a route laid out in advance. Only questions that need several steps, each depending on the last, go into the loop.",
+    "mapLabel": "Map, Part 2: Putting it together",
     "mapStops": {
-      "prev": "04 Loop and memory",
+      "prev": "04 Loops and memory",
       "now": "05 Routing",
       "next": "06 Guardrails and human handoff"
     },
     "mapAlt": "Stations 1 to 5 done, station 6 not reached yet",
     "cantDoLabel": "What she still can’t do",
     "cantDoAsk": "Can I still return the hair dryer?",
-    "cantDoText": "Asked on 21 November, this is the 9th day after delivery, and saying yes would make an exception for the store. This one has to go to a human; the next station shows how she hands the conversation over, and whether her defences hold when someone sets out to trick her.",
+    "cantDoText": "This was asked on 21 November, the 9th day after delivery. If Xiao Qing says yes, she makes an exception on the store’s behalf, so this question has to go to a human. The next station shows how the conversation is handed over, and whether she holds when someone sets out to trick her.",
     "next": "On to station 6: Guardrails and human handoff",
     "replay": "Play again",
     "heading": "Station card: Routing",
@@ -221,27 +221,27 @@
       {
         "q": "What is it",
         "recall": true,
-        "a": "A workflow is a route laid out in advance: which steps to take and in what order are decided by the program, and the model fills only a few of them, such as turning what was looked up into an answer. Routing is the decision at the door of the loop: when a question comes in, first work out what kind it is, then send it down the matching route. Qingyi Select has four routes: answer from the documents, look up one record and answer, go into the loop, and hand over to someone else."
+        "a": "A workflow is a route laid out in advance: the program decides which steps to take and in what order, and the model fills only a few of them, such as turning what was looked up into an answer. Routing is the decision at the door of the loop: when a question comes in, work out what kind it is first, then send it down the matching route. Qingyi Select has four routes: answer from the documents, look up one record and answer, go into the loop, and hand over to someone else."
       },
       {
         "q": "Why you need it",
         "recall": true,
-        "a": "When a question that is only about shipping goes into the loop, tools that can read customer records, create returns and send emails all show up in the conversation, and the descriptions of ten tools go along every time: this question sent 1,224 tokens to the model, while the version with only two documents sent 209, with exactly the same rules in the answer. Outside the loop, how many steps each question takes and what it costs can be worked out in advance, and testing is simple, because the same question takes the same route every time."
+        "a": "When a question only about shipping goes into the loop, tools that can read customer records, create returns and send emails all show up in the conversation. The descriptions of all ten tools also go along every time. This question sent 1,224 tokens to the model; the version with only two documents sent 209, with exactly the same rules in the answer. Outside the loop, you can work out in advance how many steps each question takes and what it costs. Testing is simpler too, because the same question takes the same route every time."
       },
       {
         "q": "When you don’t need it",
         "recall": true,
-        "a": "Questions whose steps can’t be written down in advance, where each step depends on the last, such as returning shoes that are too small, belong in the loop. A workflow can only follow the route written for it; if a customer says halfway through, “Actually, I’d like one size up,” no step can take it. When unsure, send it into the loop too: carrying an extra set of tools beats failing to create a return. As for handing over to another agent, so far no question at Qingyi Select has been worth it."
+        "a": "Questions whose steps can’t be written down in advance, where each step depends on the last, such as returning shoes that are too small, belong in the loop. A workflow can only follow the route written for it. If a customer says halfway through, “Actually, I’d like one size up,” no step is there to pick it up. When unsure, send it into the loop too: carrying an extra set of tools beats failing to create a return. As for handing over to another agent, so far no question at Qingyi Select has been worth it."
       },
       {
         "q": "Where the money goes",
         "recall": true,
-        "a": "Letting a model classify means one extra model call before every answer: one more round for the customer to wait, and one more charge, so classification is often given to a smaller, cheaper model. Without routing, descriptions of unused tools go along every time; repeated descriptions are mostly cached, so the bill doesn’t grow 6 times over. Splitting the work across several agents also costs more: Anthropic measured one agent using about 4 times the tokens of an ordinary chat, and several agents together about 15 times."
+        "a": "If a model does the classifying, every question needs one extra model call before the answer. The customer waits one more round and the store pays one more charge, so classification is often given to a smaller, cheaper model. Without routing, descriptions of unused tools go along every time; repeated descriptions are mostly cached, though, so the bill isn’t 6 times higher. Splitting the work across several agents also costs more: Anthropic measured one agent using about 4 times the tokens of an ordinary chat, and several agents together about 15 times."
       },
       {
         "q": "How real systems do it",
         "recall": false,
-        "a": "Chapter 5 of the book looks at three AI support products already in service. Intercom’s Fin lets support teams write Procedures in plain language, adding if/else conditions or a piece of code wherever the rules must be followed exactly; Fin decides which procedure to start from what the customer says, and can go back to an earlier step or switch procedures when the customer changes their mind. Decagon’s Agent Operating Procedures are also written in natural language, then compiled into structured logic the AI follows. Salesforce’s Agentforce originally called the model at every step to decide the next one; in October 2025 its product director wrote that this added considerable latency and gave users no way to make two actions run in order, so they launched Agent Script to write conditions and fixed sequences directly into the agent."
+        "a": "Chapter 5 of the book looks at three AI support products already in service. Intercom’s Fin lets support teams write Procedures in plain language, adding if/else conditions or a piece of code wherever the rules must be followed exactly. Fin decides which procedure to start from what the customer says. When the customer changes their mind, it can go back to an earlier step or switch procedures. Decagon’s Agent Operating Procedures are also written in natural language, then compiled into structured logic the AI follows. Salesforce’s Agentforce originally called the model at every step to decide the next one. In October 2025, its product director named two problems: considerable latency, and no way for users to make two actions run in order. So Salesforce launched Agent Script, which writes conditions and fixed sequences directly into the agent."
       },
       {
         "q": "Further reading",

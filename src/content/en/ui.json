@@ -2,7 +2,7 @@
   "site": {
     "wordmark": "AGENTMAP",
     "name": "The Agent Map",
-    "description": "Walk nine stations with Xiao Qing, the AI support assistant at Qingyi Select, and see how an agent thinks, acts and where the money goes. Each station matches a chapter of the book.",
+    "description": "Walk nine stations with Xiao Qing, the AI support assistant at Qingyi Select, and see how an agent thinks, how it acts and where the money goes. Each station matches a chapter of the book.",
     "skip": "Skip to main content",
     "home": "Home",
     "language": "Language",
@@ -27,18 +27,18 @@
     "next": "Next piece: ",
     "allDone": "You’ve finished every open station. The next one is still being built.",
     "glossary": "Words you’ve unlocked",
-    "glossaryEmpty": "New words you unlock along the way are kept here.",
+    "glossaryEmpty": "New words you unlock along the way appear here.",
     "reset": "Clear progress",
     "resetDone": "Progress cleared.",
     "undo": "Undo"
   },
   "map": {
     "heading": "What happens in between?",
-    "lead": "A customer asks one thing. The AI assistant says one thing back.",
+    "lead": "A customer asks a question. The AI assistant replies.",
     "start": "Start",
     "end": "Finish",
     "startBubble": "Can I return this jacket after opening it?",
-    "endBubble": "…so you can request a return until November 19.",
+    "endBubble": "…so you can request a return until 19 November.",
     "stationNum": "Station {nn}",
     "status": {
       "done": "✓ Done",
@@ -50,32 +50,32 @@
     "enter": "Enter station {n}",
     "again": "Replay station {n}",
     "soonNote": "This station is still being built",
-    "recallLabel": "Before you go in, recall one thing",
+    "recallLabel": "Before you go in, try one question",
     "recallFrom": "From the station {nn} card",
     "recallShow": "Show the answer"
   },
   "how": {
     "heading": "Every station runs in the same order",
-    "lead": "No coding. Every step happens on screen: you click, then compare how her answer changes.",
+    "lead": "No coding needed. You click through each step on screen and watch how Xiao Qing’s answer changes.",
     "steps": [
       {
         "title": "Watch Xiao Qing get it wrong",
-        "text": "Each station starts with one customer question and her actual reply, and you find what went wrong."
+        "text": "Each station starts with a customer’s question. You read Xiao Qing’s actual reply and find what she got wrong."
       },
       {
-        "title": "Open up what she saw",
-        "text": "Lay out the context sent to the model, the passages it found, the tool definitions or the step log."
+        "title": "See what she was given",
+        "text": "Look inside to see the context sent to the model, the passages the program found, the tool definitions or the step log."
       },
       {
-        "title": "Change one thing yourself",
-        "text": "Try another way and see her answer change. Then collect the station card and fill in a piece of the map."
+        "title": "Your turn",
+        "text": "Try another way and watch her answer change. Clear all three levels to collect the station card."
       }
     ]
   },
   "book": {
     "heading": "The Agent Map",
-    "text": "Each station on this site matches a chapter of the book, which has the full breakdown of every station, the measured numbers and the sources. The ebook is planned for late January 2027, in Traditional Chinese.",
-    "earlyBird": "Early-bird form",
+    "text": "Each station on this site matches a chapter of the book. The book has the full breakdown of every station, the measured figures and the sources. The ebook, in Traditional Chinese, is planned for late January 2027.",
+    "earlyBird": "Fill in the early-bird form",
     "newsletter": "Subscribe to the newsletter",
     "pending": "Link coming soon"
   },
@@ -88,30 +88,30 @@
     "label": "Station {n}",
     "levels": "Level progress",
     "level": "Level {n}",
-    "levelLocked": "Level {n}, finish the one before first",
+    "levelLocked": "Level {n}: clear the previous level first",
     "pieces": "Pieces {n} / 3",
-    "mission": "Mission",
+    "mission": "Goal",
     "gotPiece": "Piece collected",
     "learned": "What this level showed",
     "unlock": "New word",
     "next": "Next level",
-    "toCard": "Fill in this piece and get the card",
+    "toCard": "Add this piece and collect the station card",
     "tabLevel": "Level",
     "tabPeek": "Look inside",
-    "noscript": "The levels on this station need JavaScript. Here are the three questions to read first."
+    "noscript": "The levels on this station need JavaScript. Here are the questions for all three levels."
   },
   "predict": {
     "question": "What do you think she’ll say this time?",
-    "skip": "Just show me",
+    "skip": "Skip to the result",
     "you": "You guessed",
     "her": "She said",
     "match": "Just as you guessed.",
-    "miss": "Not what you guessed. Look inside and find the step where it changed."
+    "miss": "Not what you guessed. Look inside and find the step that made the difference."
   },
   "peek": {
     "title": "Look inside",
     "sub": "What Xiao Qing saw this time",
-    "replay": "Replay this one",
+    "replay": "Replay this run",
     "prev": "Previous step",
     "next": "Next step",
     "stepOf": "Step {n} of 5",
@@ -143,11 +143,11 @@
     "actChoose": "You run the store. Choose for her.",
     "actFix": "Press the button and see whether her answer changes.",
     "rewatch": "Watch the steps again",
-    "newPaper": "The page has changed. See what was added or removed this time.",
+    "newPaper": "The page sent to the model has changed. See what was added or removed.",
     "toPredict": "Guess her reply",
     "continue": "Continue",
     "retry": "Choose again",
     "done": "Piece {n} of 3 collected. Read what this level showed, then move on.",
-    "doneLast": "All three pieces collected. Go get this station’s card."
+    "doneLast": "All three pieces collected. Collect this station’s card."
   }
 }

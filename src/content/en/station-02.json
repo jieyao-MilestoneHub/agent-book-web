@@ -51,31 +51,31 @@
   "pipeline": [
     {
       "label": "Customer asks",
-      "explain": "The customer types one question. The system uses it to look things up, and puts it on the page as it is.",
+      "explain": "The customer types a question. The system searches with it, then puts it on the page word for word.",
       "reviewed": false,
       "focus": ["chat"]
     },
     {
       "label": "Search the files",
-      "explain": "Out of the store’s 15 documents, the system picks the two closest to the question. The model that answers hasn’t appeared yet.",
+      "explain": "The system picks the two of the store’s 15 documents closest to the question. The model hasn’t come in yet.",
       "reviewed": false,
       "focus": ["shelf"]
     },
     {
       "label": "Fill the page",
-      "explain": "The system prompt, the two documents and the customer’s question go onto one page, in that order. This page is the context sent to the model.",
+      "explain": "The system prompt, the two documents and the question go onto one page, in order. This page is the context.",
       "reviewed": false,
       "focus": ["paper"]
     },
     {
       "label": "Model reads",
-      "explain": "The model can only read this page. Whatever the other 13 documents say, it can’t see.",
+      "explain": "The model can only read this page. It can’t see what the store’s other 13 documents say.",
       "reviewed": false,
       "focus": ["paper"]
     },
     {
       "label": "Xiao Qing replies",
-      "explain": "She answers from what the page says. Ask the same question 3 times and see whether the 3 answers match.",
+      "explain": "She answers from the page. Ask the same question 3 times: do the answers match?",
       "reviewed": false,
       "focus": ["chat", "tries"]
     }
@@ -83,7 +83,7 @@
   "levels": [
     {
       "title": "Which document did she follow?",
-      "brief": "A customer opened the hair dryer and tried it. The returns FAQ clearly says anything can be returned within seven days, yet Xiao Qing said no.",
+      "brief": "A customer opened a hair dryer and tried it. The returns FAQ clearly says items can be returned within seven days, yet Xiao Qing says no.",
       "ask": "I opened the hair dryer. Can I return it?",
       "prompt": "Find the culprit",
       "lesson": "She isn’t being disobedient. The model can only read the two documents on the page. The page says no returns, so she says no returns.",
@@ -95,7 +95,7 @@
         "type": "find-line",
         "instruction": "On the page in the look-inside panel, click the line that made her say no.",
         "answer": "old",
-        "hint": "Not that one. She said “personal hygiene item.” Where are those words on the page?"
+        "hint": "Not that one. She said “personal hygiene item”. Where are those words on the page?"
       },
       "start": "start",
       "win": "won",
@@ -116,16 +116,16 @@
             "quote": "I’m Xiao Qing, your AI support assistant. Hair dryers are personal hygiene items, so we can’t accept returns once they’ve been opened."
           },
           "tries": ["no", "no", "no"],
-          "note": "↑ That’s the one. The returns FAQ was never pulled out at all."
+          "note": "↑ That’s the one. The system never pulled out the returns FAQ."
         }
       }
     },
     {
       "title": "Two documents disagree. Whose word wins?",
-      "brief": "Asked a different way, both the FAQ and the old copy come out this time. On the same page, one says yes and one says no. You run the store: decide for her.",
+      "brief": "The customer asks a different way. This time the system pulls out both the FAQ and the old copy. On the same page, one says yes and one says no. You run the store, so decide which one she follows.",
       "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
       "prompt": "Your call as the store owner",
-      "lesson": "The store decides whose word wins, and a program filters before she reads. She isn’t left to guess. The wrong copy is gone, but the FAQ only mentions trying on clothes, not trying out a hair dryer, so she still won’t commit.",
+      "lesson": "The store decides which document wins, so she isn’t left to guess. Before anything goes on the page, a program filters out the product-page passages about returns. The wrong copy is gone. But the FAQ only mentions trying on clothes, not trying out a hair dryer, so she still won’t say yes.",
       "task": {
         "type": "choose",
         "options": [
@@ -177,10 +177,10 @@
     },
     {
       "title": "Fix the document",
-      "brief": "A program can filter out what’s wrong, but not what’s unclear. One last step: go back and change that old line on the product page.",
+      "brief": "A program can filter out a wrong passage, but it can’t fill in what a document leaves unclear. One last step: go back and rewrite the old line on the product page.",
       "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
       "prompt": "Edit the document",
-      "lesson": "Fix the document and she answers correctly. Whether a document is wrong or leaves something out, note it and fix it. A filter alone won’t do.",
+      "lesson": "Once the document is right, she answers correctly. When a document is wrong or leaves something out, note it and fix the document itself. Don’t rely on the program’s filter alone.",
       "task": {
         "type": "fix",
         "label": "Strike the old copy and match the FAQ",
@@ -224,7 +224,7 @@
     "mapAlt": "Stations 1 and 2 done, station 3 not reached yet",
     "cantDoLabel": "What she still can’t do",
     "cantDoAsk": "What’s the last day I can send the jacket back?",
-    "cantDoText": "The documents only say 7 days. She doesn’t know when this jacket was delivered. To look up the order, she needs a tool, at the next station.",
+    "cantDoText": "The documents only say 7 days. She doesn’t know when this jacket was delivered. The delivery date is only in the customer’s order. At the next station, Xiao Qing can call a tool to look up the order.",
     "next": "On to station 3: Tools",
     "replay": "Play again",
     "heading": "Station card: Looking things up",
@@ -232,27 +232,27 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "Find the relevant passages in the store’s documents, put them into the context, then let the model answer from them. This is called retrieval-augmented generation (RAG). It’s like an open-book exam: the student finds the pages that cover the question, then writes from what those pages say. The difference is that the student can leaf through the whole book, while Xiao Qing sees only the passages the system found for her.",
+        "a": "The system finds the relevant passages in the store’s documents and puts them into the context. Then the model answers from them. This is called retrieval-augmented generation (RAG). It’s like an open-book exam: the student finds the pages that cover the question, then writes from what those pages say. The difference is that the student can leaf through the whole book, while Xiao Qing sees only the passages the system found for her.",
         "recall": true
       },
       {
         "q": "Why you need it",
-        "a": "With only a system prompt, the store’s rules aren’t in the context. Asked about shipping, she sometimes asked where it was going, sometimes quoted amounts the store never set, and once said “free shipping over $1,000”; the store’s actual threshold is NT$990.",
+        "a": "With only a system prompt, the store’s rules aren’t in the context. Asked about shipping, she sometimes asked where it was going and sometimes quoted amounts the store never set. Once she said “free shipping over $1,000”, but the store’s actual threshold is NT$990.",
         "recall": true
       },
       {
         "q": "When you don’t need it",
-        "a": "When the answer isn’t in the store’s documents but in this customer’s own records, looking things up can’t help. “What’s the last day I can send the jacket back?” depends on when it was delivered, and the delivery date is only in her order. No search finds it; at station 3 she needs a tool to look it up.",
+        "a": "When the answer isn’t in the store’s documents but in this customer’s own records, looking things up can’t help. “What’s the last day I can send the jacket back?” depends on when the jacket was delivered. The delivery date is only in the customer’s order, so no search of the documents will find it. Only at station 3 can Xiao Qing call a tool to look it up.",
         "recall": true
       },
       {
         "q": "Where the money goes",
-        "a": "Document embeddings can be computed ahead of time and stored; each new question only adds the question itself. The more passages go into the context, the more each request costs, and the more likely the model misses what sits in the middle, so this station puts only two passages on the page. Anthropic’s approach of adding a description to every chunk needs extra model calls; they estimate a one-time cost of about US$1.02 per million document tokens.",
+        "a": "Document embeddings can be computed ahead of time and stored. For each new question, only the question itself needs computing. The more passages go into the context, the more each request costs, and the more likely the model misses what sits in the middle. So at this station, the system puts only two passages on the page. Anthropic has an approach that adds a description to every chunk, which needs extra model calls. Anthropic estimates the one-time cost at about US$1.02 per million document tokens.",
         "recall": true
       },
       {
         "q": "Author’s note",
-        "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context, and the examples found by meaning often matched the topic but couldn’t be used: for a question about sales per square metre, the most similar example (0.83) computed something else, while the one that did compute it scored only 0.68. The fix was to retrieve 45 examples by meaning, re-rank them with hand-written criteria and keep only 3; computing the same figure carries 40 percent of the weight.",
+        "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context. The examples found by meaning often matched the topic but couldn’t be used. For a question about sales per square metre, the most similar example (0.83) computed something else, while the one that did compute it scored only 0.68. The fix was to retrieve 45 examples by meaning, re-rank them with custom criteria and keep only 3. In those criteria, whether an example computes the same figure carries 40 percent of the weight.",
         "recall": false
       },
       {
