@@ -74,7 +74,12 @@ export function initHome(): void {
       if (s) a.textContent = st[s.num] === 'done' ? s.again : s.enter;
     }
     const heroCta = $<HTMLAnchorElement>('[data-hero-cta]');
-    if (heroCta && !now && heroCta.dataset.again) heroCta.textContent = heroCta.dataset.again;
+    if (heroCta && !now && heroCta.dataset.again) {
+      const full = $('[data-cta-full]', heroCta);
+      const short = $('[data-cta-short]', heroCta);
+      if (full) full.textContent = heroCta.dataset.again;
+      if (short && heroCta.dataset.againShort) short.textContent = heroCta.dataset.againShort;
+    }
 
     // 進站前先想一題：上一站走完才出現，每次隨機抽一題
     for (const box of $$('[data-recall-from]')) {
