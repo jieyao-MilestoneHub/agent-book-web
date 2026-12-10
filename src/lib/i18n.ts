@@ -3,13 +3,13 @@ import type { StationContent, StationsContent, Ui } from './schema';
 
 import hantUi from '../content/zh-hant/ui.json';
 import hantStations from '../content/zh-hant/stations.json';
-import hant02 from '../content/zh-hant/station-02.json';
 import hansUi from '../content/zh-hans/ui.json';
 import hansStations from '../content/zh-hans/stations.json';
-import hans02 from '../content/zh-hans/station-02.json';
 import enUi from '../content/en/ui.json';
 import enStations from '../content/en/stations.json';
-import en02 from '../content/en/station-02.json';
+
+/** 每一站的關卡資料：src/content/<語系>/station-0N.json，有檔案就載入。 */
+const STATION_FILES = import.meta.glob<{ default: unknown }>('../content/*/station-*.json', { eager: true });
 
 export const LOCALES = ['zh-hant', 'zh-hans', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -24,17 +24,31 @@ export const LOCALE_INFO: Record<Locale, { lang: string; prefix: string; label: 
 
 type Bundle = { ui: Ui; stations: StationsContent; station: Record<number, StationContent> };
 
+const stationsOf = (locale: string): Record<number, StationContent> => {
+  const out: Record<number, StationContent> = {};
+  for (const [path, mod] of Object.entries(STATION_FILES)) {
+    const m = path.match(/content\/([^/]+)\/station-(\d+)\.json$/);
+    if (!m || m[1] !== locale) continue;
+    try {
+      out[Number(m[2])] = stationSchema.parse(mod.default);
+    } catch (e) {
+      throw new Error(`${path} 的資料不符合格式：${String(e)}`, { cause: e });
+    }
+  }
+  return out;
+};
+
 // 建置時就驗證，資料有錯會直接讓 build 失敗，不會上線壞掉的頁面。
-const bundle = (ui: unknown, stations: unknown, s02: unknown): Bundle => ({
+const bundle = (locale: Locale, ui: unknown, stations: unknown): Bundle => ({
   ui: uiSchema.parse(ui),
   stations: stationsSchema.parse(stations),
-  station: { 2: stationSchema.parse(s02) },
+  station: stationsOf(locale),
 });
 
 const CONTENT: Record<Locale, Bundle> = {
-  'zh-hant': bundle(hantUi, hantStations, hant02),
-  'zh-hans': bundle(hansUi, hansStations, hans02),
-  en: bundle(enUi, enStations, en02),
+  'zh-hant': bundle('zh-hant', hantUi, hantStations),
+  'zh-hans': bundle('zh-hans', hansUi, hansStations),
+  en: bundle('en', enUi, enStations),
 };
 
 export const content = (locale: Locale): Bundle => CONTENT[locale];

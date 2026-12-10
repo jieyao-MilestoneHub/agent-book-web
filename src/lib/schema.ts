@@ -30,12 +30,15 @@ export type StationMeta = StationsContent['stations'][number];
 const answer = z.union([z.object({ quote: text }).strict(), z.object({ summary: text }).strict()]);
 
 export const levelStateSchema = z.object({
-  shelf: z.array(text).min(1),
-  paper: z.array(text).length(2),
+  /** 左上角清單（文件櫃、工具箱、步驟紀錄…）裡列出的項目；沒有清單的站留空。 */
+  shelf: z.array(text).default([]),
+  /** 這一次放上紙（送進模型的 context）的項目，排在系統提示和顧客問題之間。 */
+  paper: z.array(text).max(4),
   highlight: z.array(text).optional(),
   cut: z.array(text).optional(),
   answer,
-  tries: z.array(outcomeKind).length(3),
+  /** 同一題問好幾次的結果，書裡多半問 3 次，第 1 章問 10 次。 */
+  tries: z.array(outcomeKind).min(1).max(10),
   note: text.optional(),
 });
 export type LevelStateView = z.infer<typeof levelStateSchema>;
@@ -71,8 +74,31 @@ export const stationSchema = z
     outcomes: z.object({ no: text, unsure: text, yes: text }),
     system: z.object({ tag: text, text }),
     docs: z.record(z.string(), z.object({ name: text, text: z.string() })),
-    shelf: z.object({ total: z.number().int(), more: z.number().int() }),
-    pipeline: z.array(z.object({ label: text, explain: text, reviewed: z.boolean() })).length(5),
+    /** 透視窗裡各區塊的標題，每一站看的東西不同。{total}、{more}、{n} 會換成數字。 */
+    peek: z.object({
+      shelfTitle: text.optional(),
+      shelfSub: text.optional(),
+      paperTitle: text,
+      paperSub: text,
+      itemTag: text,
+      triesTitle: text,
+    }),
+    /** 清單裡總共有幾項、畫面上沒列出的還有幾項；沒有清單的站省略。 */
+    shelf: z.object({ total: z.number().int(), more: z.number().int() }).optional(),
+    pipeline: z
+      .array(
+        z.object({
+          label: text,
+          explain: text,
+          reviewed: z.boolean(),
+          /** 走到這一步時要看哪裡；省略時用預設。 */
+          focus: z
+            .array(z.enum(['chat', 'shelf', 'paper', 'tries']))
+            .min(1)
+            .optional(),
+        }),
+      )
+      .length(5),
     levels: z.array(levelSchema).length(3),
     card: z.object({
       gained: text,
@@ -80,7 +106,8 @@ export const stationSchema = z
       titleMark: text,
       summary: text,
       mapLabel: text,
-      mapStops: z.array(text).length(3),
+      /** 站卡上的小地圖：前一站（第 1 站沒有）、這一站、下一站。 */
+      mapStops: z.object({ prev: text.optional(), now: text, next: text }),
       mapAlt: text,
       cantDoLabel: text,
       cantDoAsk: text,
@@ -182,18 +209,14 @@ export const uiSchema = z.object({
     prev: text,
     next: text,
     stepOf: text,
-    shelf: text,
-    shelfSub: text,
     more: text,
+    /** 合併後的次數，例如「10 次」。 */
+    count: text,
     cut: text,
-    paper: text,
-    paperSub: text,
-    docTag: text,
     askTag: text,
-    tries: text,
     waiting: text,
   }),
-  card: z.object({ crumbPart: text, crumbStation: text, crumbCard: text, stationOf: text }),
+  card: z.object({ crumbCard: text, stationOf: text }),
   guide: z.object({
     region: text,
     labels: z.object({ scene: text, walk: text, act: text, predict: text, reveal: text, done: text }),

@@ -1,0 +1,299 @@
+{
+  "num": 4,
+  "mission": "让小晴把鞋子退换一步一步办对，隔天也记得办到哪里",
+  "outcomes": {
+    "no": "说错了",
+    "unsure": "要顾客补",
+    "yes": "办对了"
+  },
+  "system": {
+    "tag": "系统提示",
+    "text": "你是晴衣选物的 AI 客服小晴……"
+  },
+  "docs": {
+    "gift": {
+      "name": "退货 FAQ・满额赠品",
+      "text": "单笔订单满 NT$1,500 送袜子一双；退货后订单金额不到 NT$1,500，袜子要跟着寄回。"
+    },
+    "order": {
+      "name": "查订单",
+      "text": "QY2611110146……短版铺棉外套（雾灰）NT$890、轻量折叠吹风机 NT$490、白色休闲鞋 24 号 NT$1,290，加上满 NT$1,500 送的袜子一双……外套那张退货单还没办完。"
+    },
+    "eligRaw": {
+      "name": "查退换货资格（不算赠品）",
+      "text": "这双‘白色休闲鞋 24 号’可以申请退货，退货期限最后一天是 11 月 19 日……"
+    },
+    "elig": {
+      "name": "查退换货资格",
+      "text": "这双‘白色休闲鞋 24 号’可以申请退货，退货期限最后一天是 11 月 19 日……退货后订单金额会是 NT$490，低于满额赠品门槛 NT$1,500，所以赠品也需要一起寄回。"
+    },
+    "create": {
+      "name": "建立退货单",
+      "text": "她呼叫建立退货单，程序先停下来，等顾客按确认。"
+    },
+    "notRun": {
+      "name": "程序补的一行",
+      "text": "顾客没有按确认，建立退货单没有执行"
+    },
+    "cancel": {
+      "name": "取消退货单",
+      "text": ""
+    },
+    "swap": {
+      "name": "建立换货单",
+      "text": ""
+    },
+    "found": {
+      "name": "资料 1、2",
+      "text": "用顾客这句话找回的两段店里文件"
+    },
+    "progress": {
+      "name": "退换货进度（由系统记录）",
+      "text": "记录日　11 月 18 日　R1117001　退货　白色休闲鞋 24 号　已取消　11 月 17 日建立　X1117001　换货　白色休闲鞋 24 号换成 25 号　进行中　11 月 17 日建立　下一步：等顾客寄回原本的商品，收到后 2 个工作天内寄出 25 号"
+    }
+  },
+  "peek": {
+    "shelfTitle": "工具箱",
+    "shelfSub": "她有 {total} 个工具，这一次的纪录里用到的亮起来",
+    "paperTitle": "送进模型的那张纸",
+    "paperSub": "工具的回复一回合一回合接上去",
+    "itemTag": "纪录 {n}",
+    "triesTitle": "同一题跑 3 次"
+  },
+  "shelf": {
+    "total": 10,
+    "more": 5
+  },
+  "pipeline": [
+    {
+      "label": "顾客问",
+      "explain": "顾客打出一句话，这句话原样放上纸；对话的第一句，系统还会先拿去找两段店里的文件。",
+      "reviewed": false
+    },
+    {
+      "label": "呼叫工具",
+      "explain": "模型决定要呼叫哪个工具、参数填什么，再由程序去执行。",
+      "reviewed": false
+    },
+    {
+      "label": "接上纪录",
+      "explain": "工具的回复和程序补的说明，依序接在同一张纸上，下一回合再送回给模型。",
+      "reviewed": false
+    },
+    {
+      "label": "模型想下一步",
+      "explain": "模型只读得到这张纸，读完再决定：再呼叫一个工具，或写出给顾客的回答。",
+      "reviewed": false
+    },
+    {
+      "label": "小晴回答",
+      "explain": "她写出回答、不再呼叫工具，这一圈就停了；同一题跑 3 次，看 3 次的结果。",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "赠品要不要寄回，谁来算？",
+      "brief": "顾客一句话问了两件事：鞋子要退，送的袜子要不要一起退。这一次先把查退换货资格算赠品的功能关掉，让她自己查规定、自己算。结论 3 次都对，说出口的金额却错了 2 次。",
+      "ask": "上周买的鞋太小想退，送的那双袜子要一起退吗？订单编号 QY2611110146。",
+      "prompt": "店长的决定",
+      "lesson": "结论对了，金额还是可能说错。钱算错一次，就可能多一笔纠纷；照固定规则算的事交给程序，每次都算得一样，也不必看模型这一轮有没有想到要扣掉外套那张还没办完的退货单。",
+      "unlock": {
+        "term": "Agent 循环",
+        "text": "呼叫工具、读结果、决定下一步，一直转到不必再呼叫工具、写出回答为止"
+      },
+      "task": {
+        "type": "choose",
+        "options": [
+          {
+            "id": "model",
+            "label": "让她自己查规定、自己算",
+            "state": "model"
+          },
+          {
+            "id": "docs",
+            "label": "拿掉工具，只留找回的文件",
+            "state": "docs"
+          },
+          {
+            "id": "tool",
+            "label": "交给查退换货资格算好",
+            "state": "tool"
+          }
+        ]
+      },
+      "start": "start",
+      "win": "tool",
+      "states": {
+        "start": {
+          "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
+          "paper": ["gift", "order", "eligRaw"],
+          "answer": {
+            "summary": "3 次结论都对：袜子要一起寄回。前 2 次说了退掉鞋子后订单还剩多少钱，都没扣掉外套那张还没办完的退货单；第 3 次没有说金额。"
+          },
+          "tries": ["no", "no", "yes"],
+          "note": "↑ 她在同一回合里同时查订单和查退换货资格，读完结果就回答。外套那张退货单写在查订单的回复里。"
+        },
+        "model": {
+          "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
+          "paper": ["gift", "order", "eligRaw"],
+          "highlight": ["order"],
+          "answer": {
+            "summary": "3 次结论都对：袜子要一起寄回。前 2 次说了退掉鞋子后订单还剩多少钱，都没扣掉外套那张还没办完的退货单；第 3 次没有说金额。"
+          },
+          "tries": ["no", "no", "yes"],
+          "note": "↑ 外套那张还没办完的退货单就写在这里，前 2 次她都没扣。再选一次。"
+        },
+        "docs": {
+          "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
+          "paper": ["gift"],
+          "answer": {
+            "summary": "3 次都只把规定说明一遍，告诉顾客她查不到这张订单的金额，请顾客自己确认。"
+          },
+          "tries": ["unsure", "unsure", "unsure"],
+          "note": "↑ 纸上只剩对话一开始找回的规定，没有这张订单的金额。她没有乱编，可是顾客得自己算。再选一次。"
+        },
+        "tool": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["gift", "order", "elig"],
+          "highlight": ["elig"],
+          "answer": {
+            "summary": "3 次都照工具算好的结果回答：袜子要一起寄回，其中 1 次还特别提到外套那张还没办完的退货单。"
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ 赠品要不要寄回、退货后的金额，查退换货资格一起算好交回来。模型一样呼叫 2 次。"
+        }
+      }
+    },
+    {
+      "title": "退货单到底建了没有？",
+      "brief": "小晴呼叫了建立退货单，画面跳出确认按钮。顾客没有按，直接打字说想换大一号。小晴这次没有两张单都开，只建了换货单。",
+      "ask": "其实我想换大一号。",
+      "prompt": "找出那一行",
+      "lesson": "会改资料的动作，程序先停下来等顾客按确认。做了没有都要写进 context，没做的也要写：模型只能照纸上写的判断，少了这一行，它只看得到自己呼叫过建立退货单，分不出单到底建了没有。",
+      "unlock": {
+        "term": "停止条件",
+        "text": "什么时候一定要停，由程序事先定好规则，例如要等顾客确认、回合数到了上限"
+      },
+      "task": {
+        "type": "find-line",
+        "instruction": "在透视窗那张纸上，点出让她知道“什么都还没改”的那一行。",
+        "answer": "notRun",
+        "hint": "不是这行喔。她呼叫过建立退货单，可是单到底建了没有，纸上哪一行说了？"
+      },
+      "start": "start",
+      "win": "won",
+      "states": {
+        "start": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["elig", "create", "notRun"],
+          "answer": {
+            "summary": "直接建立换货单，最后只留下换货单 X1117001，也告诉顾客赠品不用寄回。"
+          },
+          "tries": ["yes", "yes", "yes"]
+        },
+        "won": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["elig", "create", "notRun"],
+          "highlight": ["notRun"],
+          "answer": {
+            "summary": "直接建立换货单，最后只留下换货单 X1117001，也告诉顾客赠品不用寄回。"
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ 就是这行，是程序补上的。模型读到什么都还没改，就直接建立换货单。"
+        }
+      }
+    },
+    {
+      "title": "隔天，她还记得吗？",
+      "brief": "改成换货的隔天，同一位顾客开了一段新对话。checkpoint 只接得回昨天那段对话，今天的纸上没有昨天办好的事。",
+      "ask": "我昨天换的那双鞋，什么时候会寄出？",
+      "prompt": "动手加记忆",
+      "lesson": "记忆是刻意写下来、等下一段对话再放进 context 的资讯。小晴的笔记全部由程序从系统后台抄，模型读得到、改不了；代价是她只记得栏位里有的东西，这一段进度也多占了 281 个 token，每呼叫一次模型就要再送一次。",
+      "unlock": {
+        "term": "记忆",
+        "text": "刻意写下来、等下一段对话再放进 context 的资讯"
+      },
+      "task": {
+        "type": "fix",
+        "label": "对话一开始，放进程序记的退换货进度",
+        "state": "memory"
+      },
+      "start": "start",
+      "win": "memory",
+      "states": {
+        "start": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["found"],
+          "answer": {
+            "quote": "我是 AI 客服小晴～想帮您查‘昨天换的鞋’什么时候寄出，需要先确认订单资料。请提供您的订单编号（格式是 QY 加 10 位数字，例如 QY1234567890），我查到换货单状态后再跟您说明寄出时间。"
+          },
+          "tries": ["unsure", "unsure", "unsure"],
+          "note": "↑ 换货单 X1117001 明明在系统后台，纸上却没有，她只好请顾客再给一次订单编号。"
+        },
+        "memory": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["found", "progress"],
+          "highlight": ["progress"],
+          "answer": {
+            "quote": "我是 AI 客服小晴。您昨天申请换货的‘白色休闲鞋 24 号换 25 号’目前是进行中，单号是 X1117001。下一步是等您先把原本的 24 号鞋寄回；我们收到商品后，会在 2 个工作天内寄出 25 号。……"
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ 程序写的进度接在文件后面，她不必再问，就说得出单号和下一步。"
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 块拼图",
+    "titleLead": "补上了：",
+    "titleMark": "循环与记忆",
+    "summary": "小晴现在会自己一步一步查、等顾客按确认才动手，程序替她记下办到哪里，隔天也接得上。",
+    "mapLabel": "地图　第二部 组装",
+    "mapStops": {
+      "prev": "03 工具",
+      "now": "04 循环与记忆",
+      "next": "05 分流"
+    },
+    "mapAlt": "第 1 到 4 站已走过，第 5 站还没走到",
+    "cantDoLabel": "她还做不到的事",
+    "cantDoAsk": "运费多少",
+    "cantDoText": "一句话就答得完的问题，到这一站为止也照样送进模型、由她一步一步想，又慢又贵。下一站看哪些题目一进门就该分开走。",
+    "next": "前往第 5 站：分流",
+    "replay": "再玩一次",
+    "heading": "站卡　循环与记忆",
+    "footnote": "各题内容整理自书中第 4 章，出处见延伸阅读。",
+    "qa": [
+      {
+        "q": "它是什么",
+        "a": "小晴用的模型每读完上一步的结果，就决定下一步：呼叫哪个工具，或先问顾客一句，一直转到不必再呼叫工具、写出回答为止，这一圈叫 Agent 循环。什么时候一定要停，由程序事先定好停止条件；每一回合结束存下的 checkpoint，让对话停得下来、接得回去；隔天还要记得的事，另外写成记忆，在新对话一开始放进 context。",
+        "recall": true
+      },
+      {
+        "q": "为什么需要",
+        "a": "前三章的小晴读完一句话，最多查一轮就回答。办退货得查资格、等顾客点头、建单，每一步做什么要看上一步查到什么；同一句“鞋太小想退”，有没有别的退货单、有没有赠品、顾客会不会中途改成换货，都会让步骤变多或变少，事先说不出要走几步。",
+        "recall": true
+      },
+      {
+        "q": "什么时候不需要",
+        "a": "步骤固定、一开始就拿得到全部参数的事，交给程序就好，例如算出最后一天能申请到哪天、算出退掉鞋子之后订单还剩多少钱。如果每位顾客的退货都长得一模一样，一条事先排好的流程就够了，不必让模型决定；哪些题目让模型想反而又慢又贵，第 5 章再拆开来看。",
+        "recall": true
+      },
+      {
+        "q": "钱会花在哪",
+        "a": "每呼叫一次模型，系统提示、十个工具的说明和到那一刻为止的整段对话，都要重新送一遍。那次退货呼叫了模型 5 次，送进去的从第 1 次的 1,217 个 token 长到第 5 次的 1,768 个。推理模型想的内容看不到，用掉的推理 token 一样照输出 token 计费，实测每次从 0～400 多个不等。记忆也占位子：隔天那一题放进退换货进度后，从 1,227 个 token 变成 1,508 个，每呼叫一次就再送一次。",
+        "recall": true
+      },
+      {
+        "q": "作者笔记",
+        "a": "书中第 4 章的作者笔记，记录了一个把使用者的需求做成每天自动执行流程的 Agent。使用者只要一份每天寄出的新闻摘要，它却前后呼叫了模型 18 次，最后什么都没存下来；多出来的呼叫有一部分来自同一个问题问了 2 次，因为笔记里没有“这个问题已经问过了”这一格，说明里写的“不要再问”也没有程序守着。作者先把一般说明砍掉将近两成、工具说明砍掉一半以上，每次呼叫的费用只少了几个百分点，因为每次都一样的说明会被缓存，再送一次只收大约一成的价钱。真正解决问题的是把“已经问过”记在程序会检查的那一格，由程序强制只问一次。笔记里写下的结论是“The number of calls is the cost.”，呼叫次数才是成本。",
+        "recall": false
+      },
+      {
+        "q": "延伸阅读",
+        "a": "OpenAI，〈A practical guide to building agents〉。Erik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。Shunyu Yao 等，〈ReAct: Synergizing Reasoning and Acting in Language Models〉，ICLR 2023（arXiv:2210.03629）。Grzegorz Malewicz 等，〈Pregel: A System for Large-Scale Graph Processing〉，SIGMOD 2010。Shunyu Yao 等，〈τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains〉，ICLR 2025（arXiv:2406.12045）。Yunnan Wu 等，〈The Art of Tool Interface Design〉，REALM 2025（arXiv:2503.21036）。Stripe，〈Idempotent requests〉。LangGraph，〈Checkpointers〉〈Interrupts〉〈Persistence〉。Justin Young，〈Effective harnesses for long-running agents〉，Anthropic，2025 年 11 月 26 日。",
+        "recall": false
+      }
+    ]
+  }
+}

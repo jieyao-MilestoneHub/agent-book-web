@@ -218,12 +218,23 @@ export type Region = 'chat' | 'shelf' | 'paper' | 'tries' | 'result';
 /** 每一拍的焦點區域；其他區域會淡下去，讓讀者知道現在看哪裡。 */
 export function focusOf(station: StationContent, s: StationState): Region[] {
   const task = station.levels[s.level]!.task;
+  const hasShelf = Boolean(station.shelf);
   switch (s.beat) {
     case 'scene':
       return ['chat'];
-    case 'walk':
-      // 上方的五步流程是進度指示，一直保持彩色，不搶外框
-      return [['chat'], ['shelf'], ['paper'], ['paper'], ['chat', 'tries']][s.step - 1] as Region[];
+    case 'walk': {
+      const custom = station.pipeline[s.step - 1]?.focus;
+      if (custom) return custom.filter((r) => hasShelf || r !== 'shelf') as Region[];
+      // 預設：1 顧客問、2 準備資料（清單亮起）、3 放上紙、4 模型讀紙、5 回答
+      const defaults: Region[][] = [
+        ['chat'],
+        [hasShelf ? 'shelf' : 'paper'],
+        ['paper'],
+        ['paper'],
+        ['chat', 'tries'],
+      ];
+      return defaults[s.step - 1]!;
+    }
     case 'act':
       return task.type === 'find-line' ? ['paper'] : ['paper', 'chat'];
     case 'predict':
@@ -272,7 +283,7 @@ export function peek(station: StationContent, s: StationState, step: number = st
     pipeline: Array.from({ length: STEPS }, (_, i) =>
       i + 1 < step ? 'past' : i + 1 === step ? 'current' : 'future',
     ),
-    shelf: view.shelf.map((key) => ({
+    shelf: (view.shelf ?? []).map((key) => ({
       key,
       name: station.docs[key]!.name,
       lit: step >= 2 && view.paper.includes(key),
@@ -303,4 +314,19 @@ export function peek(station: StationContent, s: StationState, step: number = st
     note: step >= 3 && !lp.awaiting && s.beat !== 'walk' ? (view.note ?? null) : null,
     answerVisible: reveal,
   };
+}
+
+/**
+ * 「問好幾次」的結果怎麼顯示：3 次以內一次一格；超過 3 次（例如第 1 章問 10 次）
+ * 合併成「✗ × 7、△ × 3」這樣的計數，畫面不會被十個小格塞滿。
+ */
+export function groupTries(tries: OutcomeKind[]): { kind: OutcomeKind; count: number }[] {
+  if (tries.length <= 3) return tries.map((kind) => ({ kind, count: 1 }));
+  const order: OutcomeKind[] = [];
+  const counts = new Map<OutcomeKind, number>();
+  for (const k of tries) {
+    if (!counts.has(k)) order.push(k);
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return order.map((kind) => ({ kind, count: counts.get(kind)! }));
 }

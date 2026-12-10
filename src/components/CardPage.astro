@@ -4,7 +4,7 @@ import LangSwitch from './LangSwitch.astro';
 import SiteFooter from './SiteFooter.astro';
 import ArrowLeft from './ArrowLeft.astro';
 import Figures from './Figures.astro';
-import { cardPath, content, href, pad, stationPath, type Locale } from '../lib/i18n';
+import { cardPath, content, fill, href, pad, playableStations, stationPath, type Locale } from '../lib/i18n';
 
 interface Props {
   locale: Locale;
@@ -12,7 +12,15 @@ interface Props {
 }
 const { locale, num } = Astro.props;
 const { ui } = content(locale);
+const { stations } = content(locale);
 const card = content(locale).station[num]!.card;
+const meta = stations.stations.find((s) => s.num === num)!;
+const part = stations.parts[meta.part - 1]!;
+// 下一站開放了就直接進去；還在製作中就回地圖看預覽
+const nextNum = num + 1;
+const nextHref = playableStations(locale).includes(nextNum)
+  ? href(locale, stationPath(nextNum))
+  : `${href(locale, '/')}?station=${nextNum}#map`;
 const path = cardPath(num);
 ---
 
@@ -25,9 +33,11 @@ const path = cardPath(num);
       </a>
       <nav aria-label={ui.card.crumbCard}>
         <ol class="crumbs">
-          <li>{ui.card.crumbPart}</li>
+          <li>{part.label}</li>
           <li>
-            <a href={href(locale, stationPath(num))}>{ui.card.crumbStation}</a>
+            <a href={href(locale, stationPath(num))}>
+              {fill(ui.station.label, { n: num })} {meta.name}
+            </a>
           </li>
           <li aria-current="page">{ui.card.crumbCard}</li>
         </ol>
@@ -49,16 +59,20 @@ const path = cardPath(num);
         <div class="minimap">
           <p class="minimap__label">{card.mapLabel}</p>
           <div class="minimap__row" role="img" aria-label={card.mapAlt}>
-            <span class="minimap__stop" aria-hidden="true">
-              {card.mapStops[0]}
-            </span>
-            <span class="minimap__road" aria-hidden="true"></span>
+            {card.mapStops.prev && (
+              <>
+                <span class="minimap__stop" aria-hidden="true">
+                  {card.mapStops.prev}
+                </span>
+                <span class="minimap__road" aria-hidden="true" />
+              </>
+            )}
             <span class="minimap__stop minimap__stop--now" aria-hidden="true">
-              {card.mapStops[1]}
+              {card.mapStops.now}
             </span>
             <span class="minimap__road minimap__road--soon" aria-hidden="true"></span>
             <span class="minimap__stop minimap__stop--soon" aria-hidden="true">
-              {card.mapStops[2]}
+              {card.mapStops.next}
             </span>
           </div>
         </div>
@@ -70,7 +84,7 @@ const path = cardPath(num);
         </section>
 
         <div class="cardpage__actions">
-          <a class="btn" href={`${href(locale, '/')}?station=${num + 1}#map`}>
+          <a class="btn" href={nextHref}>
             {card.next}
           </a>
           <a class="btn btn--quiet" href={href(locale, stationPath(num))}>
@@ -83,7 +97,7 @@ const path = cardPath(num);
         <div class="stationcard__head">
           <h2 id="stationcard-title">{card.heading}</h2>
           <p class="small muted">
-            <Figures text={ui.card.stationOf} />
+            <Figures text={fill(ui.card.stationOf, { nn: pad(num) })} />
           </p>
         </div>
         <div class="qa">

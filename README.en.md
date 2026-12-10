@@ -12,16 +12,16 @@ Product managers, job seekers and students who want to understand why an AI assi
 
 ## What the nine stations cover
 
-Each station matches a chapter of the book. Station 2 is open; the others can be previewed on the map.
+Each station matches a chapter of the book. Stations 1 to 6 are open; stations 7 to 9 can be previewed on the map.
 
 | Station                         | The question it answers                                                                           | Chapter | Status                                                                       |
 | ------------------------------- | ------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| 01 Model and system prompt      | You told it “if you’re not sure, say you don’t know.” How far will it follow that?                | 1       | Being built                                                                  |
+| 01 Model and system prompt      | You told it “if you’re not sure, say you don’t know.” How far will it follow that?                | 1       | [Open](https://jieyao-milestonehub.github.io/agent-book-web/en/stations/01/) |
 | 02 Looking things up            | It has the FAQ now. Can it still get the answer wrong?                                            | 2       | [Open](https://jieyao-milestonehub.github.io/agent-book-web/en/stations/02/) |
-| 03 Tools                        | The customer only says “where’s my order?” Should it ask first, or guess an order and look it up? | 3       | Being built                                                                  |
-| 04 Loops and memory             | Halfway through a return, the customer switches to an exchange. Will it open both?                | 4       | Being built                                                                  |
-| 05 Routing                      | A customer asks about shipping costs. Do they have to wait ten seconds while it thinks?           | 5       | Being built                                                                  |
-| 06 Guardrails and human handoff | If one wrong answer means the company pays, should it still answer on its own?                    | 6       | Being built                                                                  |
+| 03 Tools                        | The customer only says “where’s my order?” Should it ask first, or guess an order and look it up? | 3       | [Open](https://jieyao-milestonehub.github.io/agent-book-web/en/stations/03/) |
+| 04 Loops and memory             | Halfway through a return, the customer switches to an exchange. Will it open both?                | 4       | [Open](https://jieyao-milestonehub.github.io/agent-book-web/en/stations/04/) |
+| 05 Routing                      | A customer asks about shipping costs. Do they have to wait ten seconds while it thinks?           | 5       | [Open](https://jieyao-milestonehub.github.io/agent-book-web/en/stations/05/) |
+| 06 Guardrails and human handoff | If one wrong answer means the company pays, should it still answer on its own?                    | 6       | [Open](https://jieyao-milestonehub.github.io/agent-book-web/en/stations/06/) |
 | 07 Evaluation                   | You changed one line about tone. How do you know nothing else broke?                              | 7       | Being built                                                                  |
 | 08 Frameworks                   | After switching frameworks, what stayed the same?                                                 | 8       | Being built                                                                  |
 | 09 After launch                 | One return conversation: where does the money go?                                                 | 9       | Being built                                                                  |

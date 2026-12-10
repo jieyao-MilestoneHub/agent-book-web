@@ -4,6 +4,7 @@ import { addTerm, levelsDone, load, markDone, markLevel, save } from '../lib/pro
 import type { OutcomeKind, StationContent, Ui } from '../lib/schema';
 import {
   STEPS,
+  groupTries,
   canEnter,
   chosen,
   focusOf,
@@ -256,16 +257,20 @@ export function initStation(): void {
 
     $$('[data-pipeline] li').forEach((li, i) => (li.dataset.step = v.pipeline[i] ?? 'future'));
 
-    $('[data-shelf]')!.replaceChildren(
-      ...v.shelf.map((d) =>
-        h(
-          'li',
-          { 'data-lit': String(d.lit), 'data-cut': String(d.cut) },
-          d.cut ? `${d.name}\u3000${ui.peek.cut}` : d.name,
+    const shelf = $('[data-shelf]');
+    if (shelf && station.shelf)
+      shelf.replaceChildren(
+        ...v.shelf.map((d) =>
+          h(
+            'li',
+            { 'data-lit': String(d.lit), 'data-cut': String(d.cut) },
+            d.cut ? `${d.name}\u3000${ui.peek.cut}` : d.name,
+          ),
         ),
-      ),
-      h('li', { class: 'shelf__more' }, fill(ui.peek.more, { more: station.shelf.more })),
-    );
+        station.shelf.more > 0
+          ? h('li', { class: 'shelf__more' }, fill(ui.peek.more, { more: station.shelf.more }))
+          : '',
+      );
 
     const clickable = state.beat === 'act' && L.task.type === 'find-line' && !cur.done;
     $('[data-paper]')!.replaceChildren(
@@ -275,7 +280,7 @@ export function initStation(): void {
             ? station.system.tag
             : line.kind === 'ask'
               ? ui.peek.askTag
-              : fill(ui.peek.docTag, { n: line.index });
+              : fill(station.peek.itemTag, { n: line.index });
         const doc = line.kind === 'doc' ? station.docs[line.key] : undefined;
         // 還沒寫上紙：真正的文字先隱形佔位，上面蓋「……」，寫上去時高度不變
         const body =
@@ -317,10 +322,18 @@ export function initStation(): void {
     $('[data-note]')!.textContent = v.note ?? '';
 
     $('[data-tries]')!.replaceChildren(
-      h('span', { class: 'tries__label' }, ui.peek.tries),
+      h('span', { class: 'tries__label' }, station.peek.triesTitle),
       ...(v.tries
-        ? v.tries.map((k) => h('span', { class: 'try', 'data-kind': k }, outcome(k)))
-        : [0, 1, 2].map(() => h('span', { class: 'try', 'data-kind': 'pending' }, ui.peek.waiting))),
+        ? groupTries(v.tries).map(({ kind, count }) =>
+            h(
+              'span',
+              { class: 'try', 'data-kind': kind },
+              count > 1 ? `${outcome(kind)} ${fill(ui.peek.count, { n: count })}` : outcome(kind),
+            ),
+          )
+        : groupTries(L.states[cur.state]!.tries).map(() =>
+            h('span', { class: 'try', 'data-kind': 'pending' }, ui.peek.waiting),
+          )),
     );
   };
 

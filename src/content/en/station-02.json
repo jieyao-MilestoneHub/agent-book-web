@@ -36,6 +36,14 @@
       "text": ""
     }
   },
+  "peek": {
+    "shelfTitle": "The file cabinet",
+    "shelfSub": "{total} documents in the store; the two pulled out this time light up",
+    "paperTitle": "The page sent to the model",
+    "paperSub": "room for only 2 documents",
+    "itemTag": "Doc {n}",
+    "triesTitle": "Same question, 3 times"
+  },
   "shelf": {
     "total": 15,
     "more": 10
@@ -44,27 +52,32 @@
     {
       "label": "Customer asks",
       "explain": "The customer types one question. The system uses it to look things up, and puts it on the page as it is.",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["chat"]
     },
     {
       "label": "Search the files",
       "explain": "Out of the store’s 15 documents, the system picks the two closest to the question. The model that answers hasn’t appeared yet.",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["shelf"]
     },
     {
       "label": "Fill the page",
       "explain": "The system prompt, the two documents and the customer’s question go onto one page, in that order. This page is the context sent to the model.",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["paper"]
     },
     {
       "label": "Model reads",
       "explain": "The model can only read this page. Whatever the other 13 documents say, it can’t see.",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["paper"]
     },
     {
       "label": "Xiao Qing replies",
       "explain": "She answers from what the page says. Ask the same question 3 times and see whether the 3 answers match.",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["chat", "tries"]
     }
   ],
   "levels": [
@@ -203,7 +216,11 @@
     "titleMark": "Looking things up",
     "summary": "Xiao Qing now checks the store’s documents before answering, and when they don’t cover something, she says so.",
     "mapLabel": "Map, Part 1: The parts",
-    "mapStops": ["01 Model", "02 Looking up", "03 Tools"],
+    "mapStops": {
+      "prev": "01 Model",
+      "now": "02 Looking up",
+      "next": "03 Tools"
+    },
     "mapAlt": "Stations 1 and 2 done, station 3 not reached yet",
     "cantDoLabel": "What she still can’t do",
     "cantDoAsk": "What’s the last day I can send the jacket back?",
