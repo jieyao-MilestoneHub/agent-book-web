@@ -280,11 +280,15 @@ const json = safeJson(homeData);
             <a class="btn btn--ink" href={SITE_LINKS.earlyBird} rel="noopener">
               {ui.book.earlyBird}
             </a>
-            <a class="btn btn--quiet" href={SITE_LINKS.checklist} rel="noopener">
-              {ui.book.checklist}
+            <a class="btn btn--quiet" href={SITE_LINKS.buy} rel="noopener">
+              {ui.book.buy}
             </a>
           </div>
-          <p class="book__pending">{ui.book.checklistNote}</p>
+          <p class="book__pending">
+            <a href={SITE_LINKS.checklist} rel="noopener">
+              {ui.book.checklistNote}
+            </a>
+          </p>
         </div>
         <ol class="toc" aria-label={ui.book.heading}>
           {stations.parts.map((part) => (

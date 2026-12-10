@@ -45,8 +45,8 @@ _The Agent Map_ (published in Traditional Chinese) is planned as an ebook for la
 
 - Early-bird form: https://tally.so/r/WJRKQj?utm_source=github
 - Subscribe to the newsletter and get the free AI customer service checklist: https://joelagentmap.substack.com/p/ai-20?utm_source=github
-- Follow: [Threads](https://www.threads.com/@joelagentmap), [Instagram](https://www.instagram.com/joelagentmap/), [Facebook](https://www.facebook.com/profile.php?id=61596871132633), [Medium](https://medium.com/@yhocotw31016) (English technical articles)
-- All links: https://portaly.cc/agentmap
+- Follow: [Threads](https://www.threads.com/@joelagentmap), [Instagram](https://www.instagram.com/joelagentmap/), [Facebook](https://www.facebook.com/profile.php?id=61596871132633), [Medium](https://medium.com/@yhocotw31016), [Engineering blog](https://blog.convilyn.com/)
+- Buy the ebook: https://portaly.cc/agentmap
 - Reader contact: support@convilyn.com
 
 ## More

@@ -11,8 +11,8 @@ export const SITE_LINKS = {
   earlyBird: withUtm('https://tally.so/r/WJRKQj'),
   checklist: withUtm('https://joelagentmap.substack.com/p/ai-20'),
   subscribe: withUtm('https://joelagentmap.substack.com/subscribe'),
-  // 總入口
-  portaly: 'https://portaly.cc/agentmap',
+  // 購買電子書：Portaly 個人頁（1/12 開賣後，首頁可以把它換成主按鈕）
+  buy: 'https://portaly.cc/agentmap',
   newsletter: 'https://joelagentmap.substack.com',
   // 社群
   threads: 'https://www.threads.com/@joelagentmap',
@@ -22,7 +22,7 @@ export const SITE_LINKS = {
   vocus: 'https://vocus.cc/salon/agentmap',
   dcard: 'https://www.dcard.tw/@joelagentmap',
   medium: 'https://medium.com/@yhocotw31016',
-  convilyn: 'https://convilyn.com',
+  blog: 'https://blog.convilyn.com/',
   // 讀者聯絡
   email: 'support@convilyn.com',
   repository: 'https://github.com/jieyao-MilestoneHub/agent-book-web',
