@@ -7,7 +7,7 @@ interface Props {
   /** 不含語系前綴的路徑，例如 '/' 或 '/stations/02/'。 */
   path: string;
   title: string;
-  description?: string;
+  description?: string | undefined;
   /** 分享預覽圖，public/og/<語系>/ 底下的檔名，例如 'station-01.png'。沒給就用首頁那張。 */
   image?: string;
   /** 預覽圖的替代文字。沒給就用網站名稱。 */
