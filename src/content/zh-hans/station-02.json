@@ -36,6 +36,14 @@
       "text": ""
     }
   },
+  "peek": {
+    "shelfTitle": "文件柜",
+    "shelfSub": "店里共 {total} 段，这次翻出的两段亮起来",
+    "paperTitle": "送进模型的那张纸",
+    "paperSub": "只放得下 2 段资料",
+    "itemTag": "资料 {n}",
+    "triesTitle": "同一题问 3 次"
+  },
   "shelf": {
     "total": 15,
     "more": 10
@@ -44,27 +52,32 @@
     {
       "label": "顾客问",
       "explain": "顾客打出一句问题。系统拿这句话去找资料，最后也把它原样放上纸。",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["chat"]
     },
     {
       "label": "翻文件柜",
       "explain": "系统在店里的 15 段文件里，挑出最接近问题的两段。这时负责回答的模型还没出场。",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["shelf"]
     },
     {
       "label": "放上纸",
       "explain": "系统提示、挑到的两段文件和顾客的问题，依序排进同一张纸。这张纸就是送进模型的 context。",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["paper"]
     },
     {
       "label": "模型读纸",
       "explain": "模型只读得到这张纸。店里其他 13 段文件写了什么，它看不到。",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["paper"]
     },
     {
       "label": "小晴回答",
       "explain": "她照纸上写的回答。同一题问 3 次，看 3 次的答案是不是一样。",
-      "reviewed": false
+      "reviewed": false,
+      "focus": ["chat", "tries"]
     }
   ],
   "levels": [
@@ -203,7 +216,11 @@
     "titleMark": "找资料",
     "summary": "小晴现在会先翻店里的文件再回答，文件没写到时也会说没写到。",
     "mapLabel": "地图　第一部 零件",
-    "mapStops": ["01 模型", "02 找资料", "03 工具"],
+    "mapStops": {
+      "prev": "01 模型",
+      "now": "02 找资料",
+      "next": "03 工具"
+    },
     "mapAlt": "第 1、2 站已走过，第 3 站还没走到",
     "cantDoLabel": "她还做不到的事",
     "cantDoAsk": "那外套我最晚哪一天要寄回？",

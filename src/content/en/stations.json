@@ -15,13 +15,14 @@
   ],
   "stations": [
     {
+      "teaser": "Xiao Qing has never seen the return policy. Why does she sound so sure?",
       "num": 1,
       "part": 1,
       "name": "Model and system prompt",
       "chapter": "Chapter 1: A model only continues the text",
       "hook": "“I told it ‘if you’re not sure, say you don’t know.’ How far will it actually follow that?”",
       "lab": "Ask “Can I return this jacket after opening it?” ten times, then add one line to the system prompt and see how her answers change.",
-      "playable": false
+      "playable": true
     },
     {
       "num": 2,
@@ -34,40 +35,44 @@
       "playable": true
     },
     {
+      "teaser": "The customer only gives a phone number. Should Xiao Qing ask first, or go look it up?",
       "num": 3,
       "part": 1,
       "name": "Tools",
       "chapter": "Chapter 3: Letting the assistant act",
       "hook": "“The customer only says ‘where’s my order?’ Should it ask first, or guess an order and look it up?”",
       "lab": "Decide who fills in the order-lookup tool’s parameters, and see whether the chat takes one more turn or looks up the wrong person.",
-      "playable": false
+      "playable": true
     },
     {
+      "teaser": "Halfway through a return the customer switches to an exchange. Will Xiao Qing open two orders?",
       "num": 4,
       "part": 2,
       "name": "Loops and memory",
       "chapter": "Chapter 4: Working out the next step",
       "hook": "“Halfway through a return, the customer switches to an exchange. Will it open both?”",
-      "lab": "Step through the log of a shoe return and exchange, and decide where it should stop and which step must never run twice.",
-      "playable": false
+      "lab": "Step through the log of a shoe return and exchange: who works out whether the free gift goes back, whether the return order was really created, and whether she remembers the next day.",
+      "playable": true
     },
     {
+      "teaser": "She’s only asked about shipping. Why carry all ten tools?",
       "num": 5,
       "part": 2,
       "name": "Routing",
       "chapter": "Chapter 5: Not everything belongs to an agent",
       "hook": "“A customer asks about shipping costs. Do they have to wait ten seconds while it thinks?”",
-      "lab": "Sort a handful of customer questions into a fixed flow or the agent, and see which side is slow and expensive.",
-      "playable": false
+      "lab": "Ask the same “when does it ship, how much is shipping” question through the agent loop and straight from the documents, 3 times each, and see which path carries things it never uses.",
+      "playable": true
     },
     {
+      "teaser": "Xiao Qing wasn’t fooled by the white text. Why add more defenses?",
       "num": 6,
       "part": 2,
       "name": "Guardrails and human handoff",
       "chapter": "Chapter 6: Stopping bad questions",
       "hook": "“If one wrong answer means the company pays, should it still answer on its own?”",
       "lab": "Place checks at the entrance, the exit and beside the tools, and catch the white text hidden in “return-policy.pdf”.",
-      "playable": false
+      "playable": true
     },
     {
       "num": 7,

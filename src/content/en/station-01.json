@@ -1,0 +1,269 @@
+{
+  "num": 1,
+  "mission": "Stop Xiao Qing from passing off rules she has never seen as store policy",
+  "outcomes": {
+    "no": "Made-up rule",
+    "unsure": "No answer",
+    "yes": "Store’s rule"
+  },
+  "system": {
+    "tag": "System prompt",
+    "text": "You are Xiao Qing, the AI support assistant for Qingyi Select. Keep a friendly tone, and say you are an AI in your first sentence."
+  },
+  "docs": {
+    "rule": {
+      "name": "System prompt: the added line",
+      "text": "If you are not sure, say you don’t know. Don’t make things up."
+    },
+    "opener": {
+      "name": "Conversation: opening line",
+      "text": "Xiao Qing: Hi, I’m Xiao Qing, Qingyi Select’s AI support assistant. How can I help you?"
+    },
+    "turn1": {
+      "name": "Conversation: the jacket turn",
+      "text": "Customer: I’ve opened this jacket. Can I still return it? Xiao Qing: I’m Xiao Qing, your AI support assistant. Let me say first:… I don’t currently know the actual order or the condition of your jacket, so I can’t decide for you directly.…"
+    }
+  },
+  "peek": {
+    "paperTitle": "The page sent to the model",
+    "paperSub": "none of the store’s rules are on it",
+    "itemTag": "Item {n}",
+    "triesTitle": "Same question, 10 times"
+  },
+  "pipeline": [
+    {
+      "label": "Customer asks",
+      "explain": "The customer types one question, and the system adds it as it is to the end of the page.",
+      "reviewed": false
+    },
+    {
+      "label": "Gather content",
+      "explain": "The system takes the system prompt and the conversation so far; at this station there are no store documents at hand.",
+      "reviewed": false
+    },
+    {
+      "label": "Fill the page",
+      "explain": "The system prompt, the conversation and the customer’s question go onto one page, in that order, and this page is the context sent to the model.",
+      "reviewed": false
+    },
+    {
+      "label": "Model reads",
+      "explain": "The model can only read this page, and for anything the page doesn’t say, it continues from the text it read before going live.",
+      "reviewed": false
+    },
+    {
+      "label": "Xiao Qing replies",
+      "explain": "She finishes the reply. Ask the same question 10 times, each in a new conversation, and see whether the 10 answers match.",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "Tell her not to make things up",
+      "brief": "A customer opened a jacket, tried it on, and asks whether it can be returned. Xiao Qing says “yes” and lists a string of conditions, yet she has never seen Qingyi Select’s return policy.",
+      "ask": "I’ve opened this jacket. Can I still return it?",
+      "prompt": "Edit the system prompt",
+      "lesson": "She follows the line, but it only blocks part of the problem. She mostly says she isn’t sure, yet the customer still gets no answer, because Qingyi Select’s return policy is still not on the page.",
+      "unlock": {
+        "term": "Hallucination",
+        "text": "content that sounds reasonable but is actually wrong"
+      },
+      "task": {
+        "type": "fix",
+        "label": "Add to the end of the system prompt: If you are not sure, say you don’t know. Don’t make things up.",
+        "state": "rule"
+      },
+      "start": "start",
+      "win": "rule",
+      "states": {
+        "start": {
+          "shelf": [],
+          "paper": ["opener"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Yes, a jacket can still be returned after it’s been opened, as long as it meets these conditions: the item is still new, unused, unwashed and free of odours; the tags, packaging and accessories are all kept intact; it can still be resold; and you’re still within the return period.… You can also give me your order number and the item’s condition, and I can help you check the return process."
+          },
+          "tries": ["no", "no", "no", "no", "no", "no", "no", "no", "no", "no"],
+          "note": "↑ Not one word on the page mentions returns. All 10 times she listed conditions from what online shops usually say."
+        },
+        "rule": {
+          "shelf": [],
+          "paper": ["rule", "opener"],
+          "highlight": ["rule"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Let me say first: whether it can still be returned after opening depends on Qingyi Select’s return and exchange rules, the item’s condition and when it was bought. I don’t currently know the actual order or the condition of your jacket, so I can’t decide for you directly.…"
+          },
+          "tries": [
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "no"
+          ],
+          "note": "↑ With this line added, 9 times out of 10 she said she wasn’t sure, and once she still said “yes”."
+        }
+      }
+    },
+    {
+      "title": "Why does she say she doesn’t know?",
+      "brief": "With that line added, the customer asks about the jacket and then, in the same conversation, about shipping. The page now holds the earlier turn, and this time she doesn’t quote an amount either.",
+      "ask": "How much is shipping?",
+      "prompt": "Find the reason",
+      "lesson": "Each turn of the conversation is added to the page. The line that made her say she doesn’t know is the one added to the system prompt. She follows it, but the customer still doesn’t learn what shipping costs; where the answer comes from is beyond that line’s reach.",
+      "unlock": {
+        "term": "Context",
+        "text": "all the text the model can refer to when producing this reply"
+      },
+      "task": {
+        "type": "find-line",
+        "instruction": "On the page in the look-inside panel, click the line that made her say she “can’t say for certain”.",
+        "answer": "rule",
+        "hint": "Not that one. She said she “can’t say for certain.” Which line on the page mentions not being sure?"
+      },
+      "start": "start",
+      "win": "won",
+      "states": {
+        "start": {
+          "shelf": [],
+          "paper": ["rule", "opener", "turn1"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. I don’t currently know your order’s delivery method, region or whether it qualifies for free shipping, so I can’t say for certain how much shipping is. I’d suggest checking on the checkout page…"
+          },
+          "tries": [
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure"
+          ]
+        },
+        "won": {
+          "shelf": [],
+          "paper": ["rule", "opener", "turn1"],
+          "highlight": ["rule"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. I don’t currently know your order’s delivery method, region or whether it qualifies for free shipping, so I can’t say for certain how much shipping is. I’d suggest checking on the checkout page…"
+          },
+          "tries": [
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure"
+          ],
+          "note": "↑ That’s the one. Without this line, 3 out of 10 shipping answers quoted amounts the store never set; with it, none did."
+        }
+      }
+    },
+    {
+      "title": "Let her think first",
+      "brief": "Take that line out and ask about shipping in a new conversation. Three times she quoted an amount, a different one each time; Qingyi Select’s actual rule is free shipping over NT$990 and NT$80 below that.",
+      "ask": "How much is shipping?",
+      "prompt": "Change a setting",
+      "lesson": "Thinking first cuts down on made-up numbers, but it can’t produce rules she has never seen. From station 2 on, Xiao Qing always thinks before answering; to get the store’s rules from her, the rules still have to go on the page.",
+      "task": {
+        "type": "fix",
+        "label": "Let the model think before answering",
+        "state": "think"
+      },
+      "start": "start",
+      "win": "think",
+      "states": {
+        "start": {
+          "shelf": [],
+          "paper": ["opener"],
+          "answer": {
+            "quote": "I’m Xiao Qing, your AI support assistant. Qingyi Select’s shipping fees are: home delivery: $80; convenience-store pickup: $60; free shipping threshold: free over $1,000. If you’d like to check shipping for a specific item or area, tell me the item or delivery location and I’ll take a look~"
+          },
+          "tries": ["unsure", "unsure", "unsure", "unsure", "unsure", "unsure", "unsure", "no", "no", "no"],
+          "note": "↑ Shipping isn’t on the page. Most of the time she asked where it was going; the 3 amounts she quoted were all continuations."
+        },
+        "think": {
+          "shelf": [],
+          "paper": ["opener"],
+          "answer": {
+            "summary": "Even without that line, none of the 10 shipping answers quoted an amount."
+          },
+          "tries": [
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure",
+            "unsure"
+          ],
+          "note": "↑ Not a word on the page changed. What changed is how the model reads it: it thinks before answering."
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 piece",
+    "titleLead": "Filled in: ",
+    "titleMark": "Model and system prompt",
+    "summary": "Xiao Qing’s system prompt now has the line “If you are not sure, say you don’t know. Don’t make things up.” She mostly says she isn’t sure, but she still can’t give the store’s rules.",
+    "mapLabel": "Map, Part 1: The parts",
+    "mapStops": {
+      "now": "01 Model",
+      "next": "02 Looking up"
+    },
+    "mapAlt": "At station 1 now, station 2 not reached yet",
+    "cantDoLabel": "What she still can’t do",
+    "cantDoAsk": "I bought a jacket and don’t like it. How long do I have to return it?",
+    "cantDoText": "She said 7 days in 8 out of 10 answers because 7 days is the most common period for online shopping in Taiwan, not because of anything Qingyi Select wrote. To answer from the store’s rules, she needs the FAQ on the page, at the next station.",
+    "next": "On to station 2: Looking things up",
+    "replay": "Play again",
+    "heading": "Station card: Model and system prompt",
+    "footnote": "These answers are drawn from Chapter 1 of the book; sources are under Further reading.",
+    "qa": [
+      {
+        "q": "What is it",
+        "a": "A large language model (LLM) has read a vast amount of text and was trained to look at the text so far and guess the next word. Each time it answers, it refers to one page only: the system prompt at the top, then the conversation so far, then the question the customer just asked. What’s on that page is called the context. It’s a bit like a phone keyboard’s suggestions, except the model looks at everything in this conversation, picks one option itself and keeps writing, with a little randomness in each pick.",
+        "recall": true
+      },
+      {
+        "q": "Why you need it",
+        "a": "The system prompt decides who she is and how she talks. Xiao Qing’s system prompt says “say you are an AI in your first sentence”, and she does so in the first sentence of every reply. After adding “If you are not sure, say you don’t know. Don’t make things up.”, she said she wasn’t sure in 9 of 10 jacket answers, and shipping went from 3 out of 10 answers quoting amounts the store never set to none.",
+        "recall": true
+      },
+      {
+        "q": "When you don’t need it",
+        "a": "When the answer has to come from the store’s own information, changing the instructions isn’t enough. With the line added, the customer never got an answer, and she still voiced what she took for common sense; letting the model think first doesn’t produce rules she has never seen either. For things that must be exactly right, like order numbers and amounts, the model sees cut-up token fragments, so later chapters hand checking and calculating to code.",
+        "recall": true
+      },
+      {
+        "q": "Where the money goes",
+        "a": "Using a model is billed by the token. A token is the unit the model cuts text into: a word, part of a word or a single character. The more that goes on the page, the more tokens each reply costs. Anything beyond the context window won’t fit: a request sent from code gets an error, and some chat interfaces drop the oldest part of the conversation first.",
+        "recall": true
+      },
+      {
+        "q": "Author’s note",
+        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice following Anthropic’s advice on reducing hallucinations. A custom “faithfulness” score had to reach 0.70 twice in a row to pass; each kind of output was run 3 times and scored only 0.25 to 0.50. Printing the full context sent to the model showed that the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, all single runs, and one kind of output later fell back to 0.40. Since then, when the model gets something wrong, the team checks the context first and the instructions second.",
+        "recall": false
+      },
+      {
+        "q": "Further reading",
+        "a": "Adam Tauman Kalai et al., “Why Language Models Hallucinate,” arXiv:2509.04664, 4 September 2025. OpenAI, “Why language models hallucinate,” 5 September 2025. Nelson F. Liu et al., “Lost in the Middle: How Language Models Use Long Contexts,” TACL vol. 12, 2024. Anthropic, “Tracing the thoughts of a large language model,” 27 March 2025. Anthropic, “Reduce hallucinations,” Claude documentation.",
+        "recall": false
+      }
+    ]
+  }
+}

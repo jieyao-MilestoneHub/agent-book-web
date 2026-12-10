@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['/', '/stations/02/', '/stations/02/card/'];
+/** 開放的站：第 1 到 6 站，每站有站內頁和站卡頁。 */
+const OPEN = ['01', '02', '03', '04', '05', '06'];
+const PAGES = ['/', ...OPEN.flatMap((n) => [`/stations/${n}/`, `/stations/${n}/card/`])];
 const LOCALES = ['', '/zh-hans', '/en'];
 const ALL = LOCALES.flatMap((l) => PAGES.map((p) => `${l}${p}`));
 
@@ -16,6 +18,7 @@ for (const path of ALL) {
 }
 
 test('不連任何外部網域', async ({ page, baseURL }) => {
+  test.setTimeout(120_000); // 逐頁走過所有站
   const outside: string[] = [];
   page.on('request', (r) => {
     if (!r.url().startsWith(baseURL!) && !r.url().startsWith('data:')) outside.push(r.url());
@@ -53,6 +56,7 @@ test.describe('關掉 JavaScript', () => {
 });
 
 test('沒有橫向捲動', async ({ page }) => {
+  test.setTimeout(120_000); // 逐頁走過所有站
   for (const path of ALL) {
     await page.goto(path);
     const over = await page.evaluate(
@@ -63,6 +67,7 @@ test('沒有橫向捲動', async ({ page }) => {
 });
 
 test('沒有任何 CSP 違規（字體、腳本、樣式都從自己的網域來）', async ({ page }) => {
+  test.setTimeout(120_000); // 逐頁走過所有站
   const violations: string[] = [];
   page.on('console', (m) => {
     if (m.text().includes('Content Security Policy')) violations.push(m.text().slice(0, 160));

@@ -1,0 +1,299 @@
+{
+  "num": 4,
+  "mission": "Get Xiao Qing to handle the shoe return and exchange step by step, and still remember where things stand the next day",
+  "outcomes": {
+    "no": "Got it wrong",
+    "unsure": "Customer fills in",
+    "yes": "Got it right"
+  },
+  "system": {
+    "tag": "System prompt",
+    "text": "You are Xiao Qing, the AI support assistant for Qingyi Select…"
+  },
+  "docs": {
+    "gift": {
+      "name": "Returns FAQ: free gift",
+      "text": "Orders of NT$1,500 or more get a free pair of socks; if a return brings the order below NT$1,500, the socks must be sent back too."
+    },
+    "order": {
+      "name": "Look up order",
+      "text": "QY2611110146… Cropped padded jacket (heather grey) NT$890, compact folding hair dryer NT$490, white casual shoes size 24 NT$1,290, plus a pair of socks free with orders over NT$1,500… the return for the jacket is still open."
+    },
+    "eligRaw": {
+      "name": "Check return eligibility (gift not calculated)",
+      "text": "These “white casual shoes, size 24” can be returned; the last day to request a return is November 19…"
+    },
+    "elig": {
+      "name": "Check return eligibility",
+      "text": "These “white casual shoes, size 24” can be returned; the last day to request a return is November 19… After the return, the order total will be NT$490, below the NT$1,500 free-gift threshold, so the gift needs to be sent back too."
+    },
+    "create": {
+      "name": "Create return",
+      "text": "She calls Create return; the program pauses first and waits for the customer to press Confirm."
+    },
+    "notRun": {
+      "name": "A line the program adds",
+      "text": "The customer did not press Confirm; Create return was not carried out"
+    },
+    "cancel": {
+      "name": "Cancel return",
+      "text": ""
+    },
+    "swap": {
+      "name": "Create exchange",
+      "text": ""
+    },
+    "found": {
+      "name": "Docs 1 and 2",
+      "text": "Two passages from the store’s documents, found using the customer’s message"
+    },
+    "progress": {
+      "name": "Return and exchange progress (recorded by the system)",
+      "text": "Recorded November 18. R1117001, return, white casual shoes size 24, cancelled, created November 17. X1117001, exchange, white casual shoes size 24 for size 25, in progress, created November 17. Next step: wait for the customer to send back the original item; size 25 ships within 2 working days of receipt"
+    }
+  },
+  "peek": {
+    "shelfTitle": "The toolbox",
+    "shelfSub": "She has {total} tools; the ones used in this log light up",
+    "paperTitle": "The page sent to the model",
+    "paperSub": "tool results added round by round",
+    "itemTag": "Entry {n}",
+    "triesTitle": "Same question, 3 runs"
+  },
+  "shelf": {
+    "total": 10,
+    "more": 5
+  },
+  "pipeline": [
+    {
+      "label": "Customer asks",
+      "explain": "The customer types a message, and it goes on the page as it is; for the first message of a conversation, the system also uses it to find two passages from the store’s documents.",
+      "reviewed": false
+    },
+    {
+      "label": "Call tools",
+      "explain": "The model decides which tool to call and what to fill in, and the program runs it.",
+      "reviewed": false
+    },
+    {
+      "label": "Add to the log",
+      "explain": "Tool results and the notes the program adds go on the same page in order, and are sent back to the model in the next round.",
+      "reviewed": false
+    },
+    {
+      "label": "Model decides next step",
+      "explain": "The model can read only this page, and then decides: call another tool, or write the reply to the customer.",
+      "reviewed": false
+    },
+    {
+      "label": "Xiao Qing replies",
+      "explain": "Once she writes a reply and calls no more tools, the loop stops; the same question is run 3 times to compare the results.",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "Do the free socks go back? Who works it out?",
+      "brief": "The customer asks two things in one message: she wants to return the shoes, and should the free socks go back too. This time, Check return eligibility no longer works out the gift, so she has to look up the rule and do the sums herself. Her conclusion is right all 3 times, but the amount she states is wrong twice.",
+      "ask": "The shoes I bought last week are too small and I want to return them. Do the free socks have to go back too? Order number QY2611110146.",
+      "prompt": "The manager’s call",
+      "lesson": "A right conclusion can still come with a wrong amount. One miscalculated amount can mean one more dispute. Calculations with fixed rules go to the program: it gets the same answer every time, and nobody has to hope the model remembers, this round, to take off the jacket’s open return.",
+      "unlock": {
+        "term": "Agent loop",
+        "text": "call a tool, read the result, decide the next step, and keep going until no more tools are needed and a reply is written"
+      },
+      "task": {
+        "type": "choose",
+        "options": [
+          {
+            "id": "model",
+            "label": "Let her look up the rule and do the sums",
+            "state": "model"
+          },
+          {
+            "id": "docs",
+            "label": "Take away the tools, keep the found docs",
+            "state": "docs"
+          },
+          {
+            "id": "tool",
+            "label": "Let Check return eligibility work it out",
+            "state": "tool"
+          }
+        ]
+      },
+      "start": "start",
+      "win": "tool",
+      "states": {
+        "start": {
+          "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
+          "paper": ["gift", "order", "eligRaw"],
+          "answer": {
+            "summary": "All 3 times the conclusion is right: the socks go back too. The first 2 times she also gave the order total left after returning the shoes, and both times she failed to take off the jacket’s open return; the 3rd time she gave no amount."
+          },
+          "tries": ["no", "no", "yes"],
+          "note": "↑ In a single round she looks up the order and checks return eligibility, then replies once she has read the results. The jacket’s return is in the order lookup result."
+        },
+        "model": {
+          "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
+          "paper": ["gift", "order", "eligRaw"],
+          "highlight": ["order"],
+          "answer": {
+            "summary": "All 3 times the conclusion is right: the socks go back too. The first 2 times she also gave the order total left after returning the shoes, and both times she failed to take off the jacket’s open return; the 3rd time she gave no amount."
+          },
+          "tries": ["no", "no", "yes"],
+          "note": "↑ The jacket’s open return is right here, and she didn’t take it off the first 2 times. Choose again."
+        },
+        "docs": {
+          "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
+          "paper": ["gift"],
+          "answer": {
+            "summary": "All 3 times she only explains the rule, tells the customer she can’t look up the amount on this order, and asks the customer to check it."
+          },
+          "tries": ["unsure", "unsure", "unsure"],
+          "note": "↑ The page holds only the rule found at the start of the conversation, with no amounts for this order. She doesn’t make anything up, but the customer has to do the sums. Choose again."
+        },
+        "tool": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["gift", "order", "elig"],
+          "highlight": ["elig"],
+          "answer": {
+            "summary": "All 3 times she answers from the tool’s result: the socks go back too, and once she specifically mentions the jacket’s open return."
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ Check return eligibility works out both whether the gift goes back and the total after the return. The model is still called 2 times."
+        }
+      }
+    },
+    {
+      "title": "Was the return created or not?",
+      "brief": "Xiao Qing called Create return, and a Confirm button appeared. The customer didn’t press it and typed that she wanted one size up instead. This time Xiao Qing didn’t open two orders; she created only the exchange.",
+      "ask": "Actually, I’d like one size up.",
+      "prompt": "Find the line",
+      "lesson": "For actions that change data, the program pauses first and waits for the customer to press Confirm. Whether the action ran or not goes into the context, including when it didn’t: the model can only go by what’s on the page. Without this line, it would see only that it had called Create return, and couldn’t tell whether the return exists.",
+      "unlock": {
+        "term": "Stopping condition",
+        "text": "rules the program sets in advance for when the loop must stop, such as waiting for the customer to confirm or reaching the round limit"
+      },
+      "task": {
+        "type": "find-line",
+        "instruction": "On the page in the look-inside panel, click the line that told her “nothing has changed yet”.",
+        "answer": "notRun",
+        "hint": "Not this one. She did call Create return, but which line on the page says whether the return was actually created?"
+      },
+      "start": "start",
+      "win": "won",
+      "states": {
+        "start": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["elig", "create", "notRun"],
+          "answer": {
+            "summary": "She creates the exchange directly; in the end only exchange X1117001 remains, and she tells the customer the gift doesn’t need to go back."
+          },
+          "tries": ["yes", "yes", "yes"]
+        },
+        "won": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["elig", "create", "notRun"],
+          "highlight": ["notRun"],
+          "answer": {
+            "summary": "She creates the exchange directly; in the end only exchange X1117001 remains, and she tells the customer the gift doesn’t need to go back."
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ This line, added by the program. Reading that nothing has changed yet, the model goes straight to creating the exchange."
+        }
+      }
+    },
+    {
+      "title": "The next day, does she remember?",
+      "brief": "The day after switching to an exchange, the same customer opens a new conversation. A checkpoint can only resume yesterday’s conversation, so nothing done yesterday is on today’s page.",
+      "ask": "When will the shoes I exchanged yesterday be sent out?",
+      "prompt": "Add memory",
+      "lesson": "Memory is information deliberately written down to be put into the context of a later conversation. Xiao Qing’s notes are copied entirely by the program from the back office: the model can read them but not change them. The trade-off is that she remembers only what the fields hold, and this progress block takes up 281 more tokens, sent again with every model call.",
+      "unlock": {
+        "term": "Memory",
+        "text": "information deliberately written down to be put into the context of a later conversation"
+      },
+      "task": {
+        "type": "fix",
+        "label": "Put the program’s progress record in at the start",
+        "state": "memory"
+      },
+      "start": "start",
+      "win": "memory",
+      "states": {
+        "start": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["found"],
+          "answer": {
+            "quote": "This is Xiao Qing, your AI assistant~ To check when the “shoes you exchanged yesterday” will be sent out, I first need to confirm the order details. Please give me your order number (QY followed by 10 digits, for example QY1234567890), and once I’ve found the exchange status I’ll let you know when it ships."
+          },
+          "tries": ["unsure", "unsure", "unsure"],
+          "note": "↑ Exchange X1117001 is right there in the back office, but not on the page, so she has to ask the customer for the order number again."
+        },
+        "memory": {
+          "shelf": ["order", "elig", "create", "cancel", "swap"],
+          "paper": ["found", "progress"],
+          "highlight": ["progress"],
+          "answer": {
+            "quote": "This is Xiao Qing, your AI assistant. The exchange you requested yesterday, “white casual shoes size 24 for size 25,” is in progress, number X1117001. The next step is for you to send back the original size 24 shoes; once we receive them, we’ll send out size 25 within 2 working days.…"
+          },
+          "tries": ["yes", "yes", "yes"],
+          "note": "↑ The progress record written by the program follows the docs, so she can give the number and the next step without asking."
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 piece",
+    "titleLead": "Filled in: ",
+    "titleMark": "Loop and memory",
+    "summary": "Xiao Qing now works through a return step by step, waits for the customer to confirm before acting, and the program keeps a record of where things stand so she can pick up the next day.",
+    "mapLabel": "Map, Part 2: Putting it together",
+    "mapStops": {
+      "prev": "03 Tools",
+      "now": "04 Loop and memory",
+      "next": "05 Routing"
+    },
+    "mapAlt": "Stations 1 to 4 done, station 5 not reached yet",
+    "cantDoLabel": "What she still can’t do",
+    "cantDoAsk": "How much is shipping",
+    "cantDoText": "Up to this station, even a question with a one-line answer still goes to the model and she thinks it through step by step, which is slow and costly. The next station looks at which questions should take a different path from the moment they arrive.",
+    "next": "On to station 5: Routing",
+    "replay": "Play again",
+    "heading": "Station card: Loop and memory",
+    "footnote": "These answers are drawn from Chapter 4 of the book; sources are under Further reading.",
+    "qa": [
+      {
+        "q": "What is it",
+        "a": "Each time the model Xiao Qing uses reads the result of the last step, it decides the next one: which tool to call, or a question for the customer first. It keeps going until no more tools are needed and it writes a reply; this cycle is called the agent loop. When the loop must stop is set in advance by the program as stopping conditions. A checkpoint saved at the end of every round lets the conversation pause and resume. What she needs to remember the next day is written down separately as memory and put into the context at the start of a new conversation.",
+        "recall": true
+      },
+      {
+        "q": "Why you need it",
+        "a": "In the first three chapters, Xiao Qing read one message, looked things up at most once, and replied. Handling a return means checking eligibility, waiting for the customer to agree and creating the return, and what to do at each step depends on what the last step found. For the same “the shoes are too small, I want to return them,” whether there’s another open return, whether there’s a free gift, and whether the customer switches to an exchange halfway all change the number of steps, which can’t be known in advance.",
+        "recall": true
+      },
+      {
+        "q": "When you don’t need it",
+        "a": "Jobs with fixed steps, where every input is available from the start, can go to the program: for example, working out the last day to request a return, or what the order total will be after returning the shoes. If every customer’s return looked exactly the same, a flow laid out in advance would do, with no need for the model to decide. Chapter 5 takes apart which questions get slower and costlier when the model has to think them through.",
+        "recall": true
+      },
+      {
+        "q": "Where the money goes",
+        "a": "Every model call resends the system prompt, the descriptions of all ten tools and the whole conversation so far. That return took 5 model calls, growing from 1,217 tokens sent on the 1st to 1,768 on the 5th. A reasoning model’s thinking can’t be seen, but the reasoning tokens are still billed as output tokens; in the tests each step used anywhere from 0 to over 400. Memory takes room too: in the next-day question, adding the progress record took the input from 1,227 tokens to 1,508, sent again with every call.",
+        "recall": true
+      },
+      {
+        "q": "Author’s note",
+        "a": "The author’s note in Chapter 4 describes an agent that turns a user’s request into a flow that runs automatically every day. A user wanted just one news summary sent daily, yet it called the model 18 times and in the end saved nothing. Some of the extra calls came from asking the same question twice: its notes had no field saying “this question has already been asked,” and the “don’t ask again” in its instructions had no program enforcing it. The author first cut the general instructions by nearly a fifth and the tool descriptions by more than half, and the cost per call fell by only a few percent, because instructions that are identical every time get cached and cost only about a tenth to resend. What fixed it was recording “already asked” in a field the program checks, so the program enforces asking only once. The conclusion written in the notes: “The number of calls is the cost.”",
+        "recall": false
+      },
+      {
+        "q": "Further reading",
+        "a": "OpenAI, “A practical guide to building agents.” Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, 19 December 2024. Shunyu Yao et al., “ReAct: Synergizing Reasoning and Acting in Language Models,” ICLR 2023 (arXiv:2210.03629). Grzegorz Malewicz et al., “Pregel: A System for Large-Scale Graph Processing,” SIGMOD 2010. Shunyu Yao et al., “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,” ICLR 2025 (arXiv:2406.12045). Yunnan Wu et al., “The Art of Tool Interface Design,” REALM 2025 (arXiv:2503.21036). Stripe, “Idempotent requests.” LangGraph, “Checkpointers,” “Interrupts” and “Persistence.” Justin Young, “Effective harnesses for long-running agents,” Anthropic, 26 November 2025.",
+        "recall": false
+      }
+    ]
+  }
+}

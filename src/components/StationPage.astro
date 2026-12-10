@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import SiteFooter from './SiteFooter.astro';
 import ArrowLeft from './ArrowLeft.astro';
 import { cardPath, content, fill, href, pad, safeJson, stationPath, type Locale } from '../lib/i18n';
-import { init, peek } from '../lib/station-machine';
+import { groupTries, init, peek } from '../lib/station-machine';
 
 interface Props {
   locale: Locale;
@@ -107,25 +107,31 @@ const json = safeJson({
             ))}
           </ol>
 
-          <div data-region="shelf">
-            <p class="peek__label">
-              {ui.peek.shelf}
-              <span>{fill(ui.peek.shelfSub, { total: station.shelf.total })}</span>
-            </p>
-            <ul class="shelf" data-shelf>
-              {view.shelf.map((d) => (
-                <li data-lit={String(d.lit)} data-cut={String(d.cut)}>
-                  {d.name}
-                </li>
-              ))}
-              <li class="shelf__more">{fill(ui.peek.more, { more: station.shelf.more })}</li>
-            </ul>
-          </div>
+          {station.shelf && (
+            <div data-region="shelf">
+              <p class="peek__label">
+                {station.peek.shelfTitle}
+                {station.peek.shelfSub && (
+                  <span>{fill(station.peek.shelfSub, { total: station.shelf.total })}</span>
+                )}
+              </p>
+              <ul class="shelf" data-shelf>
+                {view.shelf.map((d) => (
+                  <li data-lit={String(d.lit)} data-cut={String(d.cut)}>
+                    {d.name}
+                  </li>
+                ))}
+                {station.shelf.more > 0 && (
+                  <li class="shelf__more">{fill(ui.peek.more, { more: station.shelf.more })}</li>
+                )}
+              </ul>
+            </div>
+          )}
 
           <div data-region="paper">
             <p class="peek__label">
-              {ui.peek.paper}
-              <span>{ui.peek.paperSub}</span>
+              {station.peek.paperTitle}
+              <span>{station.peek.paperSub}</span>
             </p>
             <ol class="paper" data-paper>
               {view.paper.map((line) => (
@@ -136,7 +142,7 @@ const json = safeJson({
                         ? station.system.tag
                         : line.kind === 'ask'
                           ? ui.peek.askTag
-                          : fill(ui.peek.docTag, { n: line.index })}
+                          : fill(station.peek.itemTag, { n: line.index })}
                     </span>
                     {line.text === null && line.kind === 'doc' ? (
                       <span class="line__body">
@@ -160,8 +166,8 @@ const json = safeJson({
           <p class="peek__note" data-note></p>
 
           <div class="tries" data-tries data-region="tries">
-            <span class="tries__label">{ui.peek.tries}</span>
-            {[0, 1, 2].map(() => (
+            <span class="tries__label">{station.peek.triesTitle}</span>
+            {groupTries(startView.tries).map(() => (
               <span class="try" data-kind="pending">
                 {ui.peek.waiting}
               </span>

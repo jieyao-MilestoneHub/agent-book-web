@@ -23,8 +23,7 @@ test('第一次來：首頁只給一條路，右邊說明每站怎麼走', async
 });
 
 test('一步一步走完第 2 站，回地圖看到進度', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('.hero').getByRole('link', { name: '進入第 2 站：找資料' }).click();
+  await page.goto('/stations/02/');
 
   // 先讀情境：只有對話是亮的
   await expect(guide(page)).toContainText('先讀情境');
@@ -80,7 +79,10 @@ test('一步一步走完第 2 站，回地圖看到進度', async ({ page }) => 
   // 站卡 → 回地圖
   await expect(page.getByRole('heading', { level: 1 })).toContainText('找資料');
   await expect(page.locator('details[open]')).toHaveCount(0);
+  // 第 3 站已經開放：站卡的「前往第 3 站」直接進站
   await page.getByRole('link', { name: '前往第 3 站：工具' }).click();
+  await expect(page).toHaveURL(/\/stations\/03\/$/);
+  await page.goto('/?station=3');
 
   await expect(page.locator('[data-returning]')).toBeVisible();
   await expect(page.locator('[data-first-visit]')).toBeHidden();

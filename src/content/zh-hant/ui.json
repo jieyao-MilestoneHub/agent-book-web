@@ -38,7 +38,7 @@
     "start": "起點",
     "end": "終點",
     "startBubble": "這件外套拆封了還能退嗎？",
-    "endBubble": "到 11 月 19 日都可以申請喔。",
+    "endBubble": "……所以到 11 月 19 日都可以申請喔。",
     "stationNum": "第 {nn} 站",
     "status": {
       "done": "✓ 已走過",
@@ -114,22 +114,15 @@
     "prev": "上一步",
     "next": "下一步",
     "stepOf": "第 {n} 步，共 5 步",
-    "shelf": "文件櫃",
-    "shelfSub": "店裡共 {total} 段，這次翻出的兩段亮起來",
-    "more": "…還有 {more} 段",
+    "more": "…還有 {more} 項",
     "cut": "篩掉",
-    "paper": "送進模型的那張紙",
-    "paperSub": "只放得下 2 段資料",
-    "docTag": "資料 {n}",
     "askTag": "顧客",
-    "tries": "同一題問 3 次",
-    "waiting": "……"
+    "waiting": "……",
+    "count": "{n} 次"
   },
   "card": {
-    "crumbPart": "第一部 零件",
-    "crumbStation": "第 2 站 找資料",
     "crumbCard": "站卡",
-    "stationOf": "第 02 站，共 9 站"
+    "stationOf": "第 {nn} 站，共 9 站"
   },
   "guide": {
     "region": "現在要做什麼",
@@ -147,9 +140,9 @@
     "back": "上一步",
     "toAct": "換你動手",
     "actChoose": "你是店長，替她選一個。",
-    "actFix": "按下按鈕，把這段文件改掉。",
+    "actFix": "按下按鈕，看她的回答會不會變。",
     "rewatch": "從頭再看一次透視窗",
-    "newPaper": "紙換好了。看看這次放上紙的是哪兩段。",
+    "newPaper": "紙換好了。看看這次紙上多了什麼、少了什麼。",
     "toPredict": "猜她會怎麼答",
     "continue": "繼續",
     "retry": "再選一次",

@@ -67,16 +67,22 @@ describe('進度存檔', () => {
 });
 
 describe('地圖上每一站的狀態', () => {
-  it('一開始：第 2 站是這一站，其他都在製作中', () => {
+  it('一開始：第 1 站是這一站，還沒開放的站標製作中', () => {
     const st = statuses(empty(), stations);
-    expect(st[2]).toBe('now');
+    expect(st[1]).toBe('now');
     expect(Object.values(st).filter((s) => s === 'now')).toHaveLength(1);
-    expect(st[1]).toBe('soon');
+    for (const s of stations) if (!s.playable) expect(st[s.num]).toBe('soon');
   });
 
-  it('走完第 2 站後，第 2 站顯示已走過', () => {
+  it('走完第 1 站，第 2 站變成這一站', () => {
+    const st = statuses(markDone(empty(), 1), stations);
+    expect(st[1]).toBe('done');
+    expect(st[2]).toBe('now');
+  });
+
+  it('跳著走也可以：走完第 2 站，第 1 站仍是這一站', () => {
     const st = statuses(markDone(empty(), 2), stations);
     expect(st[2]).toBe('done');
-    expect(Object.values(st).includes('now')).toBe(false);
+    expect(st[1]).toBe('now');
   });
 });
