@@ -4,6 +4,7 @@ import LangSwitch from './LangSwitch.astro';
 import SiteFooter from './SiteFooter.astro';
 import ArrowLeft from './ArrowLeft.astro';
 import Figures from './Figures.astro';
+import { SITE_LINKS } from '../site.config';
 import { cardPath, content, fill, href, pad, playableStations, stationPath, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -24,7 +25,14 @@ const nextHref = playableStations(locale).includes(nextNum)
 const path = cardPath(num);
 ---
 
-<Base locale={locale} path={path} title={`${card.heading}｜${ui.site.name}`}>
+<Base
+  locale={locale}
+  path={path}
+  title={fill(ui.site.pageTitle, {
+    page: fill(ui.card.pageTitle, { n: num, name: meta.name }),
+    site: ui.site.name,
+  })}
+>
   <header class="site-head">
     <div class="container station-head__bar">
       <a class="backlink" href={`${href(locale, '/')}#map`}>
@@ -112,6 +120,17 @@ const path = cardPath(num);
           ))}
         </div>
         <p class="stationcard__foot">{card.footnote}</p>
+        <div class="cardbook">
+          <p>{fill(ui.card.bookLine, { n: num })}</p>
+          <p class="cardbook__links">
+            <a href={SITE_LINKS.earlyBird} rel="noopener">
+              {ui.card.earlyBird}
+            </a>
+            <a href={SITE_LINKS.subscribe} rel="noopener">
+              {ui.card.subscribe}
+            </a>
+          </p>
+        </div>
       </section>
     </div>
   </main>

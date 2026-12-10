@@ -59,11 +59,7 @@ const homeData = {
 const json = safeJson(homeData);
 ---
 
-<Base
-  locale={locale}
-  path="/"
-  title={`${ui.site.name}｜${ui.hero.line1}${locale === 'en' ? ' ' : ''}${ui.hero.line2}`}
->
+<Base locale={locale} path="/" title={ui.site.homeTitle}>
   <header class="site-head">
     <div class="container site-head__bar">
       <a class="wordmark" href={href(locale, '/')}>
@@ -281,28 +277,14 @@ const json = safeJson(homeData);
           <h2 id="book-title">{ui.book.heading}</h2>
           <p class="book__text">{ui.book.text}</p>
           <div class="book__actions">
-            {SITE_LINKS.earlyBird ? (
-              <a class="btn btn--ink" href={SITE_LINKS.earlyBird} rel="noopener">
-                {ui.book.earlyBird}
-              </a>
-            ) : (
-              <span class="btn btn--ink" aria-disabled="true">
-                {ui.book.earlyBird}
-              </span>
-            )}
-            {SITE_LINKS.newsletter ? (
-              <a class="btn btn--quiet" href={SITE_LINKS.newsletter} rel="noopener">
-                {ui.book.newsletter}
-              </a>
-            ) : (
-              <span class="btn btn--quiet" aria-disabled="true">
-                {ui.book.newsletter}
-              </span>
-            )}
+            <a class="btn btn--ink" href={SITE_LINKS.earlyBird} rel="noopener">
+              {ui.book.earlyBird}
+            </a>
+            <a class="btn btn--quiet" href={SITE_LINKS.checklist} rel="noopener">
+              {ui.book.checklist}
+            </a>
           </div>
-          {(!SITE_LINKS.earlyBird || !SITE_LINKS.newsletter) && (
-            <p class="book__pending">{ui.book.pending}</p>
-          )}
+          <p class="book__pending">{ui.book.checklistNote}</p>
         </div>
         <ol class="toc" aria-label={ui.book.heading}>
           {stations.parts.map((part) => (

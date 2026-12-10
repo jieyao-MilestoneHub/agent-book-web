@@ -6,7 +6,9 @@
     "skip": "跳到主要内容",
     "home": "回首页",
     "language": "语言",
-    "translationNote": ""
+    "translationNote": "",
+    "homeTitle": "Agent 理解地图：一张图看懂 AI 客服",
+    "pageTitle": "{page}｜{site}"
   },
   "nav": {
     "map": "地图",
@@ -77,11 +79,21 @@
     "text": "网站上的每一站都对应书里的一章。书里有每一站的完整拆解、实测数字和出处。电子书预计 2027 年 1 月底出版。",
     "earlyBird": "填早鸟表单",
     "newsletter": "订阅电子报",
-    "pending": "链接准备中"
+    "checklist": "领免费检核表",
+    "checklistNote": "订阅电子报就送一份 AI 客服检核表。"
   },
   "footer": {
     "legal": "代码以 MIT 授权发布；书中文字与小晴的对话保留所有权利。",
-    "source": "源代码"
+    "source": "源代码",
+    "follow": "追踪更新",
+    "read": "长文",
+    "contact": "联络",
+    "newsletter": "电子报",
+    "vocus": "方格子",
+    "dcard": "Dcard",
+    "medium": "Medium（英文）",
+    "convilyn": "Convilyn",
+    "allLinks": "所有链接（Portaly）"
   },
   "station": {
     "back": "回地图",
@@ -98,7 +110,8 @@
     "toCard": "补上这块拼图，拿站卡",
     "tabLevel": "关卡",
     "tabPeek": "透视窗",
-    "noscript": "这一站的闯关需要打开 JavaScript。下面先列出三关的题目。"
+    "noscript": "这一站的闯关需要打开 JavaScript。下面先列出三关的题目。",
+    "pageTitle": "第 {n} 站：{name}"
   },
   "predict": {
     "question": "你猜她这次会怎么答？",
@@ -123,7 +136,11 @@
   },
   "card": {
     "crumbCard": "站卡",
-    "stationOf": "第 {nn} 站，共 9 站"
+    "stationOf": "第 {nn} 站，共 9 站",
+    "pageTitle": "第 {n} 站站卡：{name}",
+    "bookLine": "这一站在书里第 {n} 章，有完整的拆解和实测数字。",
+    "earlyBird": "填早鸟表单",
+    "subscribe": "订阅电子报"
   },
   "guide": {
     "region": "现在要做什么",

@@ -29,7 +29,10 @@ const json = safeJson({
 <Base
   locale={locale}
   path={stationPath(num)}
-  title={`${fill(ui.station.label, { n: num })} ${meta.name}｜${ui.site.name}`}
+  title={fill(ui.site.pageTitle, {
+    page: fill(ui.station.pageTitle, { n: num, name: meta.name }),
+    site: ui.site.name,
+  })}
 >
   <header class="site-head">
     <div class="container station-head__bar">

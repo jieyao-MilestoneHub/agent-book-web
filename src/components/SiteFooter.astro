@@ -1,6 +1,7 @@
 ---
 import { content, type Locale } from '../lib/i18n';
 import LangSwitch from './LangSwitch.astro';
+import { SITE_LINKS } from '../site.config';
 
 interface Props {
   locale: Locale;
@@ -11,12 +12,85 @@ const { ui } = content(locale);
 ---
 
 <footer class="site-foot">
-  <div class="container site-foot__grid">
-    <p>{ui.footer.legal}</p>
-    <div class="site-foot__links">
-      <a href="https://github.com/jieyao-MilestoneHub/agent-book-web" rel="noopener">
-        {ui.footer.source}
-      </a>
+  <div class="container">
+    <div class="site-foot__groups">
+      <nav aria-labelledby="foot-follow">
+        <h2 class="site-foot__title" id="foot-follow">
+          {ui.footer.follow}
+        </h2>
+        <ul>
+          <li>
+            <a href={SITE_LINKS.newsletter} rel="noopener">
+              {ui.footer.newsletter}
+            </a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.threads} rel="noopener">
+              Threads
+            </a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.instagram} rel="noopener">
+              Instagram
+            </a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.facebook} rel="noopener">
+              Facebook
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="foot-read">
+        <h2 class="site-foot__title" id="foot-read">
+          {ui.footer.read}
+        </h2>
+        <ul>
+          <li>
+            <a href={SITE_LINKS.vocus} rel="noopener">
+              {ui.footer.vocus}
+            </a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.dcard} rel="noopener">
+              {ui.footer.dcard}
+            </a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.medium} rel="noopener">
+              {ui.footer.medium}
+            </a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.convilyn} rel="noopener">
+              {ui.footer.convilyn}
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="foot-contact">
+        <h2 class="site-foot__title" id="foot-contact">
+          {ui.footer.contact}
+        </h2>
+        <ul>
+          <li>
+            <a href={`mailto:${SITE_LINKS.email}`}>{SITE_LINKS.email}</a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.portaly} rel="noopener">
+              {ui.footer.allLinks}
+            </a>
+          </li>
+          <li>
+            <a href={SITE_LINKS.repository} rel="noopener">
+              {ui.footer.source}
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    <div class="site-foot__grid">
+      <p>{ui.footer.legal}</p>
       <LangSwitch locale={locale} path={path} />
     </div>
   </div>

@@ -1,10 +1,29 @@
 /**
- * 上線前要補的連結。空字串時，按鈕會顯示成「連結準備中」，不會連到假網址。
+ * 網站對外的連結。
+ *
+ * 表單、檢核表、訂閱頁這三條會帶 utm_source=website，週日記數字時才分得出報名是從網站來的。
+ * 不放在網站上的：Portaly 早鳥商品頁（1/12 開賣前會顯示售完）、LINE 討論群（只放在表單感謝頁和歡迎信）、讀墨書目（還是草稿）。
  */
+const withUtm = (url: string): string => `${url}${url.includes('?') ? '&' : '?'}utm_source=website`;
+
 export const SITE_LINKS = {
-  /** 早鳥表單（README §六：[連結] 待補） */
-  earlyBird: '',
-  /** 電子報訂閱頁 */
-  newsletter: '',
+  // 讓人留下聯絡方式
+  earlyBird: withUtm('https://tally.so/r/WJRKQj'),
+  checklist: withUtm('https://joelagentmap.substack.com/p/ai-20'),
+  subscribe: withUtm('https://joelagentmap.substack.com/subscribe'),
+  // 總入口
+  portaly: 'https://portaly.cc/agentmap',
+  newsletter: 'https://joelagentmap.substack.com',
+  // 社群
+  threads: 'https://www.threads.com/@joelagentmap',
+  instagram: 'https://www.instagram.com/joelagentmap/',
+  facebook: 'https://www.facebook.com/profile.php?id=61596871132633',
+  // 長文
+  vocus: 'https://vocus.cc/salon/agentmap',
+  dcard: 'https://www.dcard.tw/@joelagentmap',
+  medium: 'https://medium.com/@yhocotw31016',
+  convilyn: 'https://convilyn.com',
+  // 讀者聯絡
+  email: 'support@convilyn.com',
   repository: 'https://github.com/jieyao-MilestoneHub/agent-book-web',
 } as const;

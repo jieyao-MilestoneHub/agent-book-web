@@ -41,7 +41,13 @@ PM、求職者、學生：想弄懂 AI 客服為什麼會答錯、該從哪裡�
 
 ## 關於這本書
 
-《Agent 理解地圖》預計 2027 年一月底以電子書出版。早鳥表單和電子報連結準備中。
+《Agent 理解地圖》預計 2027 年 1 月底以電子書出版。
+
+- 早鳥表單：https://tally.so/r/WJRKQj?utm_source=github
+- 訂閱電子報，領免費的 AI 客服檢核表：https://joelagentmap.substack.com/p/ai-20?utm_source=github
+- 追蹤更新：[Threads](https://www.threads.com/@joelagentmap)、[Instagram](https://www.instagram.com/joelagentmap/)、[Facebook](https://www.facebook.com/profile.php?id=61596871132633)、[方格子](https://vocus.cc/salon/agentmap)
+- 所有連結：https://portaly.cc/agentmap
+- 讀者聯絡：support@convilyn.com
 
 ## 其他
 
