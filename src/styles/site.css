@@ -411,6 +411,9 @@ h3 {
   background: var(--color-ink);
   border: 1.5px solid var(--color-ink);
 }
+.progress__bar li[data-status='open'] {
+  border-style: solid;
+}
 .progress__bar li[data-status='now'] {
   background: var(--color-accent);
   border: 1.5px solid var(--color-accent);

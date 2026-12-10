@@ -18,7 +18,8 @@ export interface Progress {
   terms: string[];
 }
 
-export type StationStatus = 'done' | 'now' | 'soon';
+/** done 走過、now 建議的下一站、open 已開放但還沒走、soon 製作中。 */
+export type StationStatus = 'done' | 'now' | 'open' | 'soon';
 
 export const empty = (): Progress => ({ v: VERSION, levels: {}, done: {}, terms: [] });
 
@@ -68,7 +69,8 @@ export const levelsDone = (p: Progress, station: number): number[] => p.levels[k
 export const isDone = (p: Progress, station: number): boolean => Boolean(p.done[key(station)]);
 
 /**
- * 每一站的狀態：走完的是 done；第一個開放、還沒走完的是 now；其他都是 soon（製作中）。
+ * 每一站的狀態：走完的是 done；第一個開放、還沒走完的是 now；
+ * 其他開放的站是 open；還沒開放的是 soon（製作中）。
  */
 export function statuses(
   p: Progress,
@@ -81,7 +83,7 @@ export function statuses(
     else if (s.playable && !nowTaken) {
       out[s.num] = 'now';
       nowTaken = true;
-    } else out[s.num] = 'soon';
+    } else out[s.num] = s.playable ? 'open' : 'soon';
   }
   return out;
 }

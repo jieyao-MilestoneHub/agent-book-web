@@ -168,7 +168,7 @@ export const uiSchema = z.object({
     startBubble: text,
     endBubble: text,
     stationNum: text,
-    status: z.object({ done: text, now: text, soon: text }),
+    status: z.object({ done: text, now: text, open: text, soon: text }),
     doLabel: text,
     enter: text,
     again: text,
