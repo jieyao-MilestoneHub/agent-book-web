@@ -81,7 +81,14 @@ const json = safeJson({
           </p>
           <div class="chat" data-chat data-region="chat" aria-live="polite">
             <p class="bubble bubble--in">{first.ask}</p>
-            {'quote' in startView.answer && <p class="bubble bubble--out">{startView.answer.quote}</p>}
+            {'quote' in startView.answer ? (
+              <p class="bubble bubble--out">{startView.answer.quote}</p>
+            ) : (
+              <div class="chat__result">
+                <p class="chat__result-label">{ui.peek.resultLabel}</p>
+                <p>{startView.answer.summary}</p>
+              </div>
+            )}
           </div>
           <div data-result data-region="result"></div>
           <noscript>
@@ -104,8 +111,10 @@ const json = safeJson({
           <ol class="pipeline" data-pipeline>
             {station.pipeline.map((p, i) => (
               <li data-step={view.pipeline[i]}>
-                <span class="mono">{pad(i + 1)}</span>
-                {p.label}
+                <span class="pipeline__item">
+                  <span class="mono">{pad(i + 1)}</span>
+                  {first.steps?.[i]?.label ?? p.label}
+                </span>
               </li>
             ))}
           </ol>
@@ -140,12 +149,19 @@ const json = safeJson({
               {view.paper.map((line) => (
                 <li>
                   <div class="line" data-hi={String(line.hi)}>
-                    <span class="line__tag">
-                      {line.kind === 'system'
-                        ? station.system.tag
-                        : line.kind === 'ask'
-                          ? ui.peek.askTag
-                          : fill(station.peek.itemTag, { n: line.index })}
+                    <span class="line__side">
+                      <span class="line__tag">
+                        {line.kind === 'system'
+                          ? station.system.tag
+                          : line.kind === 'ask'
+                            ? ui.peek.askTag
+                            : (line.tag ?? fill(station.peek.itemTag, { n: line.index }))}
+                      </span>
+                      {first.task.type === 'find-line' && line.kind === 'doc' && (
+                        <span class="line__pick" aria-hidden="true" data-on="false">
+                          {ui.peek.pick}
+                        </span>
+                      )}
                     </span>
                     {line.text === null && line.kind === 'doc' ? (
                       <span class="line__body">

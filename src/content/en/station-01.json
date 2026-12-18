@@ -43,17 +43,17 @@
     },
     {
       "label": "Fill the page",
-      "explain": "The system prompt, the conversation and the question go onto one page, in order. This page is the context.",
+      "explain": "The system prompt, the conversation and the question go onto one page, in order. This page is the context. Unlike a real page, the model is more likely to miss what sits in the middle.",
       "reviewed": false
     },
     {
       "label": "Model reads",
-      "explain": "The model can only read this page. Where the page says nothing, it continues from text it read before going live.",
+      "explain": "The model can only read this page. Where the page says nothing, it continues from its training data, the huge amount of text it learned from before going live.",
       "reviewed": false
     },
     {
       "label": "Xiao Qing replies",
-      "explain": "She finishes the reply. Ask the same question 10 times in new conversations: do the answers match?",
+      "explain": "She finishes the reply. The same question is asked 10 times, each in a new conversation, to see whether the answers match.",
       "reviewed": false
     }
   ],
@@ -104,13 +104,14 @@
             "unsure",
             "no"
           ],
-          "note": "↑ With this line added, she said she wasn’t sure 9 times out of 10. Once, she still said “yes”."
+          "note": "↑ With this line added, she said she wasn’t sure 9 times out of 10. Once, she still said “yes”.",
+          "why": "The line added to the system prompt tells her to say she doesn’t know when she isn’t sure. The page still has none of the store’s return rules, so 9 times out of 10 she says she isn’t sure, and once she still says “yes”."
         }
       }
     },
     {
       "title": "Why does she say she doesn’t know?",
-      "brief": "With that line in place, the customer asks about the jacket, then about shipping in the same conversation. The page now holds the earlier turn. This time, too, she doesn’t quote an amount.",
+      "brief": "With that line added, each of the 10 runs starts a new conversation: the customer asks about the jacket, Xiao Qing answers, and the customer then asks about shipping in the same conversation. So the page now also holds the earlier turn. This time, too, she doesn’t quote an amount.",
       "ask": "How much is shipping?",
       "prompt": "Find the reason",
       "lesson": "With each turn, the system adds the new exchange to the page. The line that made her say she doesn’t know is the one added to the system prompt. She follows it, but the customer still doesn’t learn what shipping costs. Where the answer comes from is beyond that line’s reach.",
@@ -165,7 +166,7 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ That’s the one. Without this line, 3 out of 10 shipping answers quoted amounts the store never set. With it, none did."
+          "note": "↑ This one. In a separate test without this line, where shipping was asked alone in a new conversation, 3 out of 10 answers quoted amounts the store never set. The two tests differ in more than this line: this one also has the jacket turn before it, so the comparison only shows a direction."
         }
       }
     },
@@ -210,9 +211,16 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ Not a word on the page changed. What changed is how the model reads it: it thinks before answering."
+          "note": "↑ Not a word on the page changed. What changed is how the model reads it: it thinks before answering.",
+          "why": "Not a word on the page changed. What changed is how the model reads it: it thinks before answering. So she quotes no amount, but she still can’t give the store’s rule. In this test she thought for 0 to 198 tokens each time; the customer doesn’t see them, and they’re still billed."
         }
-      }
+      },
+      "unlock": [
+        {
+          "term": "Reasoning",
+          "text": "The model first writes out thinking the customer never sees, then writes the answer; that thinking is billed as output tokens too"
+        }
+      ]
     }
   ],
   "card": {
@@ -237,32 +245,58 @@
       {
         "q": "What is it",
         "a": "A large language model (LLM) has read a vast amount of text and was trained to look at the text so far and guess the next word. Each time it answers, it refers to one page only: the system prompt at the top, then the conversation so far, then the question the customer just asked. What’s on that page is called the context. The model is a bit like the word suggestions on a phone keyboard. The difference is that it looks at the whole conversation, picks a word itself and keeps writing. Each pick has a little randomness in it.",
-        "recall": true
+        "recall": true,
+        "ask": "When Xiao Qing answers, what can the model actually read?"
       },
       {
         "q": "Why you need it",
         "a": "The system prompt decides who Xiao Qing is and how she talks. Her system prompt says “say you are an AI in your first sentence”, and she does so in the first sentence of every reply. Once “If you are not sure, say you don’t know. Don’t make things up.” was added, she said she wasn’t sure in 9 of 10 jacket answers. On shipping, 3 out of 10 answers had quoted amounts the store never set; after the change, none did.",
-        "recall": true
+        "recall": true,
+        "ask": "After “say you don’t know when you aren’t sure” was added, how did her jacket answer change?"
       },
       {
         "q": "When you don’t need it",
         "a": "When the answer has to come from the store’s own information, changing the system prompt isn’t enough. With the line added, the customer never got an answer, and she still voiced what she took for common sense. Letting the model think first doesn’t produce rules she has never seen either. Order numbers and amounts must be exactly right, yet the model sees them as cut-up token fragments. So in later chapters, code checks the format and code works out the amounts.",
-        "recall": true
+        "recall": true,
+        "ask": "What kind of question can’t be fixed by changing the system prompt alone?"
       },
       {
         "q": "Where the money goes",
-        "a": "Using a model is billed by the token. A token is the unit the model cuts text into: a word, part of a word or a single character. The more that goes on the page, the more tokens each reply costs. Anything beyond the context window won’t fit: a request sent from code gets an error, and some chat interfaces drop the oldest part of the conversation first.",
-        "recall": true
+        "a": "Model use is billed by the token. A token is the unit the model cuts text into: a word, part of a word or a single character. The more on the page, the more each answer costs. Asked alone in a new conversation, “How much is shipping?” sent 69 tokens to the model. Asked after the jacket turn, the same question sent 213 to 332, because the earlier turn and the added line go along every time. Once the content exceeds the context window it won’t fit: code that sends it gets an error, and some chat apps drop the oldest turns first.",
+        "recall": true,
+        "ask": "What is model use billed by, and what happens when the page gets longer?"
       },
       {
-        "q": "Author’s note",
-        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations. A custom “faithfulness” score had to reach 0.70 twice in a row to pass. Each kind of output was run 3 times and scored only 0.25 to 0.50. When the author printed the full context sent to the model, it turned out the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, all single runs. One kind of output later fell back to 0.40. Since then, when the model gets something wrong, the author checks the context first and the instructions second.",
+        "q": "A real case",
+        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations. The author defined a “fit” score: compare the output with the source and deduct for anything the documents didn’t say, giving a score from 0 to 1. It had to reach 0.70 twice in a row to pass. There were only 6 workflows, each run 3 times, so the sample is small. Each kind of output was run 3 times and scored only 0.25 to 0.50. When the author printed the full context sent to the model, it turned out the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, all single runs. One kind of output later fell back to 0.40. Since then, when the model gets something wrong, the author checks the context first and the instructions second.",
         "recall": false
       },
       {
         "q": "Further reading",
         "a": "Adam Tauman Kalai et al., “Why Language Models Hallucinate,” arXiv:2509.04664, 4 September 2025. OpenAI, “Why language models hallucinate,” 5 September 2025. Nelson F. Liu et al., “Lost in the Middle: How Language Models Use Long Contexts,” TACL vol. 12, 2024. Anthropic, “Tracing the thoughts of a large language model,” 27 March 2025. Anthropic, “Reduce hallucinations,” Claude documentation.",
-        "recall": false
+        "recall": false,
+        "links": [
+          {
+            "label": "Kalai et al., Why Language Models Hallucinate",
+            "url": "https://arxiv.org/abs/2509.04664"
+          },
+          {
+            "label": "OpenAI, Why language models hallucinate",
+            "url": "https://openai.com/index/why-language-models-hallucinate/"
+          },
+          {
+            "label": "Liu et al., Lost in the Middle (TACL)",
+            "url": "https://doi.org/10.1162/tacl_a_00638"
+          },
+          {
+            "label": "Anthropic, Tracing the thoughts of a large language model",
+            "url": "https://www.anthropic.com/research/tracing-thoughts-language-model"
+          },
+          {
+            "label": "Anthropic, Reduce hallucinations",
+            "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+          }
+        ]
       }
     ]
   }

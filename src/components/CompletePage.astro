@@ -1,0 +1,133 @@
+---
+import Base from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
+import SiteFooter from './SiteFooter.astro';
+import ArrowLeft from './ArrowLeft.astro';
+import Figures from './Figures.astro';
+import { SALE_OPEN, SITE_LINKS } from '../site.config';
+import { cardPath, content, fill, href, pad, playableStations, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const { ui, stations, station: stationContent } = content(locale);
+const c = ui.complete;
+const open = playableStations(locale);
+const list = stations.stations;
+const path = '/complete/';
+// 分享的網址指向首頁，朋友從第 1 站開始走
+const shareUrl = new URL(href(locale, '/'), Astro.site).toString();
+---
+
+<Base locale={locale} path={path} title={fill(ui.site.pageTitle, { page: c.pageTitle, site: ui.site.name })}>
+  <header class="site-head">
+    <div class="container station-head__bar">
+      <a class="backlink" href={`${href(locale, '/')}#map`}>
+        <ArrowLeft />
+        {ui.station.back}
+      </a>
+      <nav aria-label={c.crumb}>
+        <ol class="crumbs">
+          <li aria-current="page">{c.crumb}</li>
+        </ol>
+      </nav>
+      <LangSwitch locale={locale} path={path} />
+    </div>
+  </header>
+
+  <main id="main" class="cardpage complete">
+    <div class="container">
+      <p class="cardpage__gained">{c.gained}</p>
+      <h1>{c.heading}</h1>
+      <p class="cardpage__summary">{c.lead}</p>
+
+      <section aria-labelledby="complete-cards">
+        <h2 class="complete__title" id="complete-cards">
+          {c.cardsHeading}
+        </h2>
+        <ol class="complete__cards">
+          {list.map((s) =>
+            open.includes(s.num) && stationContent[s.num] ? (
+              <li class="complete__card">
+                <p class="small muted">
+                  <Figures text={fill(ui.map.stationNum, { nn: pad(s.num) })} />
+                </p>
+                <h3>{s.name}</h3>
+                <p class="small">{stationContent[s.num]!.card.summary}</p>
+                <a href={href(locale, cardPath(s.num))}>{fill(c.openCard, { n: s.num })}</a>
+              </li>
+            ) : (
+              <li class="complete__card complete__card--soon">
+                <p class="small muted">
+                  <Figures text={fill(ui.map.stationNum, { nn: pad(s.num) })} />
+                </p>
+                <h3>{s.name}</h3>
+                <p class="small muted">{fill(c.soon, { n: s.num })}</p>
+              </li>
+            ),
+          )}
+        </ol>
+      </section>
+
+      <div class="complete__grid">
+        <section class="cardbook complete__share" aria-labelledby="complete-share">
+          <h2 class="complete__title" id="complete-share">
+            {c.shareHeading}
+          </h2>
+          <p data-share-text>{`${c.shareText} ${shareUrl}`}</p>
+          <p class="complete__copy" hidden data-copy-wrap>
+            <button type="button" class="btn btn--quiet" data-copy data-copied={c.copied}>
+              {c.copy}
+            </button>
+            <span class="small" role="status" data-copy-status></span>
+          </p>
+        </section>
+
+        <section class="cardbook" aria-labelledby="complete-book">
+          <h2 class="complete__title" id="complete-book">
+            {c.bookHeading}
+          </h2>
+          <p>{c.bookText}</p>
+          <p class="book__actions">
+            <a class="btn btn--ink" href={SITE_LINKS.earlyBird} rel="noopener">
+              {ui.book.earlyBird}
+            </a>
+            {SALE_OPEN && (
+              <a class="btn btn--quiet" href={SITE_LINKS.buy} rel="noopener">
+                {ui.book.buy}
+              </a>
+            )}
+          </p>
+          <p class="book__note">{ui.book.earlyBirdNote}</p>
+          <p class="cardbook__links">
+            <a href={SITE_LINKS.subscribe} rel="noopener">
+              {ui.card.subscribe}
+            </a>
+          </p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <SiteFooter locale={locale} path={path} />
+</Base>
+
+<script>
+  // 複製分享文字。沒有剪貼簿可用時不顯示按鈕，文字本身一樣可以選取複製。
+  const wrap = document.querySelector<HTMLElement>('[data-copy-wrap]');
+  const btn = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const text = document.querySelector<HTMLElement>('[data-share-text]');
+  const status = document.querySelector<HTMLElement>('[data-copy-status]');
+  if (wrap && btn && text && navigator.clipboard) {
+    wrap.hidden = false;
+    btn.addEventListener('click', () => {
+      navigator.clipboard.writeText(text.textContent ?? '').then(
+        () => {
+          if (status) status.textContent = btn.dataset.copied ?? '';
+        },
+        () => undefined,
+      );
+    });
+  }
+</script>

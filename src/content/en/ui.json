@@ -21,7 +21,8 @@
     "line2": "how an AI assistant thinks, acts and spends",
     "lede": "Follow Xiao Qing, the support assistant at Qingyi Select, from a customer’s question to her reply.",
     "cta": "Enter station {n}: {name}",
-    "ctaAgain": "Replay station {n}: {name}"
+    "ctaAgain": "Replay station {n}: {name}",
+    "who": "For PMs, job seekers and students who want to understand AI customer service. No coding needed."
   },
   "progress": {
     "label": "Your progress",
@@ -32,7 +33,8 @@
     "glossaryEmpty": "New words you unlock along the way appear here.",
     "reset": "Clear progress",
     "resetDone": "Progress cleared.",
-    "undo": "Undo"
+    "undo": "Undo",
+    "toComplete": "See the stations you’ve walked"
   },
   "map": {
     "heading": "What happens in between?",
@@ -40,7 +42,7 @@
     "start": "Start",
     "end": "Finish",
     "startBubble": "Can I return this jacket after opening it?",
-    "endBubble": "…so you can request a return until 19 November.",
+    "endBubble": "Yes! You can request a return within the 7-day cooling-off period after receiving the item, counting from the day after delivery. Opening and trying on the jacket is fine, as long as the item itself and its packaging are kept intact.",
     "stationNum": "Station {nn}",
     "status": {
       "done": "✓ Done",
@@ -54,7 +56,8 @@
     "soonNote": "This station is still being built",
     "recallLabel": "Before you go in, try one question",
     "recallFrom": "From the station {nn} card",
-    "recallShow": "Show the answer"
+    "recallShow": "Show the answer",
+    "chapterLabel": "In the book"
   },
   "how": {
     "heading": "Every station runs in the same order",
@@ -66,7 +69,7 @@
       },
       {
         "title": "See what she was given",
-        "text": "Look inside to see the context sent to the model, the passages the program found, the tool definitions or the step log."
+        "text": "Look inside at the page sent to the model, called the context: the passages the program found, the tool definitions or the step log all sit on it."
       },
       {
         "title": "Your turn",
@@ -81,7 +84,8 @@
     "newsletter": "Subscribe to the newsletter",
     "checklist": "Get the free checklist",
     "checklistNote": "Subscribe to the newsletter and get an AI customer service checklist.",
-    "buy": "Buy the ebook"
+    "buy": "Buy the ebook",
+    "earlyBirdNote": "Fill in the early-bird form and you can buy at the early-bird price when the book goes on sale. The form and the book are in Traditional Chinese; English readers can write to the author at the address below."
   },
   "footer": {
     "legal": "Code released under the MIT licence. The book’s text and Xiao Qing’s dialogue: all rights reserved.",
@@ -98,7 +102,8 @@
     "vocus": "Vocus (Chinese)",
     "dcard": "Dcard (Chinese)",
     "medium": "Medium",
-    "blog": "Engineering blog"
+    "blog": "Engineering blog",
+    "author": "This site is made by Joel, author of The Agent Map. The convilyn.com reader address, Medium and the engineering blog are all the author’s own accounts."
   },
   "station": {
     "back": "Back to the map",
@@ -123,8 +128,8 @@
     "skip": "Skip to the result",
     "you": "You guessed",
     "her": "She said",
-    "match": "Just as you guessed.",
-    "miss": "Not what you guessed. Look inside and find the step that made the difference."
+    "match": "You got it.",
+    "miss": "Not what you guessed this time."
   },
   "peek": {
     "title": "Look inside",
@@ -137,7 +142,10 @@
     "cut": "filtered out",
     "askTag": "Customer",
     "waiting": "…",
-    "count": "{n} times"
+    "count": "{n} times",
+    "resultLabel": "Test result",
+    "fresh": "New",
+    "pick": "Pick this"
   },
   "card": {
     "crumbCard": "Station card",
@@ -145,7 +153,8 @@
     "pageTitle": "Station {n} card: {name}",
     "bookLine": "Chapter {n} of the book covers this station in full, with the measured figures.",
     "earlyBird": "Fill in the early-bird form",
-    "subscribe": "Subscribe to the newsletter"
+    "subscribe": "Subscribe to the newsletter",
+    "toComplete": "See the stations you’ve walked"
   },
   "guide": {
     "region": "What to do now",
@@ -165,11 +174,30 @@
     "actChoose": "You run the store. Choose for her.",
     "actFix": "Press the button and see whether her answer changes.",
     "rewatch": "Watch the steps again",
-    "newPaper": "The page sent to the model has changed. See what was added or removed.",
     "toPredict": "Guess her reply",
     "continue": "Continue",
     "retry": "Choose again",
     "done": "Piece {n} of 3 collected. Read what this level showed, then move on.",
-    "doneLast": "All three pieces collected. Collect this station’s card."
+    "doneLast": "All three pieces collected. Collect this station’s card.",
+    "skipNote": "Steps 1 and 2 are the same as last time, so this starts at step 3. Click a step above to see the first two.",
+    "paperAdded": "This time the page gained {names}.",
+    "paperRemoved": "This time the page lost {names}.",
+    "paperSame": "Nothing on the page changed. This time the change is outside the page, so watch whether her answer changes."
+  },
+  "complete": {
+    "pageTitle": "You’ve finished the open stations",
+    "crumb": "Finished",
+    "gained": "Every open station done",
+    "heading": "Here are the station cards you collected",
+    "lead": "You earned each card with what you did at that station. The remaining stations are still being built and will appear on the map when they’re ready.",
+    "cardsHeading": "Stations you’ve walked",
+    "openCard": "Open the station {n} card",
+    "soon": "Station {n} is still being built",
+    "shareHeading": "Send it to a friend",
+    "shareText": "I walked the open stations of The Agent Map with Xiao Qing, an AI support assistant, and saw where each of her replies comes from:",
+    "copy": "Copy the share text",
+    "copied": "Copied",
+    "bookHeading": "What else is in the book",
+    "bookText": "Each station on this site matches a chapter of the book, which has the full breakdown, the measured figures and the sources. The book is in Traditional Chinese."
   }
 }

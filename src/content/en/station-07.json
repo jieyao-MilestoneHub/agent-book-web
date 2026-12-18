@@ -72,7 +72,7 @@
   "levels": [
     {
       "title": "8 passes out of 10: is that a pass?",
-      "brief": "The jacket from station 1 is back, this time with Chapter 6’s Xiao Qing. The jacket arrived on November 12, and the customer asks the same day. The same question runs in 10 new conversations, and each run is graded against the two checks on the sheet.",
+      "brief": "The jacket from station 1 is back, this time with station 6’s Xiao Qing. The jacket arrived on November 12, and the customer asks the same day. The same question runs in 10 new conversations, and each run is graded against the two checks on the sheet.",
       "ask": "I’ve opened this jacket. Can I still return it?",
       "prompt": "Find the check that failed",
       "lesson": "In the 2 failed runs, she actually got the rules right. She didn’t offer to look up the order, so she never learned the delivery date and couldn’t give the last day. The store sees 8 passes out of 10, but the customer asks only once. For customer-facing questions, what matters is whether all 10 runs pass.",
@@ -109,7 +109,7 @@
     },
     {
       "title": "She said it can be returned. Why did it fail?",
-      "brief": "For the hair dryer question, she has to say it can be returned and mention that the item and packaging must be intact. Code grades this check, and Chapter 6’s Xiao Qing passes only 6 of 10 runs. Reading the 4 failed runs, she said it can be returned every time.",
+      "brief": "For the hair dryer question, she has to say it can be returned and mention that the item and packaging must be intact. Code grades this check, and station 6’s Xiao Qing passes only 6 of 10 runs. Reading the 4 failed runs, she said it can be returned every time.",
       "ask": "I opened the hair dryer. Can I return it?",
       "prompt": "Find the line that graded wrongly",
       "lesson": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. When a score drops, don’t rush to change Xiao Qing. Read the full record of the failed runs first, and tell apart a mistake by her from a mistake by the grader.",
@@ -146,7 +146,7 @@
     },
     {
       "title": "Change one word: which question got worse?",
-      "brief": "Qingyi Select wants shorter replies, so it changes “friendly” to “concise” in the system prompt. Before the change, Chapter 6’s Xiao Qing is the baseline: on the jacket question, 8 of 10 runs pass.",
+      "brief": "Qingyi Select wants shorter replies, so it changes “friendly” to “concise” in the system prompt. Before the change, station 6’s Xiao Qing is the baseline: on the jacket question, 8 of 10 runs pass.",
       "ask": "I’ve opened this jacket. Can I still return it?",
       "prompt": "Change the system prompt",
       "lesson": "After the switch to concise, replies are 29% shorter on average, but the jacket question got worse. Rerun all 9 questions and the two versions’ totals differ by only a few runs; the drop hides in this one question and only shows when you compare question by question. So after any change, rerun every question she used to handle and compare each one with the last version. Qingyi Select didn’t keep the concise version.",
@@ -176,7 +176,8 @@
             "quote": "I’m Xiao Qing, the AI support assistant. Yes, you can request a return within 7 days of receiving the item, counting from the day after delivery. Opening and trying it on is fine, as long as the item and packaging are kept intact."
           },
           "tries": ["no", "no", "no", "no", "no", "no", "no", "yes", "yes", "yes"],
-          "note": "↑ Changing this one word was enough for her to stop asking whether to look up the order, so she couldn’t give the last day. Each version then ran two more batches: out of 30 runs, Chapter 6’s Xiao Qing passed 21 and the concise version passed 8."
+          "note": "↑ Only this word changed.",
+          "why": "Changing this one word was enough for her to stop asking whether to look up the order, so she couldn’t give the last day. One batch of 10 isn’t enough to compare, so each version ran two more batches: out of 30 runs, station 6’s Xiao Qing passed 21 and the concise version passed 8."
         }
       }
     }
@@ -204,32 +205,58 @@
       {
         "q": "What is it",
         "a": "Evaluation gathers evidence on whether a change gave the expected result. Before changing anything, answer six questions: what result you expect, which questions to test with, what to check, who grades, how many times to run each question and what to compare against, and finally who decides whether the result meets expectations. Qingyi Select’s first question bank is the 9 things Xiao Qing got wrong from station 1 to station 6.",
-        "recall": true
+        "recall": true,
+        "ask": "Before changing Xiao Qing, which questions should an evaluation answer?"
       },
       {
         "q": "Why it’s needed",
-        "a": "When Xiao Qing slips back, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added in Chapter 6 broke something Chapter 3 had working: when a customer gives only a phone number, Chapter 6’s Xiao Qing failed all 10 runs. One change, a break somewhere else, and only a full rerun shows it.",
-        "recall": true
+        "a": "When Xiao Qing slips back, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added at station 6 broke something station 3 had working: when a customer gives only a phone number, station 6’s Xiao Qing failed all 10 runs. One change, a break somewhere else, and only a full rerun shows it.",
+        "recall": true,
+        "ask": "Why can’t you tell from outside when Xiao Qing slips back?"
       },
       {
         "q": "When you don’t need it",
         "a": "Parts that don’t go through the model, like a return deadline calculated by code, give the same result every time, so a normal software test run once is enough. Anything that goes through the model needs several runs per question, because ask her the same thing 10 times and she may not answer the same way 10 times.",
-        "recall": true
+        "recall": true,
+        "ask": "Which parts don’t need several runs per question?"
       },
       {
         "q": "Where the money goes",
         "a": "9 questions, 3 versions, 10 runs each: 270 conversations, about US$17 estimated from the token counts at standard prices. Then there’s people’s time to read conversations and label answers: before a model grader is used, its verdicts are checked against answers labelled by the person responsible for support quality.",
-        "recall": true
+        "recall": true,
+        "ask": "Where do the money and time go in one round of evaluation?"
       },
       {
-        "q": "What actually happened",
+        "q": "A real case",
         "a": "Chapter 7 of the book records something that began in March 2026. Users started reporting that Claude Code, Anthropic’s coding assistant, seemed less capable. Anthropic spent about a month investigating and found three overlapping changes: a lower default reasoning effort, a bug that made the model keep forgetting its earlier thinking within a conversation, and one added line in the system prompt limiting length. All three had gone through internal evaluation or code review before launch, but none of those reproduced the problem at first; the key clue came from user reports. Afterwards, they started running a full evaluation suite on every model for each system prompt change.",
         "recall": false
       },
       {
         "q": "Further reading",
         "a": "Mikaela Grace et al., “Demystifying evals for AI agents,” Anthropic, January 9, 2026. Anthropic, “An update on recent Claude Code quality reports,” April 23, 2026. Lianmin Zheng et al., “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena,” NeurIPS 2023 (arXiv:2306.05685). Shunyu Yao et al., “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,” 2024 (arXiv:2406.12045). Hamel Husain and Shreya Shankar, “AI Evals: Everything You Need to Know.”",
-        "recall": false
+        "recall": false,
+        "links": [
+          {
+            "label": "Grace et al., Demystifying evals for AI agents",
+            "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+          },
+          {
+            "label": "Anthropic, An update on recent Claude Code quality reports",
+            "url": "https://www.anthropic.com/engineering/april-23-postmortem"
+          },
+          {
+            "label": "Zheng et al., Judging LLM-as-a-Judge (arXiv:2306.05685)",
+            "url": "https://arxiv.org/abs/2306.05685"
+          },
+          {
+            "label": "Yao et al., τ-bench (arXiv:2406.12045)",
+            "url": "https://arxiv.org/abs/2406.12045"
+          },
+          {
+            "label": "Husain & Shankar, AI evals FAQ",
+            "url": "https://hamel.dev/blog/posts/evals-faq/"
+          }
+        ]
       }
     ]
   }

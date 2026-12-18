@@ -60,8 +60,12 @@ export function markDone(p: Progress, station: number, at: Date = new Date()): P
   return { ...p, done: { ...p.done, [key(station)]: at.toISOString() } };
 }
 
-export function addTerm(p: Progress, station: number, level: number): Progress {
-  const id = `${key(station)}-${level}`;
+/** 新詞的編號：一關的第一個詞是「站號-關號」，第二個以後加上「-序號」。 */
+export const termId = (station: number, level: number, index = 0): string =>
+  index === 0 ? `${key(station)}-${level}` : `${key(station)}-${level}-${index + 1}`;
+
+export function addTerm(p: Progress, station: number, level: number, index = 0): Progress {
+  const id = termId(station, level, index);
   return p.terms.includes(id) ? p : { ...p, terms: [...p.terms, id] };
 }
 

@@ -51,9 +51,9 @@ describe('一步一步引導', () => {
     expect(s.walked).toBe(true);
   });
 
-  it('上一步可以退回去，退到底回到情境', () => {
+  it('上一步可以退回去，退到第 1 步就停住', () => {
     const s = run([next, next, { type: 'back' }, { type: 'back' }]);
-    expect(s.beat).toBe('scene');
+    expect([s.beat, s.step]).toEqual(['walk', 1]);
   });
 
   it('動手和猜的時候，沒有「下一步」可以跳過', () => {
@@ -150,9 +150,11 @@ describe('第 2 關：先猜再看', () => {
     expect(s.beat).toBe('act');
   });
 
-  it('再按一次已經選好的選項，不會重來一遍', () => {
+  it('再按一次已經選好的選項，不用再猜，直接再看一次結果', () => {
     const s = run([{ type: 'choose', option: 'page' }, next, { type: 'predict', guess: 'no' }, next], atTwo);
-    expect(reduce(station, s, { type: 'choose', option: 'page' })).toBe(s);
+    const again = reduce(station, s, { type: 'choose', option: 'page' });
+    expect(again.beat).toBe('reveal');
+    expect(again.levels[again.level]!.prediction).toBeNull();
   });
 
   it('FAQ 篩掉舊文案時，文件櫃把它劃掉', () => {

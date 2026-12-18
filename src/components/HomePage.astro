@@ -14,8 +14,8 @@ import {
   safeJson,
   type Locale,
 } from '../lib/i18n';
-import { empty, statuses } from '../lib/progress';
-import { SITE_LINKS } from '../site.config';
+import { empty, statuses, termId } from '../lib/progress';
+import { SALE_OPEN, SITE_LINKS } from '../site.config';
 
 interface Props {
   locale: Locale;
@@ -37,9 +37,7 @@ const rows = [0, 1, 2].map((i) => ({
 
 // 已解鎖新詞的對照表：「站號-關號」→ 新詞
 const terms = Object.entries(stationContent).flatMap(([num, s]) =>
-  s.levels.flatMap((level, i) =>
-    level.unlock ? [{ id: `${pad(Number(num))}-${i + 1}`, ...level.unlock }] : [],
-  ),
+  s.levels.flatMap((level, i) => level.unlock.map((u, k) => ({ id: termId(Number(num), i + 1, k), ...u }))),
 );
 
 const homeData = {
@@ -50,6 +48,8 @@ const homeData = {
     teaser: s.teaser ?? '',
     playable: s.playable,
     enter: fill(ui.map.enter, { n: s.num }),
+    href: href(locale, stationPath(s.num)),
+    heroCta: fill(ui.hero.cta, { n: s.num, name: s.name }),
     again: fill(ui.map.again, { n: s.num }),
   })),
   allDone: ui.progress.allDone,
@@ -91,6 +91,7 @@ const json = safeJson(homeData);
             </span>
           </h1>
           <p class="lead">{ui.hero.lede}</p>
+          <p class="hero__who">{ui.hero.who}</p>
           {ui.site.translationNote && <p class="translation-note">{ui.site.translationNote}</p>}
           <div class="hero__actions">
             <a
@@ -146,10 +147,15 @@ const json = safeJson(homeData);
             {homeData.sep}
             {first.teaser}
           </p>
-          <section class="glossary" aria-labelledby="glossary-title">
-            <h2 class="glossary__title" id="glossary-title">
+          <p class="progress__complete" data-complete-link hidden>
+            <a href={href(locale, '/complete/')}>{ui.progress.toComplete}</a>
+          </p>
+          {/* 新詞收在可以展開的區塊裡：回來的讀者第一眼要先看到標題和按鈕 */}
+          <details class="glossary">
+            <summary class="glossary__title">
               {ui.progress.glossary}
-            </h2>
+              <span class="glossary__count mono" data-term-count></span>
+            </summary>
             <p class="small muted" data-glossary-empty>
               {ui.progress.glossaryEmpty}
             </p>
@@ -161,7 +167,7 @@ const json = safeJson(homeData);
                 </div>
               ))}
             </dl>
-          </section>
+          </details>
           <div class="progress__foot" data-reset-wrap hidden>
             <button type="button" class="linkbtn" data-reset>
               {ui.progress.reset}
@@ -232,13 +238,15 @@ const json = safeJson(homeData);
           <aside class="preview">
             {list.map((s) => {
               const prevCard = stationContent[s.num - 1]?.card;
-              const recallItems = prevCard?.qa.filter((q) => q.recall) ?? [];
+              // 進站前先想一題：固定問上一站站卡的第一題「它是什麼」，問句寫成一個真的問題
+              const recallItem = prevCard?.qa.find((q) => q.recall && q.ask);
               return (
                 <article id={`preview-${pad(s.num)}`} data-preview={s.num} hidden={s.num !== selected}>
                   <h3>{s.name}</h3>
                   <p class="preview__chapter">
                     <Figures text={fill(ui.map.stationNum, { nn: pad(s.num) })} />
                     <br />
+                    <span class="preview__chapter-label">{ui.map.chapterLabel}</span>
                     {s.chapter}
                   </p>
                   <p class="preview__hook">{s.hook}</p>
@@ -255,19 +263,15 @@ const json = safeJson(homeData);
                   ) : (
                     <p class="soon-note">{ui.map.soonNote}</p>
                   )}
-                  {recallItems.length > 0 && (
+                  {recallItem && (
                     <div class="recall" data-recall-from={s.num - 1} hidden>
                       <p class="recall__label">{ui.map.recallLabel}</p>
                       <p class="recall__from">{fill(ui.map.recallFrom, { nn: pad(s.num - 1) })}</p>
-                      {recallItems.map((item) => (
-                        <div data-recall-item hidden>
-                          <p class="recall__q">{item.q}</p>
-                          <details>
-                            <summary>{ui.map.recallShow}</summary>
-                            <p>{item.a}</p>
-                          </details>
-                        </div>
-                      ))}
+                      <p class="recall__q">{recallItem.ask}</p>
+                      <details>
+                        <summary>{ui.map.recallShow}</summary>
+                        <p>{recallItem.a}</p>
+                      </details>
                     </div>
                   )}
                 </article>
@@ -287,10 +291,13 @@ const json = safeJson(homeData);
             <a class="btn btn--ink" href={SITE_LINKS.earlyBird} rel="noopener">
               {ui.book.earlyBird}
             </a>
-            <a class="btn btn--quiet" href={SITE_LINKS.buy} rel="noopener">
-              {ui.book.buy}
-            </a>
+            {SALE_OPEN && (
+              <a class="btn btn--quiet" href={SITE_LINKS.buy} rel="noopener">
+                {ui.book.buy}
+              </a>
+            )}
           </div>
+          <p class="book__note">{ui.book.earlyBirdNote}</p>
           <p class="book__pending">
             <a href={SITE_LINKS.checklist} rel="noopener">
               {ui.book.checklistNote}

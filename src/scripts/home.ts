@@ -3,7 +3,16 @@ import { empty, load, save, statuses, type Progress, type StationStatus } from '
 
 interface HomeData {
   status: Record<StationStatus, string>;
-  stations: { num: number; name: string; teaser: string; playable: boolean; enter: string; again: string }[];
+  stations: {
+    num: number;
+    name: string;
+    teaser: string;
+    playable: boolean;
+    enter: string;
+    again: string;
+    href: string;
+    heroCta: string;
+  }[];
   allDone: string;
   next: string;
   sep: string;
@@ -35,16 +44,23 @@ export function initHome(): void {
         next.append(data.next, strong, now.teaser ? `${data.sep}${now.teaser}` : '');
       } else next.textContent = data.allDone;
     }
+    // 開放的站都走完了：給一條路去完成頁
+    const allOpenDone = data.stations.filter((s) => s.playable).every((s) => st[s.num] === 'done');
+    const completeLink = $('[data-complete-link]');
+    if (completeLink) completeLink.hidden = !allOpenDone;
 
     // 新詞
-    let anyTerm = false;
+    let termsShown = 0;
     for (const row of $$('[data-term]')) {
       const on = progress.terms.includes(row.dataset.term ?? '');
       row.hidden = !on;
-      anyTerm ||= on;
+      if (on) termsShown += 1;
     }
+    const anyTerm = termsShown > 0;
     const emptyNote = $('[data-glossary-empty]');
     if (emptyNote) emptyNote.hidden = anyTerm;
+    const termCount = $('[data-term-count]');
+    if (termCount) termCount.textContent = anyTerm ? String(termsShown) : '';
 
     const hasProgress = doneCount > 0 || anyTerm || Object.keys(progress.levels).length > 0;
     const resetWrap = $('[data-reset-wrap]');
@@ -74,6 +90,14 @@ export function initHome(): void {
       if (s) a.textContent = st[s.num] === 'done' ? s.again : s.enter;
     }
     const heroCta = $<HTMLAnchorElement>('[data-hero-cta]');
+    // 走到一半回來：主按鈕直接帶去下一站，不再從第 1 站開始
+    if (heroCta && now && now.num !== data.stations[0]?.num) {
+      heroCta.href = now.href;
+      const full = $('[data-cta-full]', heroCta);
+      const short = $('[data-cta-short]', heroCta);
+      if (full) full.textContent = now.heroCta;
+      if (short) short.textContent = now.enter;
+    }
     if (heroCta && !now && heroCta.dataset.again) {
       const full = $('[data-cta-full]', heroCta);
       const short = $('[data-cta-short]', heroCta);
@@ -81,16 +105,8 @@ export function initHome(): void {
       if (short && heroCta.dataset.againShort) short.textContent = heroCta.dataset.againShort;
     }
 
-    // 進站前先想一題：上一站走完才出現，每次隨機抽一題
-    for (const box of $$('[data-recall-from]')) {
-      const from = Number(box.dataset.recallFrom);
-      box.hidden = st[from] !== 'done';
-      const items = $$('[data-recall-item]', box);
-      if (!box.hidden && items.length && items.every((i) => i.hidden)) {
-        const pick = Math.floor(Math.random() * items.length);
-        items.forEach((item, i) => (item.hidden = i !== pick));
-      }
-    }
+    // 進站前先想一題：上一站走完才出現
+    for (const box of $$('[data-recall-from]')) box.hidden = st[Number(box.dataset.recallFrom)] !== 'done';
     return st;
   };
 

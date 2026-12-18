@@ -17,11 +17,11 @@ const { stations } = content(locale);
 const card = content(locale).station[num]!.card;
 const meta = stations.stations.find((s) => s.num === num)!;
 const part = stations.parts[meta.part - 1]!;
-// 下一站開放了就直接進去；還在製作中就回地圖看預覽
+// 下一站開放了就直接進去；還在製作中，就到完成頁看看走過的站
 const nextNum = num + 1;
-const nextHref = playableStations(locale).includes(nextNum)
-  ? href(locale, stationPath(nextNum))
-  : `${href(locale, '/')}?station=${nextNum}#map`;
+const nextOpen = playableStations(locale).includes(nextNum);
+const nextHref = nextOpen ? href(locale, stationPath(nextNum)) : href(locale, '/complete/');
+const nextLabel = nextOpen ? card.next : ui.card.toComplete;
 const path = cardPath(num);
 ---
 
@@ -93,7 +93,7 @@ const path = cardPath(num);
 
         <div class="cardpage__actions">
           <a class="btn" href={nextHref}>
-            {card.next}
+            {nextLabel}
           </a>
           <a class="btn btn--quiet" href={href(locale, stationPath(num))}>
             {card.replay}
@@ -115,7 +115,18 @@ const path = cardPath(num);
                 <span class="mono">{pad(i + 1)}</span>
                 <span>{item.q}</span>
               </summary>
-              <p>{item.a.startsWith('[') ? <span class="fill">{item.a}</span> : item.a}</p>
+              <p>{item.a}</p>
+              {item.links && item.links.length > 0 && (
+                <ul class="qa__links">
+                  {item.links.map((l) => (
+                    <li>
+                      <a href={l.url} rel="noopener">
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </details>
           ))}
         </div>

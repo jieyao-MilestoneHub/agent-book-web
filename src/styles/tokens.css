@@ -59,7 +59,8 @@
   --color-focus: oklch(46% 0.19 255);
   --font-display: 'Noto Sans TC', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Noto Sans TC', ui-sans-serif, system-ui, sans-serif;
-  --font-hand: 'LXGW WenKai TC', 'Kaiti TC', ui-serif, serif;
+  /* 霞鶩文楷 TC 把「為」畫成「爲」的寫法；這一個字改用內文字體（見 site.css 的 Hand Wei） */
+  --font-hand: 'Hand Wei', 'LXGW WenKai TC', 'Kaiti TC', ui-serif, serif;
   --font-outlier: 'IBM Plex Mono', ui-monospace, monospace;
   --display-weight: 900;
   /* 原本模仿 rough.js 的不規則手繪框讓整頁看起來搖晃，改成穩定的小圓角。手寫感留給對話泡泡和螢光筆。 */

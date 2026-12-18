@@ -60,7 +60,7 @@ test('一步一步走完第 2 站，回地圖看到進度', async ({ page }) => 
   await expect(guide(page)).toContainText('第 3 步');
   await walkToAct(page, '店長的決定');
   await press(page, '聽 FAQ 的');
-  await expect(guide(page)).toContainText('這次送進模型的紙換了');
+  await expect(guide(page)).toContainText('這次紙上多了「退貨 FAQ・換貨」');
   await expect(page.locator('[data-tries] [data-kind="pending"]')).toHaveCount(3);
   await press(page, '猜她會怎麼答');
   await press(page, '✓ 可以退');
@@ -75,7 +75,7 @@ test('一步一步走完第 2 站，回地圖看到進度', async ({ page }) => 
   await press(page, '劃掉舊文案，改成跟 FAQ 一致');
   await press(page, '猜她會怎麼答');
   await press(page, '✓ 可以退');
-  await expect(guide(page)).toContainText('跟你猜的一樣。');
+  await expect(guide(page)).toContainText('答對了。');
   await press(page, '繼續');
   await expect(guide(page)).toContainText('三片碎片都拿到了');
   await guide(page).getByRole('link', { name: '補上這塊拼圖，拿站卡' }).click();
@@ -92,6 +92,9 @@ test('一步一步走完第 2 站，回地圖看到進度', async ({ page }) => 
   await expect(page.locator('[data-first-visit]')).toBeHidden();
   await expect(page.locator('[data-count]')).toHaveText('1');
   await expect(page.locator('[data-stop="2"]')).toHaveAttribute('data-status', 'done');
+  // 新詞收在可以展開的區塊裡，打開才看得到
+  await expect(page.locator('[data-term="02-1"]')).toBeHidden();
+  await page.locator('.glossary summary').click();
   await expect(page.locator('[data-term="02-1"]')).toBeVisible();
   await expect(page.locator('#preview-03 .recall')).toBeVisible();
 

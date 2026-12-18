@@ -139,7 +139,8 @@
             "summary": "The customer pressed Cancel, but the create-return tool still ran. A return she didn’t want now sits in the system."
           },
           "tries": ["no"],
-          "note": "↑ A normal edge doesn’t look at what the customer pressed; once confirm finishes, it goes to running the tool. Choose again."
+          "note": "↑ A normal edge: confirm always leads to running the tool.",
+          "why": "A normal edge doesn’t look at what the customer pressed. Once the confirm step finishes, the flow goes straight to running the tool, so Cancel changes nothing and an unwanted return appears in the back office."
         },
         "cond": {
           "shelf": ["lg", "sdk", "adk"],
@@ -149,7 +150,8 @@
             "summary": "The customer pressed Cancel, and the create-return tool didn’t run. The code writes a message saying “the customer didn’t confirm; nothing was run.” The conditional edge sees it and sends the flow back to the returns specialist, and the model reads it before replying."
           },
           "tries": ["yes"],
-          "note": "↑ The conditional edge checks the customer’s answer first: only a confirmation goes on to running the tool, and a cancel goes back to the returns specialist."
+          "note": "↑ The conditional edge checks the answer first.",
+          "why": "The conditional edge checks the customer’s answer first. Only a confirmation goes on to running the tool; a cancel goes back to the returns specialist, which reads the program’s line “the customer did not confirm; nothing was run” and replies."
         }
       }
     },
@@ -188,7 +190,8 @@
             "summary": "The flow stops before creating the return. The customer presses Cancel and the create-return tool doesn’t run; the model receives “Tool execution was not approved.” and writes its reply."
           },
           "tries": ["yes"],
-          "note": "↑ With the flag on, the Runner holds the call and waits for the customer. On Cancel, the SDK hands the model a line saying it wasn’t approved."
+          "note": "↑ The tool is now flagged as needing approval.",
+          "why": "With the flag on, the Runner holds the call and waits for the customer. On Cancel, Create return doesn’t run, and the SDK hands the model the line “Tool execution was not approved.” to reply from."
         }
       }
     },
@@ -222,7 +225,8 @@
             "summary": "The check blocks the first call and tells the model “return eligibility not confirmed yet.” The model checks eligibility, calls create-return again, and only then is the return created. The model was called 4 times in all."
           },
           "tries": ["yes"],
-          "note": "↑ ADK calls this spot a callback. It sits before a tool runs, so create-return can’t run until eligibility has been checked."
+          "note": "↑ ADK calls this spot a callback. It sits before a tool runs.",
+          "why": "Instructions say how you hope the model will act; whether it does is up to the model. The callback is code that checks before every tool run. It blocked the first call and told the model eligibility hadn’t been checked; the model checked, called Create return again, and only then was it created. The model was called 4 times in all."
         }
       }
     }
@@ -250,32 +254,58 @@
       {
         "q": "What is it",
         "a": "A set of code someone else has already written that wraps up what every agent needs: calling the model, running tools, going round the loop, stopping to wait for confirmation and carrying on afterwards. LangChain sorts this kind of code into three groups by what it already does: a framework covers the code every agent needs; a runtime handles what comes after launch, like stopping to wait for a person and carrying on after a server restart; an agent harness also comes with planning tools, a file system and subagents ready to use.",
-        "recall": true
+        "recall": true,
+        "ask": "What does a framework wrap up for the person writing the code?"
       },
       {
         "q": "Why it’s needed",
         "a": "Stopping for confirmation, saving progress and carrying on afterwards are easy to get wrong when you write them yourself. With a framework, you also need to know what it decided for you. The same shoe return has five parts: handing over, the loop, branching, stopping and cancelling. Across the three frameworks, some are built in, some need a setting turned on, and some you write yourself. Get any one wrong and the customer pays for it.",
-        "recall": true
+        "recall": true,
+        "ask": "If you use a framework, why do you still need to know what it decided for you?"
       },
       {
         "q": "When you don’t need it",
         "a": "For questions where the steps are fixed when the code is written, like asking about shipping, calling the model’s API directly is enough. If company rules forbid outside libraries, you write all five parts yourself. One study interviewed 20 teams with agents in production in depth: 17 called the model’s API directly and wrote everything themselves.",
-        "recall": true
+        "recall": true,
+        "ask": "When don’t you need a framework?"
       },
       {
         "q": "Where the money goes",
         "a": "LangGraph, the OpenAI Agents SDK and Google ADK all have licences that allow commercial use, with no licence fee. The money goes to model calls that the framework’s defaults let through; for example, ADK allows up to 500 model calls per run by default. The other cost is people’s time to update code when versions change: as of December 2026 the OpenAI Agents SDK is still at version 0.27, and its docs say a bump in the second number can bring breaking changes.",
-        "recall": true
+        "recall": true,
+        "ask": "Where does the money go when you use a framework?"
       },
       {
-        "q": "How real systems do it",
+        "q": "A real case",
         "a": "Chapter 8 of the book collects a few examples. A customer story written by LangChain says Klarna’s support assistant uses LangGraph to route customer requests and handle different tasks. When Google announced ADK, it said this is the same framework behind agents in its own products, including its customer service product, Customer Engagement Suite. On the other hand, researchers from UC Berkeley, Stanford, IBM Research and others interviewed 20 teams with agents in production in depth: 17 used no framework, citing flexibility, simplicity and security.",
         "recall": false
       },
       {
         "q": "Further reading",
         "a": "LangChain, “Runtimes, frameworks, and harnesses,” LangChain docs. Harrison Chase, “Agent Frameworks, Runtimes, and Harnesses- oh my!,” LangChain blog, October 25, 2025. Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, December 19, 2024. Melissa Z. Pan et al., “Measuring Agents in Production,” 2025 (arXiv:2512.04123). Swapnil Agarwal et al., “Why we built ADK 2.0,” Google Developers Blog, July 1, 2026.",
-        "recall": false
+        "recall": false,
+        "links": [
+          {
+            "label": "LangChain, Frameworks, runtimes, and harnesses",
+            "url": "https://docs.langchain.com/oss/python/concepts/products"
+          },
+          {
+            "label": "Chase, Agent Frameworks, Runtimes, and Harnesses- oh my!",
+            "url": "https://www.langchain.com/blog/agent-frameworks-runtimes-and-harnesses-oh-my"
+          },
+          {
+            "label": "Schluntz & Zhang, Building effective agents",
+            "url": "https://www.anthropic.com/engineering/building-effective-agents"
+          },
+          {
+            "label": "Pan et al., Measuring Agents in Production (arXiv:2512.04123)",
+            "url": "https://arxiv.org/abs/2512.04123"
+          },
+          {
+            "label": "Agarwal et al., Why we built ADK 2.0",
+            "url": "https://developers.googleblog.com/en/why-we-built-adk-20/"
+          }
+        ]
       }
     ]
   }

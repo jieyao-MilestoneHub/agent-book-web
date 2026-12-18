@@ -21,7 +21,8 @@
     "line2": "怎麼想、怎麼做、錢會花在哪",
     "lede": "跟著晴衣選物的客服小晴，從顧客的一句問題走到她的一句回答。",
     "cta": "進入第 {n} 站：{name}",
-    "ctaAgain": "再走一次第 {n} 站：{name}"
+    "ctaAgain": "再走一次第 {n} 站：{name}",
+    "who": "寫給想看懂 AI 客服的 PM、求職者和學生，不用寫程式。"
   },
   "progress": {
     "label": "你的進度",
@@ -32,7 +33,8 @@
     "glossaryEmpty": "闖關時解鎖的新詞會收在這裡。",
     "reset": "清除進度",
     "resetDone": "進度已清除。",
-    "undo": "復原"
+    "undo": "復原",
+    "toComplete": "看看你走過的站"
   },
   "map": {
     "heading": "中間發生了什麼？",
@@ -40,7 +42,7 @@
     "start": "起點",
     "end": "終點",
     "startBubble": "這件外套拆封了還能退嗎？",
-    "endBubble": "……所以到 11 月 19 日都可以申請喔。",
+    "endBubble": "可以的～收到商品後 7 天鑑賞期內都可以申請退貨，天數是從到貨隔天開始算。外套拆封、試穿沒關係，只要商品本身和包裝都保持完整就可以申請退貨。",
     "stationNum": "第 {nn} 站",
     "status": {
       "done": "✓ 已走過",
@@ -54,7 +56,8 @@
     "soonNote": "這站還在製作中",
     "recallLabel": "進站前，先想一題",
     "recallFrom": "來自第 {nn} 站站卡",
-    "recallShow": "翻開答案"
+    "recallShow": "翻開答案",
+    "chapterLabel": "對應書裡"
   },
   "how": {
     "heading": "每一站都照同一個順序走",
@@ -66,7 +69,7 @@
       },
       {
         "title": "看她拿到了什麼",
-        "text": "透視窗會攤開送進模型的 context、程式找回來的片段、工具定義或步驟紀錄。"
+        "text": "透視窗會攤開送進模型的那張紙，也就是 context：程式找回來的片段、工具定義或步驟紀錄，都排在上面。"
       },
       {
         "title": "換你動手",
@@ -81,7 +84,8 @@
     "newsletter": "訂閱電子報",
     "checklist": "領免費檢核表",
     "checklistNote": "訂閱電子報就送一份 AI 客服檢核表。",
-    "buy": "購買電子書"
+    "buy": "購買電子書",
+    "earlyBirdNote": "填了早鳥表單，開賣時可以用早鳥資格購買。"
   },
   "footer": {
     "legal": "程式碼以 MIT 授權釋出；書中文字與小晴的對話保留所有權利。",
@@ -98,7 +102,8 @@
     "vocus": "方格子",
     "dcard": "Dcard",
     "medium": "Medium（英文）",
-    "blog": "工程部落格（英文）"
+    "blog": "工程部落格（英文）",
+    "author": "這個網站由《Agent 理解地圖》作者 Joel 製作。讀者來信的 convilyn.com 信箱、Medium 和工程部落格，都是作者本人的帳號。"
   },
   "station": {
     "back": "回地圖",
@@ -123,8 +128,8 @@
     "skip": "直接看結果",
     "you": "你猜",
     "her": "她答",
-    "match": "跟你猜的一樣。",
-    "miss": "跟你猜的不一樣。看透視窗，找找差在哪一步。"
+    "match": "答對了。",
+    "miss": "這次跟你猜的不一樣。"
   },
   "peek": {
     "title": "透視窗",
@@ -137,7 +142,10 @@
     "cut": "篩掉",
     "askTag": "顧客",
     "waiting": "……",
-    "count": "{n} 次"
+    "count": "{n} 次",
+    "resultLabel": "實測結果",
+    "fresh": "這次多的",
+    "pick": "點這一行"
   },
   "card": {
     "crumbCard": "站卡",
@@ -145,7 +153,8 @@
     "pageTitle": "第 {n} 站站卡：{name}",
     "bookLine": "這一站在書裡第 {n} 章，有完整的拆解和實測數字。",
     "earlyBird": "填早鳥表單",
-    "subscribe": "訂閱電子報"
+    "subscribe": "訂閱電子報",
+    "toComplete": "看看你走過的站"
   },
   "guide": {
     "region": "現在要做什麼",
@@ -165,11 +174,30 @@
     "actChoose": "你是店長，替她選一個。",
     "actFix": "按下按鈕，看她的回答會不會變。",
     "rewatch": "從頭再看一次透視窗",
-    "newPaper": "這次送進模型的紙換了。看看紙上多了什麼、少了什麼。",
     "toPredict": "猜她會怎麼答",
     "continue": "繼續",
     "retry": "再選一次",
     "done": "拿到碎片 {n} / 3。先讀這關學到的，再往下走。",
-    "doneLast": "三片碎片都拿到了。去拿這一站的站卡。"
+    "doneLast": "三片碎片都拿到了。去拿這一站的站卡。",
+    "skipNote": "第 1、2 步跟上一次一樣，這次從第 3 步看起；想看前兩步，點上面的步驟。",
+    "paperAdded": "這次紙上多了{names}。",
+    "paperRemoved": "這次紙上拿掉了{names}。",
+    "paperSame": "紙上的內容沒有變。這次改的是紙以外的設定，看她的回答會不會跟著變。"
+  },
+  "complete": {
+    "pageTitle": "開放的站走完了",
+    "crumb": "走完了",
+    "gained": "開放的站都走完了",
+    "heading": "你拿到了這幾張站卡",
+    "lead": "每一張站卡都是你在那一站動手換來的。剩下的站還在製作中，做好之後會出現在地圖上。",
+    "cardsHeading": "你走過的站",
+    "openCard": "打開第 {n} 站站卡",
+    "soon": "第 {n} 站還在製作中",
+    "shareHeading": "想給朋友也走一次",
+    "shareText": "我在 Agent 理解地圖跟著 AI 客服小晴走完了開放的站，看懂她每一句回答是怎麼來的：",
+    "copy": "複製分享文字",
+    "copied": "已複製",
+    "bookHeading": "書裡還有什麼",
+    "bookText": "網站上的每一站對應書裡的一章。書裡有完整的拆解、實測數字和出處。"
   }
 }

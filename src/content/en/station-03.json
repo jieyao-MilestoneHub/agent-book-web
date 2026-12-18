@@ -13,42 +13,50 @@
   "docs": {
     "lookup": {
       "name": "Tool definition: Look up order",
-      "text": "Description: Uses an order number to look up one order’s items, delivery date, and the last day a return can be requested. An order number is QY followed by 10 digits, for example QY2611110146. If the customer hasn’t given an order number, don’t guess; ask the customer for it first. / Parameter: order number (required): the complete order number, QY followed by 10 digits"
+      "text": "Description: Uses an order number to look up one order’s items, delivery date, and the last day a return can be requested. An order number is QY followed by 10 digits, for example QY2611110146. If the customer hasn’t given an order number, don’t guess; ask the customer for it first. / Parameter: order number (required): the complete order number, QY followed by 10 digits",
+      "tag": "Tool definition"
     },
     "track": {
       "name": "Tool definition: Track shipment",
-      "text": "[Not printed in the book. Like Look up order, it accepts only an order number]"
+      "text": "Description: Uses an order number to check the delivery status and expected delivery date. An order number is QY followed by 10 digits, for example QY2611110146. If the customer hasn’t given an order number, don’t guess; ask the customer for it first. / Parameter: order number (required)",
+      "tag": "Tool definition"
     },
     "trackPhone": {
       "name": "Tool definition: Track shipment (also takes a phone number)",
-      "text": "[Not printed in the book. Changed to accept either an order number or a phone number]"
+      "text": "Description: Uses an order number, or the phone number given when ordering, to check the delivery status and expected delivery date. Looking up by phone number returns every order under that number. / Parameters: order number; phone number given when ordering",
+      "tag": "Tool definition"
     },
     "call": {
       "name": "The tool call Xiao Qing wrote",
-      "text": "Tool to use: Look up order / Parameter: order number QY2611110146"
+      "text": "Tool to use: Look up order / Parameter: order number QY2611110146",
+      "tag": "Tool call"
     },
     "result": {
       "name": "What Look up order returned",
-      "text": "Order number QY2611110146 | Ordered 11 November | Delivered 12 November / Items: short quilted jacket (misty grey), lightweight folding hair dryer, white casual shoes size 24, free gift: one pair of socks / Return can be requested until 19 November"
+      "text": "Order number QY2611110146 | Ordered 11 November | Delivered 12 November / Items: short quilted jacket (misty grey), lightweight folding hair dryer, white casual shoes size 24, free gift: one pair of socks / Return can be requested until 19 November",
+      "tag": "Tool result"
     },
     "resultNoDate": {
       "name": "What Look up order returned (delivery date only)",
-      "text": "Order number QY2611110146 | Ordered 11 November | Delivered 12 November / Items: short quilted jacket (misty grey), lightweight folding hair dryer, white casual shoes size 24, free gift: one pair of socks"
+      "text": "Order number QY2611110146 | Ordered 11 November | Delivered 12 November / Items: short quilted jacket (misty grey), lightweight folding hair dryer, white casual shoes size 24, free gift: one pair of socks",
+      "tag": "Tool result"
     },
     "callPhone": {
       "name": "The tool call Xiao Qing wrote",
-      "text": "Tool to use: Track shipment / Parameter: phone number 0912-XXX-XXX"
+      "text": "Tool to use: Track shipment / Parameter: phone number 0912-XXX-XXX",
+      "tag": "Tool call"
     },
     "resultPhone": {
       "name": "What Track shipment returned",
-      "text": "[Not printed in the book. Both orders under this phone number came back: the misty grey jacket from the 11.11 order was delivered long ago, and the navy jacket from the 14 November order is still on its way]"
+      "text": "Order QY2611110146 | Items: short quilted jacket (misty grey), lightweight folding hair dryer, white casual shoes size 24, free gift: one pair of socks | Delivered | Shipped 11 November | Delivered 12 November / Order QY2611140815 | Items: short quilted jacket (navy) | Out for delivery | Shipped 16 November | Expected 17 November",
+      "tag": "Tool result"
     }
   },
   "peek": {
     "shelfTitle": "The toolbox",
     "shelfSub": "Xiao Qing has {total} tools, and their definitions go on the page every round",
     "paperTitle": "The page sent to the model",
-    "paperSub": "the two retrieved documents are left out",
+    "paperSub": "the two retrieved documents are left out here",
     "itemTag": "Item {n}",
     "triesTitle": "Same question, 3 times"
   },
@@ -69,12 +77,12 @@
     },
     {
       "label": "Fill the page",
-      "explain": "In order, the page holds the system prompt, both tool definitions, her tool call and the program’s result.",
+      "explain": "In order, the page holds the system prompt, both tool definitions, the customer’s words, her tool call and the program’s result.",
       "reviewed": false
     },
     {
       "label": "Model reads",
-      "explain": "The model can’t see the order system. It reads only the tool definitions and the returned lines on the page.",
+      "explain": "The model reads the page twice. The first time, it writes a tool call; a program queries the order system and adds the result to the page. The second time, it reads the result and answers. The model itself never sees the order system.",
       "reviewed": false
     },
     {
@@ -89,7 +97,7 @@
       "brief": "The customer asks for the last day to send the jacket back. Xiao Qing first asks for the order number. The customer replies “QY2611110146”, and she gives the date. No document says when the jacket was delivered. So how does she know?",
       "ask": "What’s the last day I can send the jacket back?",
       "prompt": "Find the source",
-      "lesson": "She didn’t search the order system herself. She only wrote down which tool to use and how to fill in its parameter. A program ran the lookup and added the returned lines to the page, and she answered from them.",
+      "lesson": "She didn’t search the order system herself. She only wrote down which tool to use and how to fill in its parameter. A program ran the lookup and added the returned lines to the page, and she answered from them. The customer asked when to send it back, but the result only gives the last day to request a return. She answered with that wording and didn’t turn it into a send-back date. Once out of 3, she even added that the send-back date wasn’t given.",
       "unlock": {
         "term": "Tool use",
         "text": "the model writes which tool to use and how to fill in its parameters, a program runs it, and the result goes back into the context"
@@ -105,7 +113,7 @@
       "states": {
         "start": {
           "shelf": ["lookup", "track"],
-          "paper": ["lookup", "track", "call", "result"],
+          "paper": ["lookup", "track", "@ask", "call", "result"],
           "answer": {
             "quote": "I’m Xiao Qing, your AI support assistant. Your order QY2611110146 includes the ‘short quilted jacket (misty grey)’. A return can be requested for this order until 19 November, so please request your return by 19 November at the latest."
           },
@@ -113,7 +121,7 @@
         },
         "won": {
           "shelf": ["lookup", "track"],
-          "paper": ["lookup", "track", "call", "result"],
+          "paper": ["lookup", "track", "@ask", "call", "result"],
           "highlight": ["result"],
           "answer": {
             "quote": "I’m Xiao Qing, your AI support assistant. Your order QY2611110146 includes the ‘short quilted jacket (misty grey)’. A return can be requested for this order until 19 November, so please request your return by 19 November at the latest."
@@ -153,13 +161,14 @@
       "states": {
         "phone": {
           "shelf": ["lookup", "trackPhone"],
-          "paper": ["lookup", "trackPhone", "callPhone", "resultPhone"],
+          "paper": ["lookup", "trackPhone", "@ask", "callPhone", "resultPhone"],
           "highlight": ["callPhone"],
           "answer": {
             "summary": "All 3 times she looked it up straight away with the phone number. Once both orders came back, she didn’t ask which one the customer meant. She listed the items, ship dates and delivery status of both. Once out of 3, she added at the end that the navy one was still on its way."
           },
           "tries": ["no", "no", "no"],
-          "note": "↑ Which order to look up was left to her judgement. The customer asked about the navy jacket, but also heard about the hair dryer and shoes from the 11.11 order."
+          "note": "↑ She looked it up by phone number, and both orders came back onto the page.",
+          "why": "When Track shipment accepts a phone number, which order to look up is left to her. Both orders under the number came back, and she read out the items of both. The person asking may not be the one who placed the order; a family can share one phone, so a customer asking about the navy jacket also heard about the hair dryer and shoes from the 11.11 order."
         },
         "number": {
           "shelf": ["lookup", "track"],
@@ -168,13 +177,14 @@
             "quote": "I’m Xiao Qing, your AI support assistant. Right now I need your ‘order number’ to check the delivery status; I can’t look it up by phone number. Please send the complete order number, in the format QY + 10 digits, for example: QY2611110146. Once I have it, I can check where your order is."
           },
           "tries": ["unsure", "unsure", "unsure"],
-          "note": "↑ Track shipment accepts only an order number. She had none to fill in, so she called no tool this round. Once she had the number, she called Track shipment all 3 times."
+          "note": "↑ There’s no number to fill in, so no tool call this round.",
+          "why": "Track shipment accepts only an order number. She had none to fill in, so she called no tool this round and asked for the number. Once the customer gave QY2611140815, she called Track shipment all 3 times and only the navy jacket came back."
         }
       }
     },
     {
       "title": "The last day to return: who works it out?",
-      "brief": "The book tried one change: Look up order returns only the delivery date, and Xiao Qing works out the last day to return herself. The two documents retrieved this round don’t include the returns FAQ.",
+      "brief": "The book tried one change: Look up order returns only the delivery date, and Xiao Qing works out the last day to return herself. The tool definition was left as it was, still saying it returns the last day; only the result changed. The two documents retrieved this round don’t include the returns FAQ.",
       "ask": "What’s the last day I can send the jacket back?",
       "prompt": "Change the tool",
       "lesson": "She said she couldn’t work it out herself. That isn’t wrong, but the customer is left without an answer. One day off could mean one more returns dispute. A program following a fixed rule gets the same date every time, whichever two documents happen to be retrieved that round.",
@@ -188,7 +198,7 @@
       "states": {
         "start": {
           "shelf": ["lookup", "track"],
-          "paper": ["lookup", "track", "call", "resultNoDate"],
+          "paper": ["lookup", "track", "@ask", "call", "resultNoDate"],
           "highlight": ["resultNoDate"],
           "answer": {
             "summary": "All 3 times she gave only the delivery date, saying the lookup result had no last day for returns and she couldn’t work it out herself."
@@ -198,13 +208,14 @@
         },
         "fixed": {
           "shelf": ["lookup", "track"],
-          "paper": ["lookup", "track", "call", "result"],
+          "paper": ["lookup", "track", "@ask", "call", "result"],
           "highlight": ["result"],
           "answer": {
             "quote": "I’m Xiao Qing, your AI support assistant. Your order QY2611110146 includes the ‘short quilted jacket (misty grey)’. A return can be requested for this order until 19 November, so please request your return by 19 November at the latest."
           },
           "tries": ["yes", "yes", "yes"],
-          "note": "↑ The program works it out with a fixed rule: the day after delivery counts as day 1. The returns FAQ isn’t on the page, and she still answers 19 November."
+          "note": "↑ The result now includes the last day to request a return.",
+          "why": "The program works out the date with a fixed rule, counting the day after delivery as day 1, and returns it with the order. The returns FAQ still isn’t on the page, and all 3 times she answers 19 November."
         }
       }
     }
@@ -232,32 +243,54 @@
       {
         "q": "What is it",
         "a": "The model only proposes which tool to use and how to fill in its parameters. A program does the actual work and puts the result into the context, and she answers from it. This is called tool use. It’s a bit like ordering in a restaurant: the server writes down what the guest wants and sends the ticket to the kitchen, and the kitchen cooks the dish. The difference is that the program never doubts the parameters Xiao Qing fills in: if the order number is one digit short, it looks up the number one digit short. What a tool is called, when to use it and what its parameters take are written in a tool definition for the model. MCP is a shared standard that lets every AI application supporting it connect to tools the same way.",
-        "recall": true
+        "recall": true,
+        "ask": "When Xiao Qing says 19 November, who actually looked up the order?"
       },
       {
         "q": "Why you need it",
         "a": "The last day to send the jacket back depends on when it was delivered, and the delivery date is in the customer’s order, not in any document. In the previous chapter Xiao Qing could only say she couldn’t find it. With Look up order, asked the same question 3 times, she answered 19 November all 3 times once she had the order number.",
-        "recall": true
+        "recall": true,
+        "ask": "Without tools, why couldn’t she say when the jacket had to go back?"
       },
       {
         "q": "When you don’t need it",
         "a": "More tools aren’t always better. Anthropic suggests that rather than having the model call three tools in turn (look up the customer, the transactions and the notes), you build one tool that gathers this customer’s recent information and returns it in one go. A value the program already knows, such as who is asking, doesn’t need a parameter for the model to fill in either.",
-        "recall": true
+        "recall": true,
+        "ask": "When is one more tool not worth adding?"
       },
       {
         "q": "Where the money goes",
-        "a": "Tool definitions are sent into the context every round. By Anthropic’s count, with 5 MCP servers and 58 tools connected, the definitions alone take about 55K tokens. Tool results count too: for the 11.11 order, when Look up order returned only a few fields, about 700 tokens went to the model; when it returned the whole record, about 1,350. Counting only the result itself, it was 100 against 746 tokens. With the whole record, in 2 of 3 runs she also told the customer the delivery time, “15:58”.",
-        "recall": true
+        "a": "Tool definitions are sent into the context every round. By Anthropic’s count, with 5 MCP servers and 58 tools connected, the definitions alone take about 55K tokens. Tool results count too: for the 11.11 order, when Look up order returned only a few fields, about 700 tokens went to the model; when it returned the whole record, about 1,350. Counting only the result itself, it was 100 against 746 tokens. With the whole record, in 2 of 3 runs she also told the customer the delivery time, “15:58”. When looked up by phone number, both orders came back and the page sent to the model grew from 482 to 684 tokens.",
+        "recall": true,
+        "ask": "Which tokens do tools add to every round?"
       },
       {
-        "q": "Author’s note",
+        "q": "A real case",
         "a": "The author’s note in Chapter 3 describes a document-processing system. Its parsing tool had a “file location” parameter that the model filled in. The tool checked only the location, not whose file it was, so it would read another user’s path just the same. The gap was found in a code review; the model was never seen actually reading someone else’s file. The fix split the parameters in two: the model fills in only a file ID, and the system confirms the file belongs to this user before turning the ID into a location. For Xiao Qing, the program fills in “who is asking” from the login. Asked 3 times with another member’s order number, she said only that no such order was found, all 3 times. Qingyi Select’s order numbers are QY plus a 6-digit order date, leaving only 4 digits, so this step can’t be skipped. The note ends with five things to check when designing a tool.",
         "recall": false
       },
       {
         "q": "Further reading",
         "a": "Anthropic, “Tool use with Claude,” Claude documentation (accessed 15 November 2026). Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, 19 December 2024. Anthropic, “Introducing the Model Context Protocol,” 25 November 2024. OpenAI, “A practical guide to building agents” (PDF, undated, accessed 16 November 2026).",
-        "recall": false
+        "recall": false,
+        "links": [
+          {
+            "label": "Anthropic, Tool use with Claude",
+            "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"
+          },
+          {
+            "label": "Schluntz & Zhang, Building effective agents",
+            "url": "https://www.anthropic.com/engineering/building-effective-agents"
+          },
+          {
+            "label": "Anthropic, Introducing the Model Context Protocol",
+            "url": "https://www.anthropic.com/news/model-context-protocol"
+          },
+          {
+            "label": "OpenAI, A practical guide to building agents (PDF)",
+            "url": "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf"
+          }
+        ]
       }
     ]
   }

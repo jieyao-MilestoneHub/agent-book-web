@@ -12,6 +12,7 @@
  *
  * 對應設計稿 Station.dc.html 的 renderVals()，另外加上「先猜再看」與逐步引導。
  */
+import { ASK_SLOT } from './schema';
 import type { Level, LevelStateView, OutcomeKind, StationContent } from './schema';
 
 export const STEPS = 5;
@@ -33,6 +34,8 @@ export interface LevelProgress {
   done: boolean;
   /** 這一關已經揭曉過的狀態；看過的不再要求猜。 */
   seen: string[];
+  /** 換到現在這個狀態之前的狀態，用來比對紙上多了、少了什麼。 */
+  prev: string | null;
 }
 
 export interface StationState {
@@ -53,7 +56,8 @@ export type Action =
   | { type: 'line'; doc: string }
   | { type: 'choose'; option: string }
   | { type: 'fix' }
-  | { type: 'predict'; guess: Guess };
+  | { type: 'predict'; guess: Guess }
+  | { type: 'step'; step: number };
 
 const startOf = (level: Level, done: boolean): LevelProgress => ({
   state: done ? level.win : level.start,
@@ -62,6 +66,7 @@ const startOf = (level: Level, done: boolean): LevelProgress => ({
   wrong: 0,
   done,
   seen: done ? [level.start, level.win] : [level.start],
+  prev: null,
 });
 
 export function init(station: StationContent, doneLevels: number[] = []): StationState {
@@ -113,6 +118,7 @@ const moveTo = (s: StationState, level: Level, target: string): StationState => 
     awaiting: !seen,
     prediction: null,
     done: seen ? cur.done || target === level.win : cur.done,
+    prev: cur.state,
   });
   return seen ? { ...next, beat: 'reveal' } : { ...next, beat: 'walk', step: SHORT_WALK_FROM };
 };
@@ -152,7 +158,8 @@ export function reduce(station: StationContent, s: StationState, action: Action)
       switch (s.beat) {
         case 'walk':
           if (cur.awaiting) return s; // 剛換的紙，往回沒有東西可看
-          return s.step > walkStart(s) ? { ...s, step: s.step - 1 } : { ...s, beat: 'scene', step: 0 };
+          // 第 1 步沒有上一步；從第 3 步看起的那幾次，也可以往回看第 1、2 步
+          return s.step > 1 ? { ...s, step: s.step - 1 } : s;
         case 'act':
           return { ...s, beat: 'walk', step: STEPS };
         case 'predict':
@@ -160,6 +167,13 @@ export function reduce(station: StationContent, s: StationState, action: Action)
         default:
           return s;
       }
+
+    case 'step':
+      // 透視窗的步驟可以直接點：走透視窗的時候，看過的步驟（或整個看過一次之後的任何一步）
+      if (s.beat !== 'walk' || cur.awaiting) return s;
+      if (action.step < 1 || action.step > STEPS || action.step === s.step) return s;
+      if (!s.walked && action.step > s.step) return s;
+      return { ...s, step: action.step };
 
     case 'rewatch':
       if (s.beat !== 'act' && s.beat !== 'done') return s;
@@ -178,7 +192,14 @@ export function reduce(station: StationContent, s: StationState, action: Action)
     case 'choose': {
       if (s.beat !== 'act' || level.task.type !== 'choose') return s;
       const option = level.task.options.find((o) => o.id === action.option);
-      return option && option.state !== cur.state ? moveTo(s, level, option.state) : s;
+      if (!option) return s;
+      // 選的就是現在這一個：不必再看一次紙，直接把這個選項的結果和說明攤出來
+      if (option.state === cur.state)
+        return {
+          ...patch(s, s.level, { prediction: null, done: cur.done || option.state === level.win }),
+          beat: 'reveal',
+        };
+      return moveTo(s, level, option.state);
     }
 
     case 'fix': {
@@ -257,6 +278,10 @@ export interface PeekView {
     key: string;
     kind: 'system' | 'doc' | 'ask';
     index: number;
+    /** 這一行左邊的標籤：文件自己的 tag，沒有就照站裡的 itemTag 編號。 */
+    tag: string | null;
+    /** 比上一個狀態多出來的一行（換了一張紙之後才有）。 */
+    fresh: boolean;
     /** 文件名稱；系統提示和顧客那行沒有。還沒寫上紙時是 null。 */
     name: string | null;
     text: string | null;
@@ -278,6 +303,35 @@ export function peek(station: StationContent, s: StationState, step: number = st
   const view = level.states[lp.state]!;
   const reveal = !lp.awaiting && step >= STEPS;
   const nudgeDoc = level.task.type === 'find-line' && !lp.done && lp.wrong >= 2 ? level.task.answer : null;
+  const diff = paperDiff(level, lp);
+  const docKeys = view.paper.filter((k) => k !== ASK_SLOT);
+  const askLine = {
+    key: 'ask',
+    kind: 'ask' as const,
+    index: 0,
+    tag: null,
+    fresh: false,
+    name: null,
+    text: level.ask,
+    hi: false,
+    nudge: false,
+  };
+  const lines = view.paper.map((key) => {
+    if (key === ASK_SLOT) return askLine;
+    const doc = station.docs[key]!;
+    return {
+      key,
+      kind: 'doc' as const,
+      index: docKeys.indexOf(key) + 1,
+      tag: doc.tag ?? null,
+      fresh: step >= 3 && diff.added.includes(key),
+      name: step >= 3 ? doc.name : null,
+      text: step >= 3 ? doc.text : null,
+      hi: step >= 3 && Boolean(view.highlight?.includes(key)),
+      nudge: step >= 3 && key === nudgeDoc,
+    };
+  });
+  if (!view.paper.includes(ASK_SLOT)) lines.push(askLine);
 
   return {
     pipeline: Array.from({ length: STEPS }, (_, i) =>
@@ -294,25 +348,32 @@ export function peek(station: StationContent, s: StationState, step: number = st
         key: 'system',
         kind: 'system',
         index: 0,
+        tag: null,
+        fresh: false,
         name: null,
         text: station.system.text,
         hi: false,
         nudge: false,
       },
-      ...view.paper.map((key, i) => ({
-        key,
-        kind: 'doc' as const,
-        index: i + 1,
-        name: step >= 3 ? station.docs[key]!.name : null,
-        text: step >= 3 ? station.docs[key]!.text : null,
-        hi: step >= 3 && Boolean(view.highlight?.includes(key)),
-        nudge: step >= 3 && key === nudgeDoc,
-      })),
-      { key: 'ask', kind: 'ask', index: 0, name: null, text: level.ask, hi: false, nudge: false },
+      ...lines,
     ],
     tries: reveal ? view.tries : null,
     note: step >= 3 && !lp.awaiting && s.beat !== 'walk' ? (view.note ?? null) : null,
     answerVisible: reveal,
+  };
+}
+
+/**
+ * 換了一張紙之後，跟上一個狀態比：紙上多了哪幾行、少了哪幾行。
+ * 還沒換過（剛進這一關）時兩邊都是空的。
+ */
+export function paperDiff(level: Level, lp: LevelProgress): { added: string[]; removed: string[] } {
+  if (!lp.prev || lp.prev === lp.state) return { added: [], removed: [] };
+  const before = (level.states[lp.prev]?.paper ?? []).filter((k) => k !== ASK_SLOT);
+  const after = (level.states[lp.state]?.paper ?? []).filter((k) => k !== ASK_SLOT);
+  return {
+    added: after.filter((k) => !before.includes(k)),
+    removed: before.filter((k) => !after.includes(k)),
   };
 }
 

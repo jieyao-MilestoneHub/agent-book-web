@@ -6,6 +6,12 @@
  */
 const withUtm = (url: string): string => `${url}${url.includes('?') ? '&' : '?'}utm_source=website`;
 
+/**
+ * 電子書開賣了沒有。還沒開賣時，網站上只留早鳥表單一個主要按鈕，「購買電子書」先不出現，
+ * 免得讀者點進去看到售完或空的商品頁。開賣那天改成 true。
+ */
+export const SALE_OPEN = false;
+
 export const SITE_LINKS = {
   // 讓人留下聯絡方式
   earlyBird: withUtm('https://tally.so/r/WJRKQj'),
@@ -13,7 +19,6 @@ export const SITE_LINKS = {
   subscribe: withUtm('https://joelagentmap.substack.com/subscribe'),
   // 購買電子書：Portaly 個人頁（1/12 開賣後，首頁可以把它換成主按鈕）
   buy: 'https://portaly.cc/agentmap',
-  newsletter: 'https://joelagentmap.substack.com',
   // 社群
   threads: 'https://www.threads.com/@joelagentmap',
   instagram: 'https://www.instagram.com/joelagentmap/',
