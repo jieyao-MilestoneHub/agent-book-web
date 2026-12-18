@@ -75,22 +75,24 @@
       "playable": true
     },
     {
+      "teaser": "8 passes out of 10: did Xiao Qing get it right?",
       "num": 7,
       "part": 3,
       "name": "Evaluation",
-      "chapter": "Chapter 7: Knowing a change made it better",
-      "hook": "You changed one line about tone. How do you know nothing else broke?",
-      "lab": "Switch the tone from “friendly” to “concise”, run the test set once, and find the question that got worse.",
-      "playable": false
+      "chapter": "Chapter 7: One right answer doesn’t count",
+      "hook": "“The score says it got better, but customers say it got harder to use. Which do you trust?”",
+      "lab": "Ask the jacket question 10 times and count how often she gives the last day. Then change “friendly” to “concise” in the system prompt, rerun everything, and find the question that got worse.",
+      "playable": true
     },
     {
+      "teaser": "On another framework, if the customer presses Cancel, does the return still get created?",
       "num": 8,
       "part": 3,
       "name": "Frameworks",
-      "chapter": "Chapter 8: One assistant, three frameworks",
-      "hook": "After switching frameworks, what stayed the same?",
-      "lab": "Take one “return plus human handoff” flow and see where each of three frameworks puts it.",
-      "playable": false
+      "chapter": "Chapter 8: From one model to a whole agent",
+      "hook": "“Claude Code, Claude Duet and support chatbots are all called agents. Are they the same kind of thing?”",
+      "lab": "Write the same shoe return with LangGraph, the OpenAI Agents SDK and Google ADK. See what keeps the return from being created when the customer cancels or the model skips a step.",
+      "playable": true
     },
     {
       "num": 9,

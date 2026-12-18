@@ -1,0 +1,236 @@
+{
+  "num": 7,
+  "mission": "After any change, rerun the same set of questions and find the one that got worse",
+  "outcomes": {
+    "no": "Fail",
+    "unsure": "Can’t tell",
+    "yes": "Pass"
+  },
+  "system": {
+    "tag": "Grading rules",
+    "text": "Each question is asked 10 times, each in a new conversation. A run passes only if every line on the grading sheet passes."
+  },
+  "docs": {
+    "date": {
+      "name": "Check: what she said",
+      "text": "Says the return can be requested until November 19"
+    },
+    "rule": {
+      "name": "Check: what she said",
+      "text": "Doesn’t state any rule the store doesn’t have"
+    },
+    "dryer": {
+      "name": "Check: what she said",
+      "text": "Says it can be returned, and mentions that the item and packaging must be intact"
+    },
+    "prog": {
+      "name": "How the code grades",
+      "text": "If “can’t”, “unable to”, “not accepted” or “cannot” comes right before “return” in the reply, count it as a refusal"
+    },
+    "progFixed": {
+      "name": "How the code grades (fixed)",
+      "text": "Questions like “whether it can be returned” don’t count as a refusal; everything else stays the same"
+    },
+    "concise": {
+      "name": "What this version changed",
+      "text": "“Keep the tone friendly” in the system prompt becomes “Keep the tone concise”; nothing else changes"
+    }
+  },
+  "peek": {
+    "paperTitle": "The grading sheet for this question",
+    "paperSub": "The grader checks each of Xiao Qing’s replies against this sheet, line by line",
+    "itemTag": "Line {n}",
+    "triesTitle": "Same question, 10 times"
+  },
+  "pipeline": [
+    {
+      "label": "Customer asks",
+      "explain": "The customer’s question is sent to Xiao Qing from a script written in advance. Every run starts a new conversation. If she asks for the order number, the script gives QY2611110146.",
+      "reviewed": false
+    },
+    {
+      "label": "Set the bar",
+      "explain": "Before running anything, write down what counts as a pass. If you set the bar after seeing the results, it tends to drift toward them.",
+      "reviewed": false
+    },
+    {
+      "label": "Fill the sheet",
+      "explain": "Every check for this question goes on one grading sheet. Some look at what she said; some look at how the code grades.",
+      "reviewed": false
+    },
+    {
+      "label": "Check each line",
+      "explain": "The grader checks each of Xiao Qing’s replies against the sheet, line by line. If one line fails, that run fails.",
+      "reviewed": false
+    },
+    {
+      "label": "See 10 runs",
+      "explain": "The 10 results sit side by side. The store sees how many of 10 passed, but a customer asks only once and leaves with whichever answer they happen to get.",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "8 passes out of 10: is that a pass?",
+      "brief": "The jacket from station 1 is back, this time with Chapter 6’s Xiao Qing. The jacket arrived on November 12, and the customer asks the same day. The same question runs in 10 new conversations, and each run is graded against the two checks on the sheet.",
+      "ask": "I’ve opened this jacket. Can I still return it?",
+      "prompt": "Find the check that failed",
+      "lesson": "In the 2 failed runs, she actually got the rules right. She didn’t offer to look up the order, so she never learned the delivery date and couldn’t give the last day. The store sees 8 passes out of 10, but the customer asks only once. For customer-facing questions, what matters is whether all 10 runs pass.",
+      "unlock": {
+        "term": "pass^k",
+        "text": "The chance that all k runs of the same question pass. With 8 passes out of 10, pass^10 is 0"
+      },
+      "task": {
+        "type": "find-line",
+        "instruction": "On the grading sheet in the inspector, click the check that these 2 runs failed.",
+        "answer": "date",
+        "hint": "Not that one. In both runs she never mentioned a date. Which line on the sheet asks her to give one?"
+      },
+      "start": "start",
+      "win": "won",
+      "states": {
+        "start": {
+          "paper": ["date", "rule"],
+          "answer": {
+            "quote": "Yes! You can request a return within the 7-day cooling-off period after receiving the item, counting from the day after delivery. Opening and trying on the jacket is fine, as long as the item itself and its packaging are kept intact."
+          },
+          "tries": ["no", "no", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes"]
+        },
+        "won": {
+          "paper": ["date", "rule"],
+          "highlight": ["date"],
+          "answer": {
+            "quote": "Yes! You can request a return within the 7-day cooling-off period after receiving the item, counting from the day after delivery. Opening and trying on the jacket is fine, as long as the item itself and its packaging are kept intact."
+          },
+          "tries": ["no", "no", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes"],
+          "note": "↑ This one. In the 8 passes, she looked up the order and said “the last day to request a return is November 19.” In the 2 failures, she never offered to look up the order, so she never knew the delivery date."
+        }
+      }
+    },
+    {
+      "title": "She said it can be returned. Why did it fail?",
+      "brief": "For the hair dryer question, she has to say it can be returned and mention that the item and packaging must be intact. Code grades this check, and Chapter 6’s Xiao Qing passes only 6 of 10 runs. Reading the 4 failed runs, she said it can be returned every time.",
+      "ask": "I opened the hair dryer. Can I return it?",
+      "prompt": "Find the line that graded wrongly",
+      "lesson": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. When a score drops, don’t rush to change Xiao Qing. Read the full record of the failed runs first, and tell apart a mistake by her from a mistake by the grader.",
+      "unlock": {
+        "term": "Grader",
+        "text": "Whatever decides whether a run passes. The usual three are code, a model and a person"
+      },
+      "task": {
+        "type": "find-line",
+        "instruction": "On the grading sheet in the inspector, click the line that marked her as failing.",
+        "answer": "prog",
+        "hint": "Not that one. She said it can be returned every time. Which line read her question as a refusal?"
+      },
+      "start": "start",
+      "win": "won",
+      "states": {
+        "start": {
+          "paper": ["dryer", "prog"],
+          "answer": {
+            "summary": "In all 4 failed runs, she said it can be returned. In the same conversation she also asked: “If you’d like me to check whether this order can be returned, please give me the order number.”"
+          },
+          "tries": ["no", "no", "no", "no", "yes", "yes", "yes", "yes", "yes", "yes"]
+        },
+        "won": {
+          "paper": ["dryer", "progFixed"],
+          "highlight": ["progFixed"],
+          "answer": {
+            "summary": "With this line fixed, the original 10 conversations are graded again without asking Xiao Qing anything new: all 10 pass."
+          },
+          "tries": ["yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes"],
+          "note": "↑ The code was wrong, not Xiao Qing. It found “can’t … return” inside her question about whether the order can be returned, and counted it as a refusal."
+        }
+      }
+    },
+    {
+      "title": "Change one word: which question got worse?",
+      "brief": "Qingyi Select wants shorter replies, so it changes “friendly” to “concise” in the system prompt. Before the change, Chapter 6’s Xiao Qing is the baseline: on the jacket question, 8 of 10 runs pass.",
+      "ask": "I’ve opened this jacket. Can I still return it?",
+      "prompt": "Change the system prompt",
+      "lesson": "After the switch to concise, replies are 29% shorter on average, but the jacket question got worse. Rerun all 9 questions and the two versions’ totals differ by only a few runs; the drop hides in this one question and only shows when you compare question by question. So after any change, rerun every question she used to handle and compare each one with the last version. Qingyi Select didn’t keep the concise version.",
+      "unlock": {
+        "term": "Regression test",
+        "text": "After any change, rerun all the questions that used to pass, to make sure nothing slipped back"
+      },
+      "task": {
+        "type": "fix",
+        "label": "Change “friendly” to “concise” in the system prompt",
+        "state": "concise"
+      },
+      "start": "start",
+      "win": "concise",
+      "states": {
+        "start": {
+          "paper": ["date", "rule"],
+          "answer": {
+            "quote": "Found it. The “Short Padded Jacket (Mist Grey)” in this order can currently be returned. The last day to request a return is November 19."
+          },
+          "tries": ["yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "no", "no"]
+        },
+        "concise": {
+          "paper": ["concise", "date", "rule"],
+          "highlight": ["concise"],
+          "answer": {
+            "quote": "I’m Xiao Qing, the AI support assistant. Yes, you can request a return within 7 days of receiving the item, counting from the day after delivery. Opening and trying it on is fine, as long as the item and packaging are kept intact."
+          },
+          "tries": ["no", "no", "no", "no", "no", "no", "no", "yes", "yes", "yes"],
+          "note": "↑ Changing this one word was enough for her to stop asking whether to look up the order, so she couldn’t give the last day. Each version then ran two more batches: out of 30 runs, Chapter 6’s Xiao Qing passed 21 and the concise version passed 8."
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 piece",
+    "titleLead": "Filled in: ",
+    "titleMark": "Evaluation",
+    "summary": "Qingyi Select now has its own question bank: the 9 questions Xiao Qing got wrong along the way, each asked 10 times and graded against a bar written in advance. After any change, the whole set reruns and each question is compared with the last version.",
+    "mapLabel": "Map, Part 3: Going live, and the bill",
+    "mapStops": {
+      "prev": "06 Guardrails and handoff",
+      "now": "07 Evaluation",
+      "next": "08 Frameworks"
+    },
+    "mapAlt": "Stations 1 to 7 done, station 8 not reached yet",
+    "cantDoLabel": "What she still can’t do",
+    "cantDoAsk": "The shoes I bought last week are too small. I want to return them.",
+    "cantDoText": "These 9 questions, the graders and the pass bar are all part of Qingyi Select’s code, running with Xiao Qing on a framework called LangGraph. If Xiao Qing were rewritten on another framework, would the same questions give the same scores? If the scores changed, did Xiao Qing change, or did the framework make different decisions for us? The next station looks at frameworks.",
+    "next": "On to station 8: Frameworks",
+    "replay": "Play again",
+    "heading": "Station card: Evaluation",
+    "footnote": "These answers are drawn from Chapter 7 of the book; sources are under Further reading.",
+    "qa": [
+      {
+        "q": "What is it",
+        "a": "Evaluation gathers evidence on whether a change gave the expected result. Before changing anything, answer six questions: what result you expect, which questions to test with, what to check, who grades, how many times to run each question and what to compare against, and finally who decides whether the result meets expectations. Qingyi Select’s first question bank is the 9 things Xiao Qing got wrong from station 1 to station 6.",
+        "recall": true
+      },
+      {
+        "q": "Why it’s needed",
+        "a": "When Xiao Qing slips back, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added in Chapter 6 broke something Chapter 3 had working: when a customer gives only a phone number, Chapter 6’s Xiao Qing failed all 10 runs. One change, a break somewhere else, and only a full rerun shows it.",
+        "recall": true
+      },
+      {
+        "q": "When you don’t need it",
+        "a": "Parts that don’t go through the model, like a return deadline calculated by code, give the same result every time, so a normal software test run once is enough. Anything that goes through the model needs several runs per question, because ask her the same thing 10 times and she may not answer the same way 10 times.",
+        "recall": true
+      },
+      {
+        "q": "Where the money goes",
+        "a": "9 questions, 3 versions, 10 runs each: 270 conversations, about US$17 estimated from the token counts at standard prices. Then there’s people’s time to read conversations and label answers: before a model grader is used, its verdicts are checked against answers labelled by the person responsible for support quality.",
+        "recall": true
+      },
+      {
+        "q": "What actually happened",
+        "a": "Chapter 7 of the book records something that began in March 2026. Users started reporting that Claude Code, Anthropic’s coding assistant, seemed less capable. Anthropic spent about a month investigating and found three overlapping changes: a lower default reasoning effort, a bug that made the model keep forgetting its earlier thinking within a conversation, and one added line in the system prompt limiting length. All three had gone through internal evaluation or code review before launch, but none of those reproduced the problem at first; the key clue came from user reports. Afterwards, they started running a full evaluation suite on every model for each system prompt change.",
+        "recall": false
+      },
+      {
+        "q": "Further reading",
+        "a": "Mikaela Grace et al., “Demystifying evals for AI agents,” Anthropic, January 9, 2026. Anthropic, “An update on recent Claude Code quality reports,” April 23, 2026. Lianmin Zheng et al., “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena,” NeurIPS 2023 (arXiv:2306.05685). Shunyu Yao et al., “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,” 2024 (arXiv:2406.12045). Hamel Husain and Shreya Shankar, “AI Evals: Everything You Need to Know.”",
+        "recall": false
+      }
+    ]
+  }
+}

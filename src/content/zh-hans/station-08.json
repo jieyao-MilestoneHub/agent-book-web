@@ -1,0 +1,282 @@
+{
+  "num": 8,
+  "mission": "同一趟退鞋子换三套框架写，找出每一套要写程序的人自己守住哪一步",
+  "outcomes": {
+    "no": "照样建了",
+    "unsure": "只靠模型",
+    "yes": "程序守住"
+  },
+  "system": {
+    "tag": "这一趟",
+    "text": "顾客说鞋子太小想退。分流的 Agent 交给退换货专员；专员查资格，建立退货单之前要先停下来，等顾客按确认或取消。"
+  },
+  "docs": {
+    "lg": {
+      "name": "LangGraph",
+      "text": "每一步接到哪一步，由写程序的人画成一张图；停下来、存下进度、接回去，是框架写好的"
+    },
+    "lgPlain": {
+      "name": "确认之后的那一条线",
+      "text": "add_edge(\"confirm\", \"run_tool\")：普通的边，confirm 一结束就接到执行工具"
+    },
+    "lgCond": {
+      "name": "确认之后的那一条线",
+      "text": "add_conditional_edges(\"confirm\", after_confirm, …)：条件边，收到确认才接到执行工具，收到取消就回到退换货专员"
+    },
+    "cancel": {
+      "name": "顾客的答案",
+      "text": "在确认画面按了“取消”"
+    },
+    "sdk": {
+      "name": "OpenAI Agents SDK",
+      "text": "呼叫模型、执行工具、判断下一步，都写在 SDK 的 Runner 里；写程序的人只写几份设置"
+    },
+    "sdkOff": {
+      "name": "建立退货单的工具",
+      "text": "function_tool(create_return)：没有标 needs_approval，默认不停下来"
+    },
+    "sdkOn": {
+      "name": "建立退货单的工具",
+      "text": "function_tool(create_return, needs_approval=True)：执行前停下来，等顾客确认"
+    },
+    "adk": {
+      "name": "Google ADK",
+      "text": "循环写在每个 LlmAgent 里，另外在模型和工具的前后，留了六个可以挂上检查的位置"
+    },
+    "adkInstr": {
+      "name": "退换货专员的指示",
+      "text": "先查资格，再建立退货单"
+    },
+    "adkCb": {
+      "name": "执行工具前的检查（callback）",
+      "text": "还没查过资格，就不让建立退货单执行，回给模型“还没确认退货资格”"
+    },
+    "adkSkip": {
+      "name": "模型这一步",
+      "text": "一开始就呼叫建立退货单，还没查过资格"
+    }
+  },
+  "peek": {
+    "shelfTitle": "三套框架",
+    "shelfSub": "这一关用的那一套亮起来",
+    "paperTitle": "框架照着跑的那几行",
+    "paperSub": "同一趟退鞋子，换的只有框架和写程序的人写下的那几行",
+    "itemTag": "第 {n} 项",
+    "triesTitle": "照剧本跑 1 次"
+  },
+  "shelf": {
+    "total": 3,
+    "more": 0
+  },
+  "pipeline": [
+    {
+      "label": "顾客问",
+      "explain": "顾客说鞋子太小想退。三关都走同一趟流程，换的只有框架和写法。",
+      "reviewed": false
+    },
+    {
+      "label": "选框架",
+      "explain": "这一关用哪一套框架写，就由那一套负责呼叫模型、执行工具、判断下一步。",
+      "reviewed": false
+    },
+    {
+      "label": "照框架跑",
+      "explain": "分流的 Agent 先把顾客交给退换货专员。专员查资格，接着要建立退货单。",
+      "reviewed": false
+    },
+    {
+      "label": "到建单那一步",
+      "explain": "走到建立退货单这一步，会不会停下来、顾客的答案怎么处理，就看纸上这几行。",
+      "reviewed": false
+    },
+    {
+      "label": "看结果",
+      "explain": "模型换成照剧本回应的假模型，每次结果都一样，所以只跑 1 次。这里看的是框架怎么跑，不代表真实的模型每次都会这样决定。",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "顾客按了取消，退货单建了没有？",
+      "brief": "同一趟退鞋子，先用 LangGraph 写。LangGraph 要写程序的人把每一步接到哪一步，画成一张图。流程停在建立退货单之前，顾客按了取消。接下来往哪里走，要看确认之后那一条线怎么画。",
+      "ask": "鞋子太小想退",
+      "prompt": "替确认之后选一条线",
+      "lesson": "停下来、存下进度、接回去，是 LangGraph 写好的。顾客按了取消该往哪里走，LangGraph 不会替写程序的人决定。少画一条条件边，这张图照样能跑、不会报错，只有顾客会发现后台多了一张退货单。",
+      "unlock": {
+        "term": "执行环境（runtime）",
+        "text": "让 Agent 在正式上线的系统里跑得下去的程序：停下来等人、存下做到哪里、中断后接着跑。LangChain 把 LangGraph 归在这一类"
+      },
+      "task": {
+        "type": "choose",
+        "options": [
+          {
+            "id": "plain",
+            "label": "画一条普通的边，确认后直接接到执行工具",
+            "state": "plain"
+          },
+          {
+            "id": "cond",
+            "label": "画一条条件边，先看顾客按了什么",
+            "state": "cond"
+          }
+        ]
+      },
+      "start": "start",
+      "win": "cond",
+      "states": {
+        "start": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["lg", "lgPlain", "cancel"],
+          "answer": {
+            "summary": "顾客按了取消，建立退货单照样执行。后台多出一张她没要的退货单。"
+          },
+          "tries": ["no"]
+        },
+        "plain": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["lg", "lgPlain", "cancel"],
+          "answer": {
+            "summary": "顾客按了取消，建立退货单照样执行。后台多出一张她没要的退货单。"
+          },
+          "tries": ["no"],
+          "note": "↑ 普通的边不看顾客按了什么，confirm 一结束就接到执行工具。再选一次。"
+        },
+        "cond": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["lg", "lgCond", "cancel"],
+          "highlight": ["lgCond"],
+          "answer": {
+            "summary": "顾客按了取消，建立退货单没有执行。程序写下一则“顾客没有确认，没有执行”，条件边看到这一则，把流程送回退换货专员，模型读了再回复顾客。"
+          },
+          "tries": ["yes"],
+          "note": "↑ 条件边先看顾客的答案：收到确认才接到执行工具，收到取消就回到退换货专员。"
+        }
+      }
+    },
+    {
+      "title": "少打开一个开关，会怎样？",
+      "brief": "同一趟改用 OpenAI Agents SDK 写。循环写在 SDK 里，写程序的人只写几份设置。这一次，建立退货单的工具上什么都没有标。",
+      "ask": "鞋子太小想退",
+      "prompt": "打开那个开关",
+      "lesson": "框架做好的机制，要写程序的人打开才会生效。没打开，框架不会报错，也不会提醒。打开之后，顾客按了取消就不执行，这一段 SDK 一开始就写好了，不必多写。",
+      "unlock": {
+        "term": "框架（framework）",
+        "text": "别人先写好、每个 Agent 都要的那批程序：把内容送给模型、执行模型要呼叫的工具、判断该不该停"
+      },
+      "task": {
+        "type": "fix",
+        "label": "在建立退货单的工具上标 needs_approval=True",
+        "state": "on"
+      },
+      "start": "start",
+      "win": "on",
+      "states": {
+        "start": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["sdk", "sdkOff"],
+          "answer": {
+            "summary": "模型一决定要退，Runner 就照常执行，退货单直接建好。画面上没有跳出确认按钮，顾客连按取消的机会都没有。"
+          },
+          "tries": ["no"],
+          "note": "↑ 这个开关默认是关的。没标的工具，Runner 收到呼叫就执行。"
+        },
+        "on": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["sdk", "sdkOn", "cancel"],
+          "highlight": ["sdkOn"],
+          "answer": {
+            "summary": "流程停在建立退货单之前。顾客按了取消，建立退货单没有执行；模型收到“Tool execution was not approved.”，接着写出回复。"
+          },
+          "tries": ["yes"],
+          "note": "↑ 标了之后，Runner 不执行，先停下来等顾客确认。顾客按取消，SDK 改把一句“没有核准”交给模型。"
+        }
+      }
+    },
+    {
+      "title": "模型跳过查资格，谁挡得住？",
+      "brief": "同一趟改用 Google ADK 写。退换货专员的指示里写着“先查资格，再建立退货单”。Google 在 ADK 2.0 的说明文章里列出的问题，就有模型会跳过步骤。",
+      "ask": "鞋子太小想退",
+      "prompt": "动手加一道检查",
+      "lesson": "指示写的是希望模型怎么做，照不照做要看模型自己。callback 是程序在每一次执行工具之前都检查一次。会改资料的动作有先后的规矩，就把规矩写在程序里。",
+      "task": {
+        "type": "fix",
+        "label": "在执行工具前的位置，挂上查过资格才放行的检查",
+        "state": "cb"
+      },
+      "start": "start",
+      "win": "cb",
+      "states": {
+        "start": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["adk", "adkInstr", "adkSkip"],
+          "answer": {
+            "summary": "这一次，假模型照剧本一开始就呼叫建立退货单，跳过了查资格。规矩只写在指示里，挡不挡得住，要看模型自己。"
+          },
+          "tries": ["unsure"]
+        },
+        "cb": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["adk", "adkInstr", "adkCb", "adkSkip"],
+          "highlight": ["adkCb"],
+          "answer": {
+            "summary": "检查挡下第一次呼叫，回给模型“还没确认退货资格”。模型改去查资格，再呼叫一次建立退货单，这次才建立。模型一共被呼叫 4 次。"
+          },
+          "tries": ["yes"],
+          "note": "↑ 这个位置 ADK 叫 callback。它挂在执行工具之前，还没查过资格，建立退货单就不会执行。"
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 块拼图",
+    "titleLead": "补上了：",
+    "titleMark": "框架",
+    "summary": "同一趟退鞋子换三套框架写，前七站的做法都还成立。换框架改变的只有两件事：哪些程序不必自己写，以及哪些地方框架已经先选好了默认的做法。",
+    "mapLabel": "地图　第三部 上线与帐单",
+    "mapStops": {
+      "prev": "07 评估",
+      "now": "08 框架",
+      "next": "09 上线之后"
+    },
+    "mapAlt": "第 1 到 8 站已走过，第 9 站还没走到",
+    "cantDoLabel": "她还做不到的事",
+    "cantDoAsk": "其实我想换大一号。",
+    "cantDoText": "分流多呼叫一次模型、循环多转一圈、入口和出口各多一次检查，都会写进帐单，也会变成顾客多等的秒数。这一趟退换货要花多少钱、顾客要等几秒，要到最后一站上线之后才算得出来。",
+    "next": "前往第 9 站：上线之后",
+    "replay": "再玩一次",
+    "heading": "站卡　框架",
+    "footnote": "各题内容整理自书中第 8 章，出处见延伸阅读。",
+    "qa": [
+      {
+        "q": "它是什么",
+        "a": "别人先写好的一套程序，把每个 Agent 都要的机制包起来：呼叫模型、执行工具、一圈一圈往下做、停下来等确认、确认后接着跑。LangChain 照这类程序先做好了哪些事，分成三类：框架写好每个 Agent 都要的那批程序；执行环境负责上线之后的事，例如停下来等人、主机重开后接着做；agent harness 连规划工具、档案系统和子代理都先准备好。",
+        "recall": true
+      },
+      {
+        "q": "为什么需要",
+        "a": "停下来等确认、存下进度、确认后接着跑，自己写很容易漏一条路。用了框架，也要知道它替写程序的人决定了什么。同一趟退鞋子有五个环节：接手、循环、岔路、停下来、按取消。在三套框架里，有的是框架内建，有的要打开设置，有的要自己写。任何一处没做对，后果都落在顾客身上。",
+        "recall": true
+      },
+      {
+        "q": "什么时候不需要",
+        "a": "步骤写程序时就能确定的题目，例如问运费，直接呼叫模型的 API 就够。公司规定不能用外部套件时，五个环节都要自己写。一份研究深入访谈 20 个已上线的团队，17 个直接呼叫模型的 API、整套自己写。",
+        "recall": true
+      },
+      {
+        "q": "钱会花在哪",
+        "a": "LangGraph、OpenAI Agents SDK、Google ADK 的授权都能商用，不收授权费。钱花在框架的默认值放行的模型呼叫，例如 ADK 一次执行最多可以呼叫模型 500 次。另一笔是版本升级时改程序的人力：OpenAI Agents SDK 到 2026 年 12 月还是 0.27 版，官方写明版本号第二码往上加，就可能有破坏性改动。",
+        "recall": true
+      },
+      {
+        "q": "真实系统怎么做",
+        "a": "书中第 8 章整理了几个例子。LangChain 写的客户个案说，Klarna 的客服助理用 LangGraph 分流顾客的请求、处理不同的任务。Google 发表 ADK 时说，它就是自家产品里的 Agent 用的那一套，点名的产品包括客服产品 Customer Engagement Suite。另一方面，UC Berkeley、Stanford、IBM Research 等单位的研究者深入访谈 20 个已上线的团队，17 个没用框架，理由是弹性、简单和资安。",
+        "recall": false
+      },
+      {
+        "q": "延伸阅读",
+        "a": "LangChain，〈Runtimes, frameworks, and harnesses〉，LangChain 文件。Harrison Chase，〈Agent Frameworks, Runtimes, and Harnesses- oh my!〉，LangChain 部落格，2025 年 10 月 25 日。Erik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。Melissa Z. Pan 等，〈Measuring Agents in Production〉，2025 年（arXiv:2512.04123）。Swapnil Agarwal 等，〈Why we built ADK 2.0〉，Google Developers Blog，2026 年 7 月 1 日。",
+        "recall": false
+      }
+    ]
+  }
+}

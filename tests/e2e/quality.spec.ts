@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-/** 開放的站：第 1 到 6 站，每站有站內頁和站卡頁。 */
-const OPEN = ['01', '02', '03', '04', '05', '06'];
+/** 開放的站：第 1 到 8 站，每站有站內頁和站卡頁。 */
+const OPEN = ['01', '02', '03', '04', '05', '06', '07', '08'];
 const PAGES = ['/', ...OPEN.flatMap((n) => [`/stations/${n}/`, `/stations/${n}/card/`])];
 const LOCALES = ['', '/zh-hans', '/en'];
 const ALL = LOCALES.flatMap((l) => PAGES.map((p) => `${l}${p}`));

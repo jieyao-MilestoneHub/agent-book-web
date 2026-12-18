@@ -21,9 +21,9 @@ test('第一次來：首頁只給一條路，右邊說明每站怎麼走', async
   await expect(page.locator('[data-returning]')).toBeHidden();
   await expect(page.locator('.site-head .btn')).toHaveCount(0);
   // 開放的站不能標成製作中
-  for (const n of [2, 3, 4, 5, 6])
+  for (const n of [2, 3, 4, 5, 6, 7, 8])
     await expect(page.locator(`[data-stop="${n}"]`)).toHaveAttribute('data-status', 'open');
-  await expect(page.locator('[data-stop="7"]')).toHaveAttribute('data-status', 'soon');
+  await expect(page.locator('[data-stop="9"]')).toHaveAttribute('data-status', 'soon');
 });
 
 test('一步一步走完第 2 站，回地圖看到進度', async ({ page }) => {

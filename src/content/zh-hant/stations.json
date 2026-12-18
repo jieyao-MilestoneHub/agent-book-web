@@ -75,22 +75,24 @@
       "playable": true
     },
     {
+      "teaser": "問 10 次過了 8 次，小晴算是答對了嗎？",
       "num": 7,
       "part": 3,
       "name": "評估",
-      "chapter": "第 7 章　怎麼知道改版變好",
-      "hook": "改了一句語氣，怎麼知道沒有改壞別的？",
-      "lab": "把語氣從「親切」改成「簡潔」，跑一次測試集，找出哪一題變差。",
-      "playable": false
+      "chapter": "第 7 章　答對一次不算數",
+      "hook": "「分數說變好了，顧客卻說變難用了，該信誰？」",
+      "lab": "同一句外套的問題問 10 次，看她幾次說得出最後一天。再把系統提示的「親切」改成「簡潔」，整批重跑，找出哪一題變差。",
+      "playable": true
     },
     {
+      "teaser": "換一套框架寫，顧客按了取消，退貨單還會照樣建立嗎？",
       "num": 8,
       "part": 3,
       "name": "框架",
-      "chapter": "第 8 章　同一個客服，三個框架",
-      "hook": "換了框架，什麼沒有變？",
-      "lab": "同一段「退貨＋轉真人」流程，看三個框架各把它放在哪裡。",
-      "playable": false
+      "chapter": "第 8 章　從一個模型到一整套 Agent",
+      "hook": "「Claude Code、Claude Duet、客服機器人都叫 Agent，它們是同一種東西嗎？」",
+      "lab": "同一趟退鞋子，分別用 LangGraph、OpenAI Agents SDK、Google ADK 寫。看顧客按了取消、模型跳過步驟時，是誰守住退貨單。",
+      "playable": true
     },
     {
       "num": 9,
