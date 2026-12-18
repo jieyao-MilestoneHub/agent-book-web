@@ -17,8 +17,8 @@
       "tag": "Docs"
     },
     "doc2": {
-      "name": "The other document pulled out",
-      "text": "The second passage retrieved from the customer’s question. The test log kept only the token counts, not which passage this was.",
+      "name": "The other retrieved document (simulated)",
+      "text": "The test log didn’t keep which passage this was, so this line stands in for it. You can rerun the retrieval with the book’s test code: github.com/jieyao-MilestoneHub/agent-book (public when the book is published).",
       "tag": "Docs"
     },
     "tools": {
