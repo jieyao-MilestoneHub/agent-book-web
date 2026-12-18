@@ -1,0 +1,282 @@
+{
+  "num": 8,
+  "mission": "Write the same shoe return with three frameworks, and find the step that each one leaves to the person writing the code",
+  "outcomes": {
+    "no": "Still created",
+    "unsure": "Left to the model",
+    "yes": "Code held"
+  },
+  "system": {
+    "tag": "This run",
+    "text": "The customer says the shoes are too small and wants to return them. The triage agent hands over to the returns specialist, which checks eligibility and must stop before creating the return, waiting for the customer to confirm or cancel."
+  },
+  "docs": {
+    "lg": {
+      "name": "LangGraph",
+      "text": "The person writing the code draws which step leads to which as a graph; stopping, saving progress and resuming are built into the framework"
+    },
+    "lgPlain": {
+      "name": "The line after confirmation",
+      "text": "add_edge(\"confirm\", \"run_tool\"): a normal edge; as soon as confirm finishes, it goes to running the tool"
+    },
+    "lgCond": {
+      "name": "The line after confirmation",
+      "text": "add_conditional_edges(\"confirm\", after_confirm, …): a conditional edge; only a confirmation goes on to running the tool, and a cancel goes back to the returns specialist"
+    },
+    "cancel": {
+      "name": "The customer’s answer",
+      "text": "Pressed “Cancel” on the confirmation screen"
+    },
+    "sdk": {
+      "name": "OpenAI Agents SDK",
+      "text": "Calling the model, running tools and deciding the next step all live in the SDK’s Runner; the person writing the code only writes a few settings"
+    },
+    "sdkOff": {
+      "name": "The create-return tool",
+      "text": "function_tool(create_return): no needs_approval flag, so by default it doesn’t stop"
+    },
+    "sdkOn": {
+      "name": "The create-return tool",
+      "text": "function_tool(create_return, needs_approval=True): stops before running and waits for the customer to confirm"
+    },
+    "adk": {
+      "name": "Google ADK",
+      "text": "The loop lives inside each LlmAgent, with six places before and after the model and the tools where checks can be hooked in"
+    },
+    "adkInstr": {
+      "name": "The returns specialist’s instructions",
+      "text": "Check eligibility first, then create the return"
+    },
+    "adkCb": {
+      "name": "Check before a tool runs (callback)",
+      "text": "If eligibility hasn’t been checked, don’t let create-return run, and tell the model “return eligibility not confirmed yet”"
+    },
+    "adkSkip": {
+      "name": "The model’s step",
+      "text": "Calls create-return right away, before checking eligibility"
+    }
+  },
+  "peek": {
+    "shelfTitle": "Three frameworks",
+    "shelfSub": "The one used in this level lights up",
+    "paperTitle": "The lines the framework runs",
+    "paperSub": "Same shoe return; only the framework and the lines written for it change",
+    "itemTag": "Item {n}",
+    "triesTitle": "One scripted run"
+  },
+  "shelf": {
+    "total": 3,
+    "more": 0
+  },
+  "pipeline": [
+    {
+      "label": "Customer asks",
+      "explain": "The customer says the shoes are too small and wants to return them. All three levels follow the same flow; only the framework and the code change.",
+      "reviewed": false
+    },
+    {
+      "label": "Pick a framework",
+      "explain": "Whichever framework this level uses is what calls the model, runs the tools and decides the next step.",
+      "reviewed": false
+    },
+    {
+      "label": "Run the framework",
+      "explain": "The triage agent hands the customer to the returns specialist. The specialist checks eligibility, then moves to create the return.",
+      "reviewed": false
+    },
+    {
+      "label": "Reach the return step",
+      "explain": "At the create-return step, whether it stops and what happens with the customer’s answer depend on the lines on this page.",
+      "reviewed": false
+    },
+    {
+      "label": "See the result",
+      "explain": "The model is replaced by a scripted stand-in that gives the same result every time, so it runs once. This shows how the framework runs, not what a real model would decide every time.",
+      "reviewed": false
+    }
+  ],
+  "levels": [
+    {
+      "title": "The customer pressed Cancel. Was the return created?",
+      "brief": "The same shoe return, written first with LangGraph. LangGraph has the person writing the code draw which step leads to which as a graph. The flow stops before creating the return, and the customer presses Cancel. Where it goes next depends on how the line after confirmation is drawn.",
+      "ask": "My shoes are too small. I want to return them.",
+      "prompt": "Pick the line after confirmation",
+      "lesson": "Stopping, saving progress and resuming are built into LangGraph. Where to go when the customer presses Cancel is something LangGraph doesn’t decide for you. Leave out one conditional edge and the graph still runs without an error; only the customer notices an extra return in the system.",
+      "unlock": {
+        "term": "Runtime",
+        "text": "The software that keeps an agent running in a live system: stopping to wait for a person, saving progress and picking up after an interruption. LangChain puts LangGraph in this group"
+      },
+      "task": {
+        "type": "choose",
+        "options": [
+          {
+            "id": "plain",
+            "label": "Draw a normal edge straight to running the tool after confirmation",
+            "state": "plain"
+          },
+          {
+            "id": "cond",
+            "label": "Draw a conditional edge that first checks what the customer pressed",
+            "state": "cond"
+          }
+        ]
+      },
+      "start": "start",
+      "win": "cond",
+      "states": {
+        "start": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["lg", "lgPlain", "cancel"],
+          "answer": {
+            "summary": "The customer pressed Cancel, but the create-return tool still ran. A return she didn’t want now sits in the system."
+          },
+          "tries": ["no"]
+        },
+        "plain": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["lg", "lgPlain", "cancel"],
+          "answer": {
+            "summary": "The customer pressed Cancel, but the create-return tool still ran. A return she didn’t want now sits in the system."
+          },
+          "tries": ["no"],
+          "note": "↑ A normal edge doesn’t look at what the customer pressed; once confirm finishes, it goes to running the tool. Choose again."
+        },
+        "cond": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["lg", "lgCond", "cancel"],
+          "highlight": ["lgCond"],
+          "answer": {
+            "summary": "The customer pressed Cancel, and the create-return tool didn’t run. The code writes a message saying “the customer didn’t confirm; nothing was run.” The conditional edge sees it and sends the flow back to the returns specialist, and the model reads it before replying."
+          },
+          "tries": ["yes"],
+          "note": "↑ The conditional edge checks the customer’s answer first: only a confirmation goes on to running the tool, and a cancel goes back to the returns specialist."
+        }
+      }
+    },
+    {
+      "title": "What if one switch is left off?",
+      "brief": "The same run, now written with the OpenAI Agents SDK. The loop lives inside the SDK, and the person writing the code only writes a few settings. This time, nothing is flagged on the create-return tool.",
+      "ask": "My shoes are too small. I want to return them.",
+      "prompt": "Turn on the switch",
+      "lesson": "A mechanism the framework provides only works once the person writing the code turns it on. Left off, the framework gives no error and no warning. Once it’s on, not running the tool when the customer cancels is already built into the SDK; nothing more to write.",
+      "unlock": {
+        "term": "Framework",
+        "text": "Code someone else has already written that every agent needs: sending content to the model, running the tools the model calls and deciding when to stop"
+      },
+      "task": {
+        "type": "fix",
+        "label": "Flag the create-return tool with needs_approval=True",
+        "state": "on"
+      },
+      "start": "start",
+      "win": "on",
+      "states": {
+        "start": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["sdk", "sdkOff"],
+          "answer": {
+            "summary": "As soon as the model decides on a return, the Runner runs the tool and the return is created. No confirmation button appears, so the customer never gets a chance to cancel."
+          },
+          "tries": ["no"],
+          "note": "↑ This switch is off by default. The Runner runs any unflagged tool as soon as it’s called."
+        },
+        "on": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["sdk", "sdkOn", "cancel"],
+          "highlight": ["sdkOn"],
+          "answer": {
+            "summary": "The flow stops before creating the return. The customer presses Cancel and the create-return tool doesn’t run; the model receives “Tool execution was not approved.” and writes its reply."
+          },
+          "tries": ["yes"],
+          "note": "↑ With the flag on, the Runner holds the call and waits for the customer. On Cancel, the SDK hands the model a line saying it wasn’t approved."
+        }
+      }
+    },
+    {
+      "title": "The model skips the eligibility check. What stops it?",
+      "brief": "The same run, now written with Google ADK. The returns specialist’s instructions say “check eligibility first, then create the return.” In Google’s write-up on ADK 2.0, one of the listed problems is that models skip steps.",
+      "ask": "My shoes are too small. I want to return them.",
+      "prompt": "Add a check",
+      "lesson": "Instructions say what you hope the model will do; whether it does is up to the model. A callback is code that checks every time, before a tool runs. When an action that changes data has to happen in a certain order, write that rule in code.",
+      "task": {
+        "type": "fix",
+        "label": "Hook a check before tools run that only lets the return through after eligibility is checked",
+        "state": "cb"
+      },
+      "start": "start",
+      "win": "cb",
+      "states": {
+        "start": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["adk", "adkInstr", "adkSkip"],
+          "answer": {
+            "summary": "This time the scripted stand-in calls create-return right away and skips the eligibility check. The rule lives only in the instructions, so whether it holds is up to the model."
+          },
+          "tries": ["unsure"]
+        },
+        "cb": {
+          "shelf": ["lg", "sdk", "adk"],
+          "paper": ["adk", "adkInstr", "adkCb", "adkSkip"],
+          "highlight": ["adkCb"],
+          "answer": {
+            "summary": "The check blocks the first call and tells the model “return eligibility not confirmed yet.” The model checks eligibility, calls create-return again, and only then is the return created. The model was called 4 times in all."
+          },
+          "tries": ["yes"],
+          "note": "↑ ADK calls this spot a callback. It sits before a tool runs, so create-return can’t run until eligibility has been checked."
+        }
+      }
+    }
+  ],
+  "card": {
+    "gained": "+1 piece",
+    "titleLead": "Filled in: ",
+    "titleMark": "Frameworks",
+    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code you don’t have to write yourself, and where the framework has already picked a default for you.",
+    "mapLabel": "Map, Part 3: Going live, and the bill",
+    "mapStops": {
+      "prev": "07 Evaluation",
+      "now": "08 Frameworks",
+      "next": "09 After launch"
+    },
+    "mapAlt": "Stations 1 to 8 done, station 9 not reached yet",
+    "cantDoLabel": "What she still can’t do",
+    "cantDoAsk": "Actually, I’d like one size up.",
+    "cantDoText": "One more model call for routing, one more turn of the loop, one more check each at the entrance and the exit: all of it shows up on the bill, and as extra seconds the customer waits. What this return or exchange costs and how long the customer waits can only be worked out at the last station, after launch.",
+    "next": "On to station 9: After launch",
+    "replay": "Play again",
+    "heading": "Station card: Frameworks",
+    "footnote": "These answers are drawn from Chapter 8 of the book; sources are under Further reading.",
+    "qa": [
+      {
+        "q": "What is it",
+        "a": "A set of code someone else has already written that wraps up what every agent needs: calling the model, running tools, going round the loop, stopping to wait for confirmation and carrying on afterwards. LangChain sorts this kind of code into three groups by what it already does: a framework covers the code every agent needs; a runtime handles what comes after launch, like stopping to wait for a person and carrying on after a server restart; an agent harness also comes with planning tools, a file system and subagents ready to use.",
+        "recall": true
+      },
+      {
+        "q": "Why it’s needed",
+        "a": "Stopping for confirmation, saving progress and carrying on afterwards are easy to get wrong when you write them yourself. With a framework, you also need to know what it decided for you. The same shoe return has five parts: handing over, the loop, branching, stopping and cancelling. Across the three frameworks, some are built in, some need a setting turned on, and some you write yourself. Get any one wrong and the customer pays for it.",
+        "recall": true
+      },
+      {
+        "q": "When you don’t need it",
+        "a": "For questions where the steps are fixed when the code is written, like asking about shipping, calling the model’s API directly is enough. If company rules forbid outside libraries, you write all five parts yourself. One study interviewed 20 teams with agents in production in depth: 17 called the model’s API directly and wrote everything themselves.",
+        "recall": true
+      },
+      {
+        "q": "Where the money goes",
+        "a": "LangGraph, the OpenAI Agents SDK and Google ADK all have licences that allow commercial use, with no licence fee. The money goes to model calls that the framework’s defaults let through; for example, ADK allows up to 500 model calls per run by default. The other cost is people’s time to update code when versions change: as of December 2026 the OpenAI Agents SDK is still at version 0.27, and its docs say a bump in the second number can bring breaking changes.",
+        "recall": true
+      },
+      {
+        "q": "How real systems do it",
+        "a": "Chapter 8 of the book collects a few examples. A customer story written by LangChain says Klarna’s support assistant uses LangGraph to route customer requests and handle different tasks. When Google announced ADK, it said this is the same framework behind agents in its own products, including its customer service product, Customer Engagement Suite. On the other hand, researchers from UC Berkeley, Stanford, IBM Research and others interviewed 20 teams with agents in production in depth: 17 used no framework, citing flexibility, simplicity and security.",
+        "recall": false
+      },
+      {
+        "q": "Further reading",
+        "a": "LangChain, “Runtimes, frameworks, and harnesses,” LangChain docs. Harrison Chase, “Agent Frameworks, Runtimes, and Harnesses- oh my!,” LangChain blog, October 25, 2025. Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, December 19, 2024. Melissa Z. Pan et al., “Measuring Agents in Production,” 2025 (arXiv:2512.04123). Swapnil Agarwal et al., “Why we built ADK 2.0,” Google Developers Blog, July 1, 2026.",
+        "recall": false
+      }
+    ]
+  }
+}
