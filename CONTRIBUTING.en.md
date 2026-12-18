@@ -54,6 +54,7 @@ If the three task types in `station-machine.ts` aren’t enough, open an issue f
 
 - One change per pull request, saying what changed and why.
 - For interface changes, attach before-and-after screenshots (one desktop, one phone).
+- When you change a level, a station card or the home page, fill in the manual checks in the PR template, following the [review criteria](docs/review-criteria.en.md).
 
 ## Project structure
 

@@ -209,7 +209,7 @@
         "ask": "Before changing Xiao Qing, which questions should an evaluation answer?"
       },
       {
-        "q": "Why it’s needed",
+        "q": "Why you need it",
         "a": "When Xiao Qing slips back, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added at station 6 broke something station 3 had working: when a customer gives only a phone number, station 6’s Xiao Qing failed all 10 runs. One change, a break somewhere else, and only a full rerun shows it.",
         "recall": true,
         "ask": "Why can’t you tell from outside when Xiao Qing slips back?"
