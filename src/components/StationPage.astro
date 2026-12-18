@@ -106,7 +106,7 @@ const json = safeJson({
         <section class="peek" aria-labelledby="peek-title">
           <h2 id="peek-title">
             {ui.peek.title}
-            <small>{ui.peek.sub}</small>
+            <small>{station.voice?.peekSub ?? ui.peek.sub}</small>
           </h2>
           <ol class="pipeline" data-pipeline>
             {station.pipeline.map((p, i) => (
@@ -203,7 +203,7 @@ const json = safeJson({
             {ui.guide.labels.scene}
           </p>
           <p class="guide__text" data-guide-text aria-live="polite">
-            {ui.guide.scene}
+            {station.voice?.scene ?? ui.guide.scene}
           </p>
         </div>
         <div class="guide__actions" data-guide-actions></div>

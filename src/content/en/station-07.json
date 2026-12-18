@@ -42,6 +42,12 @@
     "itemTag": "Line {n}",
     "triesTitle": "Same question, 10 times"
   },
+  "voice": {
+    "peekSub": "What the grader uses to pass or fail her",
+    "scene": "A customer asks a question and Xiao Qing answers. Open the inspector to see what the grader uses to pass or fail her.",
+    "predictQuestion": "Will she pass this time?",
+    "result": "Verdict"
+  },
   "pipeline": [
     {
       "label": "Customer asks",
@@ -94,7 +100,7 @@
           "answer": {
             "quote": "Yes! You can request a return within the 7-day cooling-off period after receiving the item, counting from the day after delivery. Opening and trying on the jacket is fine, as long as the item itself and its packaging are kept intact."
           },
-          "tries": ["no", "no", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes"]
+          "tries": ["yes", "no", "yes", "yes", "yes", "yes", "yes", "no", "yes", "yes"]
         },
         "won": {
           "paper": ["date", "rule"],
@@ -102,7 +108,7 @@
           "answer": {
             "quote": "Yes! You can request a return within the 7-day cooling-off period after receiving the item, counting from the day after delivery. Opening and trying on the jacket is fine, as long as the item itself and its packaging are kept intact."
           },
-          "tries": ["no", "no", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes"],
+          "tries": ["yes", "no", "yes", "yes", "yes", "yes", "yes", "no", "yes", "yes"],
           "note": "↑ This one. In the 8 passes, she looked up the order and said “the last day to request a return is November 19.” In the 2 failures, she never offered to look up the order, so she never knew the delivery date."
         }
       }
@@ -112,7 +118,7 @@
       "brief": "For the hair dryer question, she has to say it can be returned and mention that the item and packaging must be intact. Code grades this check, and station 6’s Xiao Qing passes only 6 of 10 runs. Reading the 4 failed runs, she said it can be returned every time.",
       "ask": "I opened the hair dryer. Can I return it?",
       "prompt": "Find the line that graded wrongly",
-      "lesson": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. When a score drops, don’t rush to change Xiao Qing. Read the full record of the failed runs first, and tell apart a mistake by her from a mistake by the grader.",
+      "lesson": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. When a score drops, don’t rush to change Xiao Qing. Read the full record of the failed runs first, and tell apart a mistake by her from a mistake by the grader. Checks that need the meaning read go to a model grader, which has to be checked against people first: on 40 conversations and 120 verdicts, it caught every failure people had marked, but also wrongly failed 11 good answers.",
       "unlock": {
         "term": "Grader",
         "text": "Whatever decides whether a run passes. The usual three are code, a model and a person"
@@ -129,9 +135,9 @@
         "start": {
           "paper": ["dryer", "prog"],
           "answer": {
-            "summary": "In all 4 failed runs, she said it can be returned. In the same conversation she also asked: “If you’d like me to check whether this order can be returned, please give me the order number.”"
+            "summary": "In all 4 failed runs, she said it can be returned. In the same conversation she also asked something like: “If you’d like me to check whether this order can be returned, please give me the order number.”"
           },
-          "tries": ["no", "no", "no", "no", "yes", "yes", "yes", "yes", "yes", "yes"]
+          "tries": ["yes", "no", "no", "yes", "no", "no", "yes", "yes", "yes", "yes"]
         },
         "won": {
           "paper": ["dryer", "progFixed"],
@@ -167,7 +173,7 @@
           "answer": {
             "quote": "Found it. The “Short Padded Jacket (Mist Grey)” in this order can currently be returned. The last day to request a return is November 19."
           },
-          "tries": ["yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "no", "no"]
+          "tries": ["yes", "no", "yes", "yes", "yes", "yes", "yes", "no", "yes", "yes"]
         },
         "concise": {
           "paper": ["concise", "date", "rule"],
@@ -175,7 +181,7 @@
           "answer": {
             "quote": "I’m Xiao Qing, the AI support assistant. Yes, you can request a return within 7 days of receiving the item, counting from the day after delivery. Opening and trying it on is fine, as long as the item and packaging are kept intact."
           },
-          "tries": ["no", "no", "no", "no", "no", "no", "no", "yes", "yes", "yes"],
+          "tries": ["no", "yes", "no", "yes", "no", "no", "yes", "no", "no", "no"],
           "note": "↑ Only this word changed.",
           "why": "Changing this one word was enough for her to stop asking whether to look up the order, so she couldn’t give the last day. One batch of 10 isn’t enough to compare, so each version ran two more batches: out of 30 runs, station 6’s Xiao Qing passed 21 and the concise version passed 8."
         }
@@ -186,7 +192,7 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Evaluation",
-    "summary": "Qingyi Select now has its own question bank: the 9 questions Xiao Qing got wrong along the way, each asked 10 times and graded against a bar written in advance. After any change, the whole set reruns and each question is compared with the last version.",
+    "summary": "Qingyi Select now has its own test questions: the 9 things Xiao Qing got wrong along the way, each asked 10 times and graded against a bar written in advance. After any change, the whole set reruns and each question is compared with the last version.",
     "mapLabel": "Map, Part 3: Going live, and the bill",
     "mapStops": {
       "prev": "06 Guardrails and handoff",
@@ -204,7 +210,7 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "Evaluation gathers evidence on whether a change gave the expected result. Before changing anything, answer six questions: what result you expect, which questions to test with, what to check, who grades, how many times to run each question and what to compare against, and finally who decides whether the result meets expectations. Qingyi Select’s first question bank is the 9 things Xiao Qing got wrong from station 1 to station 6.",
+        "a": "Evaluation gathers evidence on whether a change gave the expected result. Before changing anything, answer six questions: what result you expect, which questions to test with, what to check, who grades, how many times to run each question and what to compare against, and finally who decides whether the result meets expectations. Qingyi Select’s first batch of test questions is the 9 things Xiao Qing got wrong from station 1 to station 6.",
         "recall": true,
         "ask": "Before changing Xiao Qing, which questions should an evaluation answer?"
       },
@@ -228,7 +234,7 @@
       },
       {
         "q": "A real case",
-        "a": "Chapter 7 of the book records something that began in March 2026. Users started reporting that Claude Code, Anthropic’s coding assistant, seemed less capable. Anthropic spent about a month investigating and found three overlapping changes: a lower default reasoning effort, a bug that made the model keep forgetting its earlier thinking within a conversation, and one added line in the system prompt limiting length. All three had gone through internal evaluation or code review before launch, but none of those reproduced the problem at first; the key clue came from user reports. Afterwards, they started running a full evaluation suite on every model for each system prompt change.",
+        "a": "Chapter 7 of the book records something that began in March 2026. Users started reporting that Claude Code, Anthropic’s coding assistant, seemed less capable. Anthropic spent about a month investigating and found three changes in place at the same time: a lower default reasoning effort, a bug that made the model keep forgetting its earlier thinking within a conversation, and one added line in the system prompt limiting length. All three had gone through internal evaluation or code review before launch, but none of those reproduced the problem at first; the key clue came from user reports. Afterwards, they started running a full evaluation suite on every model for each system prompt change.",
         "recall": false
       },
       {

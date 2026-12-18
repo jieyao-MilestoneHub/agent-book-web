@@ -105,6 +105,21 @@ export const stationSchema = z
       /** 清單裡被拿掉的項目旁邊寫什麼；省略時用介面的「篩掉」。 */
       cut: text.optional(),
     }),
+    /**
+     * 這一站換掉介面上的通用說法。多數站的主角是小晴的回答，省略即可；
+     * 透視窗放的不是小晴讀到的紙（例如評分表、框架的程式），或讀者扮演的不是店長時才填。
+     */
+    voice: z
+      .object({
+        peekSub: text.optional(),
+        scene: text.optional(),
+        actChoose: text.optional(),
+        actFix: text.optional(),
+        predictQuestion: text.optional(),
+        /** 揭曉時「她答」那一格的名稱 */
+        result: text.optional(),
+      })
+      .optional(),
     /** 清單裡總共有幾項；moreNames 是畫面上沒列出、可以展開看的其餘項目。沒有清單的站省略。 */
     shelf: z
       .object({ total: z.number().int(), more: z.number().int(), moreNames: z.array(text).optional() })

@@ -102,7 +102,7 @@ export function initStation(): void {
     switch (state.beat) {
       case 'scene':
         label = g.labels.scene;
-        text.push(g.scene);
+        text.push(station.voice?.scene ?? g.scene);
         actions.push(btn(g.open, { 'data-do': 'next', 'data-primary': '' }, true));
         break;
 
@@ -135,7 +135,7 @@ export function initStation(): void {
           text.push(task.instruction);
           if (cur.wrong > 0) text.push(h('span', { class: 'guide__hint' }, task.hint));
         } else if (task.type === 'choose') {
-          text.push(g.actChoose);
+          text.push(station.voice?.actChoose ?? g.actChoose);
           const pick = cur.state !== L.start ? chosen(L, cur) : null;
           task.options.forEach((o, i) =>
             actions.push(
@@ -155,7 +155,7 @@ export function initStation(): void {
             ),
           );
         } else {
-          text.push(g.actFix);
+          text.push(station.voice?.actFix ?? g.actFix);
           actions.push(btn(task.label, { 'data-fix': '', 'data-primary': '', class: 'btn choice' }, true));
         }
         actions.push(link(g.rewatch, { 'data-do': 'rewatch' }));
@@ -164,7 +164,7 @@ export function initStation(): void {
 
       case 'predict':
         label = g.labels.predict;
-        text.push(ui.predict.question);
+        text.push(station.voice?.predictQuestion ?? ui.predict.question);
         (['no', 'unsure', 'yes'] as const).forEach((k, i) =>
           actions.push(btn(outcome(k), { 'data-guess': k, ...(i === 0 ? { 'data-primary': '' } : {}) })),
         );
@@ -195,7 +195,7 @@ export function initStation(): void {
               h(
                 'span',
                 { class: 'compare__item' },
-                ui.predict.her,
+                station.voice?.result ?? ui.predict.her,
                 h('span', { class: 'try', 'data-kind': pr.actual }, outcome(pr.actual)),
               ),
             ),
@@ -209,7 +209,7 @@ export function initStation(): void {
               h(
                 'span',
                 { class: 'compare__item' },
-                ui.predict.her,
+                station.voice?.result ?? ui.predict.her,
                 h('span', { class: 'try', 'data-kind': kindOfView(view) }, outcome(kindOfView(view))),
               ),
             ),

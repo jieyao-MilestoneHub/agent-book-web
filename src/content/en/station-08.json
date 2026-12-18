@@ -64,6 +64,14 @@
     "itemTag": "Item {n}",
     "triesTitle": "One scripted run"
   },
+  "voice": {
+    "peekSub": "Which lines the framework follows this time",
+    "scene": "The customer says the shoes are too small and wants a return. Open the inspector to see how the framework follows the written lines up to creating the return.",
+    "actChoose": "You’re the developer: pick how to write this step.",
+    "actFix": "Press the button and see whether the run changes.",
+    "predictQuestion": "How do you think this run will go?",
+    "result": "Result"
+  },
   "shelf": {
     "total": 3,
     "more": 0
@@ -161,10 +169,12 @@
       "ask": "My shoes are too small. I want to return them.",
       "prompt": "Turn on the switch",
       "lesson": "A mechanism the framework provides only works once the person writing the code turns it on. Left off, the framework gives no error and no warning. Once it’s on, not running the tool when the customer cancels is already built into the SDK; nothing more to write.",
-      "unlock": {
-        "term": "Framework",
-        "text": "Code someone else has already written that every agent needs: sending content to the model, running the tools the model calls and deciding when to stop"
-      },
+      "unlock": [
+        {
+          "term": "Framework",
+          "text": "Code a company or open-source team has already written that every agent needs: sending content to the model, running the tools the model calls and deciding when to stop"
+        }
+      ],
       "task": {
         "type": "fix",
         "label": "Flag the create-return tool with needs_approval=True",
@@ -200,7 +210,7 @@
       "brief": "The same run, now written with Google ADK. The returns specialist’s instructions say “check eligibility first, then create the return.” In Google’s write-up on ADK 2.0, one of the listed problems is that models skip steps.",
       "ask": "My shoes are too small. I want to return them.",
       "prompt": "Add a check",
-      "lesson": "Instructions say what you hope the model will do; whether it does is up to the model. A callback is code that checks every time, before a tool runs. When an action that changes data has to happen in a certain order, write that rule in code.",
+      "lesson": "Instructions say what you hope the model will do; whether it does is up to the model. A callback is code that checks every time, before a tool runs. When an action that changes data has to happen in a certain order, write that rule in code. All three levels show the same principle: for an action that changes data, the model can only propose it; before it runs, code checks it or the customer confirms it.",
       "task": {
         "type": "fix",
         "label": "Hook a check before tools run that only lets the return through after eligibility is checked",
@@ -235,7 +245,7 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Frameworks",
-    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code you don’t have to write yourself, and where the framework has already picked a default for you.",
+    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework has already written so the developer doesn’t have to, and which decision points the framework has already set a default for. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person.",
     "mapLabel": "Map, Part 3: Going live, and the bill",
     "mapStops": {
       "prev": "07 Evaluation",
@@ -253,7 +263,7 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "A set of code someone else has already written that wraps up what every agent needs: calling the model, running tools, going round the loop, stopping to wait for confirmation and carrying on afterwards. LangChain sorts this kind of code into three groups by what it already does: a framework covers the code every agent needs; a runtime handles what comes after launch, like stopping to wait for a person and carrying on after a server restart; an agent harness also comes with planning tools, a file system and subagents ready to use.",
+        "a": "A set of code the framework’s team has already written that wraps up what every agent needs: calling the model, running tools, going round the loop, stopping to wait for confirmation and carrying on afterwards. LangChain sorts this kind of code into three groups by what it already does: a framework covers the code every agent needs; a runtime handles what comes after launch, like stopping to wait for a person and carrying on after a server restart; an agent harness also comes with planning tools, a file system and subagents ready to use.",
         "recall": true,
         "ask": "What does a framework wrap up for the person writing the code?"
       },
