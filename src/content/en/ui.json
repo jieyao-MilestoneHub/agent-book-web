@@ -22,7 +22,7 @@
     "lede": "Follow Xiao Qing, the support assistant at Qingyi Select, from a customer’s question to her reply.",
     "cta": "Enter station {n}: {name}",
     "ctaAgain": "Replay station {n}: {name}",
-    "who": "For PMs, job seekers and students who want to understand AI customer service. No coding needed."
+    "who": "For PMs, job seekers and students who want to understand AI customer service. No coding needed; each station takes about 15 minutes."
   },
   "progress": {
     "label": "Your progress",
