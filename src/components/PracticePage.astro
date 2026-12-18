@@ -1,0 +1,225 @@
+---
+import Base from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
+import SiteFooter from './SiteFooter.astro';
+import ArrowLeft from './ArrowLeft.astro';
+import { SITE_LINKS } from '../site.config';
+import { fill, href, stationPath, type Locale } from '../lib/i18n';
+import { content } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const { ui, practice: p } = content(locale);
+const path = '/practice/';
+const total = p.items.length;
+---
+
+<Base locale={locale} path={path} title={fill(ui.site.pageTitle, { page: p.pageTitle, site: ui.site.name })}>
+  <header class="site-head">
+    <div class="container station-head__bar">
+      <a class="backlink" href={`${href(locale, '/')}#map`}>
+        <ArrowLeft />
+        {ui.station.back}
+      </a>
+      <nav aria-label={p.crumb}>
+        <ol class="crumbs">
+          <li aria-current="page">{p.crumb}</li>
+        </ol>
+      </nav>
+      <LangSwitch locale={locale} path={path} />
+    </div>
+  </header>
+
+  <main id="main" class="cardpage practice">
+    <div class="container">
+      <p class="cardpage__gained">{p.eyebrow}</p>
+      <h1>{p.title}</h1>
+      <p class="cardpage__summary">{p.lead}</p>
+
+      <div class="practice__setup">
+        <section class="practice__panel" aria-labelledby="practice-card">
+          <h2 class="practice__title" id="practice-card">
+            {p.cardTitle}
+          </h2>
+          <p class="small muted">{p.cardNote}</p>
+          <dl class="practice__card">
+            {p.card.map((row) => (
+              <div>
+                <dt>{row.label}</dt>
+                <dd>
+                  {row.value.length === 1 ? (
+                    row.value[0]
+                  ) : (
+                    <ul>
+                      {row.value.map((v) => (
+                        <li>{v}</li>
+                      ))}
+                    </ul>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section class="practice__panel" aria-labelledby="practice-questions">
+          <h2 class="practice__title" id="practice-questions">
+            {p.questionsTitle}
+          </h2>
+          <p class="small muted">{p.questionsNote}</p>
+          <ol class="practice__questions">
+            {p.questions.map((q) => (
+              <li>
+                <strong>{q.name}</strong>
+                <span class="muted">{q.cut}</span>
+                <span>{q.kinds}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
+      <section aria-labelledby="practice-items">
+        <div class="practice__itemshead">
+          <h2 class="practice__title" id="practice-items">
+            {p.itemsTitle}
+          </h2>
+          <p
+            class="mono small"
+            role="status"
+            data-practice-count
+            data-template={p.progress}
+            data-total={total}
+            hidden
+          >
+            {fill(p.progress, { n: 0, total })}
+          </p>
+        </div>
+        <ol class="practice__items">
+          {p.items.map((item, i) => (
+            <li class="practice__item" data-item={item.id} data-answer={item.answer}>
+              <p class="practice__num mono">{String(i + 1).padStart(2, '0')}</p>
+              <h3 class="practice__part">{item.part}</h3>
+              <p class="practice__ask" id={`ask-${item.id}`}>
+                {p.ask}
+              </p>
+              <div class="practice__options" role="group" aria-labelledby={`ask-${item.id}`}>
+                {item.options.map((o) => (
+                  <button
+                    type="button"
+                    class="btn btn--quiet"
+                    data-pick={o.id}
+                    data-mark={p.bookLabel}
+                    aria-pressed="false"
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              {/* 選完才顯示；沒有 JavaScript 時直接顯示 */}
+              <div class="practice__reveal" data-reveal>
+                <p class="practice__verdict" data-verdict data-match={p.match} data-miss={p.miss} />
+                <p class="practice__book">
+                  <span class="practice__label">{p.bookLabel}</span>
+                  {item.book}
+                </p>
+                <p>{item.why}</p>
+                <ul class="practice__tags">
+                  {item.tags.map((t) => (
+                    <li>
+                      <span class="muted">{t.label}</span>
+                      {t.value}
+                    </li>
+                  ))}
+                </ul>
+                <p class="small">
+                  {item.evidence}
+                  <a href={href(locale, stationPath(item.station))}>
+                    {fill(p.toStation, { n: item.station })}
+                  </a>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="practice__end" aria-labelledby="practice-end" data-practice-end>
+        <h2 class="practice__title" id="practice-end">
+          {p.endTitle}
+        </h2>
+        <p>{p.endText}</p>
+        <h3 class="practice__subtitle">{p.principlesTitle}</h3>
+        <ol class="practice__principles">
+          {p.principles.map((x) => (
+            <li>{x}</li>
+          ))}
+        </ol>
+        <p class="book__actions">
+          <a class="btn btn--ink" href={SITE_LINKS.earlyBird} rel="noopener">
+            {ui.book.earlyBird}
+          </a>
+          <a class="btn btn--quiet" href={`${href(locale, '/')}#map`}>
+            {p.backToMap}
+          </a>
+        </p>
+        <p class="book__note">{ui.book.earlyBirdNote}</p>
+        <h3 class="practice__subtitle">{p.sourcesTitle}</h3>
+        <ul class="qa__links">
+          {p.sources.map((s) => (
+            <li>
+              <a href={s.url} rel="noopener">
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <SiteFooter locale={locale} path={path} />
+</Base>
+
+<script>
+  // 每一題選完才揭曉書中的分法；全部分好之後，才顯示五條原則。
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-item]'));
+  const count = document.querySelector<HTMLElement>('[data-practice-count]');
+  const end = document.querySelector<HTMLElement>('[data-practice-end]');
+  const update = () => {
+    const done = items.filter((el) => el.dataset.picked).length;
+    if (count) {
+      count.hidden = false;
+      count.textContent = (count.dataset.template ?? '')
+        .replace('{n}', String(done))
+        .replace('{total}', count.dataset.total ?? '');
+    }
+    if (end) end.hidden = done < items.length;
+  };
+  for (const item of items) {
+    const reveal = item.querySelector<HTMLElement>('[data-reveal]');
+    if (reveal) reveal.hidden = true;
+    item.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-pick]');
+      if (!btn || !reveal) return;
+      const pick = btn.dataset.pick ?? '';
+      item.dataset.picked = pick;
+      for (const b of item.querySelectorAll<HTMLButtonElement>('[data-pick]')) {
+        b.setAttribute('aria-pressed', String(b === btn));
+        b.dataset.answer = b.dataset.pick === item.dataset.answer ? 'true' : 'false';
+      }
+      const verdict = reveal.querySelector<HTMLElement>('[data-verdict]');
+      const right = pick === item.dataset.answer;
+      if (verdict) {
+        verdict.dataset.right = String(right);
+        verdict.textContent = (right ? verdict.dataset.match : verdict.dataset.miss) ?? '';
+      }
+      reveal.hidden = false;
+      item.dataset.revealed = 'true';
+      update();
+    });
+  }
+  update();
+</script>

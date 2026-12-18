@@ -370,3 +370,60 @@ export const uiSchema = z.object({
   }),
 });
 export type Ui = z.infer<typeof uiSchema>;
+
+/**
+ * 練習頁：拿第 4 站那位要退鞋子的顧客，照第 8 章的需求卡和五個問題，
+ * 決定每一部分交給模型、程式還是真人。答案照書中表 8-6、8-7，不是實測結果。
+ */
+const practiceItem = z.object({
+  id: z.string().regex(/^[a-z-]+$/),
+  part: text,
+  options: z.array(z.object({ id: z.string().regex(/^[a-z]$/), label: text })).length(3),
+  answer: z.string().regex(/^[a-z]$/),
+  /** 書中的分法（表 8-7「交給誰」與「怎麼做」） */
+  book: text,
+  why: text,
+  /** 五個問題的答案（表 8-6），流程確定時機看整項需求，不逐項列 */
+  tags: z.array(z.object({ label: text, value: text })).min(1),
+  /** 這個決定在前七站的出處 */
+  station: z.number().int().min(1).max(9),
+  evidence: text,
+});
+export const practiceSchema = z
+  .object({
+    pageTitle: text,
+    crumb: text,
+    eyebrow: text,
+    title: text,
+    lead: text,
+    cardTitle: text,
+    cardNote: text,
+    card: z.array(z.object({ label: text, value: z.array(text).min(1) })).min(1),
+    questionsTitle: text,
+    questionsNote: text,
+    questions: z.array(z.object({ name: text, cut: text, kinds: text })).length(5),
+    itemsTitle: text,
+    ask: text,
+    progress: text,
+    match: text,
+    miss: text,
+    bookLabel: text,
+    toStation: text,
+    items: z.array(practiceItem).min(1),
+    endTitle: text,
+    endText: text,
+    principlesTitle: text,
+    principles: z.array(text).length(5),
+    backToMap: text,
+    sourcesTitle: text,
+    sources: z.array(z.object({ label: text, url: z.string().url() })).min(1),
+    /** 完成頁與首頁指到這一頁時用的一句話 */
+    teaser: text,
+    open: text,
+  })
+  .superRefine((p, ctx) => {
+    for (const item of p.items)
+      if (!item.options.some((o) => o.id === item.answer))
+        ctx.addIssue({ code: 'custom', message: `${item.id} 的答案不在選項裡` });
+  });
+export type PracticeContent = z.infer<typeof practiceSchema>;

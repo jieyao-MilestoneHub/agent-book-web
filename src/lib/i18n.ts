@@ -1,5 +1,5 @@
-import { stationSchema, stationsSchema, uiSchema } from './schema';
-import type { StationContent, StationsContent, Ui } from './schema';
+import { practiceSchema, stationSchema, stationsSchema, uiSchema } from './schema';
+import type { PracticeContent, StationContent, StationsContent, Ui } from './schema';
 
 import hantUi from '../content/zh-hant/ui.json';
 import hantStations from '../content/zh-hant/stations.json';
@@ -7,6 +7,9 @@ import hansUi from '../content/zh-hans/ui.json';
 import hansStations from '../content/zh-hans/stations.json';
 import enUi from '../content/en/ui.json';
 import enStations from '../content/en/stations.json';
+import hantPractice from '../content/zh-hant/practice.json';
+import hansPractice from '../content/zh-hans/practice.json';
+import enPractice from '../content/en/practice.json';
 
 /** 每一站的關卡資料：src/content/<語系>/station-0N.json，有檔案就載入。 */
 const STATION_FILES = import.meta.glob<{ default: unknown }>('../content/*/station-*.json', { eager: true });
@@ -22,7 +25,12 @@ export const LOCALE_INFO: Record<Locale, { lang: string; prefix: string; label: 
   en: { lang: 'en', prefix: '/en', label: 'English' },
 };
 
-type Bundle = { ui: Ui; stations: StationsContent; station: Record<number, StationContent> };
+type Bundle = {
+  ui: Ui;
+  stations: StationsContent;
+  station: Record<number, StationContent>;
+  practice: PracticeContent;
+};
 
 const stationsOf = (locale: string): Record<number, StationContent> => {
   const out: Record<number, StationContent> = {};
@@ -39,16 +47,17 @@ const stationsOf = (locale: string): Record<number, StationContent> => {
 };
 
 // 建置時就驗證，資料有錯會直接讓 build 失敗，不會上線壞掉的頁面。
-const bundle = (locale: Locale, ui: unknown, stations: unknown): Bundle => ({
+const bundle = (locale: Locale, ui: unknown, stations: unknown, practice: unknown): Bundle => ({
   ui: uiSchema.parse(ui),
   stations: stationsSchema.parse(stations),
   station: stationsOf(locale),
+  practice: practiceSchema.parse(practice),
 });
 
 const CONTENT: Record<Locale, Bundle> = {
-  'zh-hant': bundle('zh-hant', hantUi, hantStations),
-  'zh-hans': bundle('zh-hans', hansUi, hansStations),
-  en: bundle('en', enUi, enStations),
+  'zh-hant': bundle('zh-hant', hantUi, hantStations, hantPractice),
+  'zh-hans': bundle('zh-hans', hansUi, hansStations, hansPractice),
+  en: bundle('en', enUi, enStations, enPractice),
 };
 
 export const content = (locale: Locale): Bundle => CONTENT[locale];

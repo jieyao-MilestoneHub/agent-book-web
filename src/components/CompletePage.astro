@@ -11,7 +11,7 @@ interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
-const { ui, stations, station: stationContent } = content(locale);
+const { ui, stations, station: stationContent, practice } = content(locale);
 const c = ui.complete;
 const open = playableStations(locale);
 const list = stations.stations;
@@ -68,6 +68,18 @@ const shareUrl = new URL(href(locale, '/'), Astro.site).toString();
             ),
           )}
         </ol>
+      </section>
+
+      <section class="practice__invite" aria-labelledby="complete-practice">
+        <h2 class="complete__title" id="complete-practice">
+          {practice.open}
+        </h2>
+        <p>{practice.teaser}</p>
+        <p>
+          <a class="btn" href={href(locale, '/practice/')}>
+            {practice.open}
+          </a>
+        </p>
       </section>
 
       <div class="complete__grid">

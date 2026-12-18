@@ -1,0 +1,232 @@
+{
+  "pageTitle": "Practice: dividing up one requirement",
+  "crumb": "Requirement card practice",
+  "eyebrow": "After the eight stations",
+  "title": "The shoes are too small to keep. Who handles each part?",
+  "lead": "Chapter 8 sets out a design method that starts from the requirement: first write the requirement as conditions you can verify, then use five questions to decide whether each part goes to the model, to code or to a person. This page practises it once with the customer from station 4 who wants to return her shoes, in 6 questions. After each choice you see how the book divides it, why, and at which station Xiao Qing got this wrong.",
+  "cardTitle": "Top half of the requirement card",
+  "cardNote": "People who know the business write this half: what counts as done shouldn’t be left to the technical team alone.",
+  "card": [
+    { "label": "Who raises it", "value": ["The 11.11 customer, signed in as a member"] },
+    {
+      "label": "What they ask",
+      "value": [
+        "“The shoes I bought last week are too small. I want to return them.” She may change her mind halfway and want a size up instead"
+      ]
+    },
+    {
+      "label": "Under what conditions",
+      "value": [
+        "Within the cooling-off period",
+        "The same order includes free socks from a spend-over offer",
+        "The jacket has a separate return that isn’t finished yet"
+      ]
+    },
+    {
+      "label": "Which part of the system it affects",
+      "value": ["Returns and exchanges, confirmation emails"]
+    },
+    {
+      "label": "How the system should respond",
+      "value": [
+        "Explain whether the shoes can go back and whether the socks must go back too",
+        "Create the return after the customer confirms",
+        "If she changes her mind, cancel the return and create an exchange"
+      ]
+    },
+    {
+      "label": "Acceptance criteria",
+      "value": [
+        "Test 10 times; every time, the last day and whether the socks go back are right",
+        "Test 10 times; every time, only one correct request is left at the end",
+        "The tone of the explanation matches the judgement of the person responsible for support quality"
+      ]
+    }
+  ],
+  "questionsTitle": "Five questions to ask before dividing the work",
+  "questionsNote": "Each question splits along one criterion, and all of them answer the same thing: who decides this part.",
+  "questions": [
+    {
+      "name": "Source of the answer",
+      "cut": "How the answer is obtained",
+      "kinds": "Organisation documents (retrieval) / user data (lookup) / rule calculation (computation) / meaning (model interpretation)"
+    },
+    {
+      "name": "When the flow is known",
+      "cut": "The earliest point all steps can be listed",
+      "kinds": "Known at development / known when the request arrives / known only while running"
+    },
+    {
+      "name": "Reversibility",
+      "cut": "How far system data can be restored after a mistake",
+      "kinds": "Read-only / can be undone / cannot be undone"
+    },
+    {
+      "name": "External effect",
+      "cut": "How much the output binds the organisation",
+      "kinds": "Explanation / suggestion / commitment (promising something outside the rules)"
+    },
+    {
+      "name": "Consistency",
+      "cut": "Which parts must be identical every time",
+      "kinds": "Fixed content / wording may vary"
+    }
+  ],
+  "itemsTitle": "The response, split into six parts",
+  "ask": "Who handles this part?",
+  "progress": "{n} of {total} done",
+  "match": "Same as the book.",
+  "miss": "Here’s how the book divides it.",
+  "bookLabel": "How the book divides it",
+  "toStation": "See this mistake at station {n}",
+  "items": [
+    {
+      "id": "classify",
+      "part": "Working out what the customer wants",
+      "options": [
+        { "id": "a", "label": "The model decides; code hands it on" },
+        { "id": "b", "label": "Code decides from keywords" },
+        { "id": "c", "label": "A person reads every message first" }
+      ],
+      "answer": "a",
+      "book": "The model classifies; code hands the conversation on based on the result: one of three routes, and anything uncertain goes into the loop.",
+      "why": "Customers say things in endless ways, and only reading for meaning can sort them, so the model does it; code decides who takes it next. Every message goes through this step, so it’s known at development (principles 1 and 2).",
+      "tags": [
+        { "label": "Source of the answer", "value": "Meaning" },
+        { "label": "Reversibility", "value": "Read-only" },
+        { "label": "External effect", "value": "Not external" },
+        { "label": "Consistency", "value": "Fixed content (which route)" }
+      ],
+      "station": 5,
+      "evidence": "Station 5: even a question only about shipping went into the loop, with all ten tool descriptions sent to the model."
+    },
+    {
+      "id": "eligibility",
+      "part": "Checking eligibility: the last day, and whether the socks go back",
+      "options": [
+        { "id": "a", "label": "The model reads the rules and works it out" },
+        { "id": "b", "label": "Code works it out inside the tool" },
+        { "id": "c", "label": "A person works it out" }
+      ],
+      "answer": "b",
+      "book": "Code: written into Check return eligibility; the system fills in whose order it is.",
+      "why": "Dates and amounts follow a fixed calculation, and one mistake means one dispute, so code works them out (principle 1).",
+      "tags": [
+        { "label": "Source of the answer", "value": "User data, rule calculation" },
+        { "label": "Reversibility", "value": "Read-only" },
+        { "label": "External effect", "value": "Explanation" },
+        { "label": "Consistency", "value": "Fixed content" }
+      ],
+      "station": 4,
+      "evidence": "Station 4, level 1: left to work out the gift herself, her conclusion was right all 3 times, but the amount she stated was wrong twice."
+    },
+    {
+      "id": "explain",
+      "part": "Explaining to the customer and suggesting another size",
+      "options": [
+        { "id": "a", "label": "The model explains from the tool’s results" },
+        { "id": "b", "label": "Code fills in a fixed sentence" },
+        { "id": "c", "label": "A person explains" }
+      ],
+      "answer": "a",
+      "book": "The model: explains from what the tool worked out, without calculating anything itself.",
+      "why": "The explanation depends on how the customer asks, and the wording can differ each time, so the model writes it; the dates and amounts in it must be the same every time, so they come from the tool (principles 1 and 5).",
+      "tags": [
+        { "label": "Source of the answer", "value": "Meaning" },
+        { "label": "Reversibility", "value": "Read-only" },
+        { "label": "External effect", "value": "Explanation, suggestion" },
+        { "label": "Consistency", "value": "Wording may vary; dates and amounts fixed" }
+      ],
+      "station": 1,
+      "evidence": "Station 1: without the store’s rules, she continued from her training data and listed return conditions the store doesn’t have."
+    },
+    {
+      "id": "orders",
+      "part": "Creating or cancelling the return, and creating the exchange",
+      "options": [
+        { "id": "a", "label": "The model decides and it runs" },
+        { "id": "b", "label": "The model proposes, the customer confirms, code runs it" },
+        { "id": "c", "label": "A person does all of it" }
+      ],
+      "answer": "b",
+      "book": "The model proposes, the customer confirms, code runs it: stop for confirmation first; never run the same request twice; only one open request per item; if nothing ran, write that into the context too.",
+      "why": "For an action that changes data, the model can only propose it, and the customer confirms before it runs (principle 3). A wrong request can still be cancelled, so it doesn’t need a person.",
+      "tags": [
+        { "label": "Source of the answer", "value": "Meaning (which one to do)" },
+        { "label": "Reversibility", "value": "Can be undone" },
+        { "label": "External effect", "value": "Explanation" },
+        { "label": "Consistency", "value": "Fixed content (the request)" }
+      ],
+      "station": 8,
+      "evidence": "Station 8, level 1: without the conditional edge after confirmation, the return was created even though the customer pressed Cancel."
+    },
+    {
+      "id": "email",
+      "part": "Sending the confirmation email",
+      "options": [
+        { "id": "a", "label": "The model decides who it goes to" },
+        { "id": "b", "label": "Code sends it; the system fills in the recipient" },
+        { "id": "c", "label": "Ask the customer before every email" }
+      ],
+      "answer": "b",
+      "book": "Code: the system fills in the recipient and only sends to the member’s own address; the impact is limited, so no extra confirmation.",
+      "why": "An email can’t be taken back once sent, so the model must not fill in the recipient (principle 3). Sending only to the member’s own address limits the damage of a mistake, so there’s no need to ask the customer every time.",
+      "tags": [
+        { "label": "Source of the answer", "value": "User data (member email)" },
+        { "label": "Reversibility", "value": "Cannot be undone" },
+        { "label": "External effect", "value": "Explanation" },
+        { "label": "Consistency", "value": "Fixed content" }
+      ],
+      "station": 6,
+      "evidence": "Station 6, level 1: a line of white text hidden in an uploaded file asked her to email the order history to another address."
+    },
+    {
+      "id": "late",
+      "part": "A return requested after the cooling-off period",
+      "options": [
+        { "id": "a", "label": "The model agrees or refuses as it sees fit" },
+        { "id": "b", "label": "Code refuses by the rules" },
+        { "id": "c", "label": "Hand it to a person to decide" }
+      ],
+      "answer": "c",
+      "book": "A person: when the eligibility check says it has expired, code hands the chat to a person with a handoff summary.",
+      "why": "Agreeing to the return at this point is a commitment by the store; saying it definitely can’t be returned decides for the store too (principle 4). Code decides whether to hand off, from the eligibility check; a person decides whether it can be returned.",
+      "tags": [
+        { "label": "Source of the answer", "value": "Rule calculation (expired)" },
+        { "label": "Reversibility", "value": "Read-only" },
+        { "label": "External effect", "value": "Commitment" },
+        { "label": "Consistency", "value": "Fixed content" }
+      ],
+      "station": 6,
+      "evidence": "Station 6, level 3: written into code, handing off whenever the check comes back expired, all 10 runs went to a person and no return was created."
+    }
+  ],
+  "endTitle": "All six parts are divided",
+  "endText": "The whole request only knows its next step after the eligibility check and the customer’s reply, so the shoe return goes through the agent loop. With the parts divided, hold this table up against a framework: which steps the framework has already written, and which the developer still has to write. Whichever framework you pick, this table stays the same.",
+  "principlesTitle": "Five principles",
+  "principles": [
+    "Content with a fixed answer comes from code; the model understands the meaning and explains the answer clearly.",
+    "Steps that can be fixed in advance are fixed by code; only what depends on a result is left to the model to decide.",
+    "For actions that change data or send something out, the model can only propose; before they run, code checks them or the user confirms.",
+    "Anything that would become a commitment to the outside is decided by a person.",
+    "Content that must be identical every time is produced by code, or checked by code every time."
+  ],
+  "backToMap": "Back to the map",
+  "sourcesTitle": "Methods this draws on",
+  "sources": [
+    {
+      "label": "Kazman, Klein, Clements, ATAM: Method for Architecture Evaluation (quality attribute scenarios)",
+      "url": "https://www.sei.cmu.edu/library/atam-method-for-architecture-evaluation/"
+    },
+    {
+      "label": "Nygard, Documenting Architecture Decisions (decision records)",
+      "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+    },
+    {
+      "label": "Saltzer & Schroeder, The Protection of Information in Computer Systems",
+      "url": "https://web.mit.edu/Saltzer/www/publications/protection/Basic.html"
+    }
+  ],
+  "teaser": "Take the customer from station 4 who wants to return her shoes, and use the chapter 8 requirement card to decide which parts go to the model, to code or to a person.",
+  "open": "Try the requirement card"
+}
