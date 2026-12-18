@@ -139,7 +139,8 @@
             "summary": "顧客按了取消，建立退貨單照樣執行。後台多出一張她沒要的退貨單。"
           },
           "tries": ["no"],
-          "note": "↑ 普通的邊不看顧客按了什麼，confirm 一結束就接到執行工具。再選一次。"
+          "note": "↑ 普通的邊：confirm 之後一律接到執行工具。",
+          "why": "普通的邊不看顧客按了什麼，confirm 一結束就接到執行工具。顧客按了取消也沒用，後台多出一張她沒要的退貨單。"
         },
         "cond": {
           "shelf": ["lg", "sdk", "adk"],
@@ -149,7 +150,8 @@
             "summary": "顧客按了取消，建立退貨單沒有執行。程式寫下一則「顧客沒有確認，沒有執行」，條件邊看到這一則，把流程送回退換貨專員，模型讀了再回覆顧客。"
           },
           "tries": ["yes"],
-          "note": "↑ 條件邊先看顧客的答案：收到確認才接到執行工具，收到取消就回到退換貨專員。"
+          "note": "↑ 條件邊先看顧客的答案。",
+          "why": "條件邊先看顧客的答案：收到確認才接到執行工具，收到取消就回到退換貨專員。專員讀到程式寫下的「顧客沒有確認，沒有執行」，再回覆顧客。"
         }
       }
     },
@@ -188,7 +190,8 @@
             "summary": "流程停在建立退貨單之前。顧客按了取消，建立退貨單沒有執行；模型收到「Tool execution was not approved.」，接著寫出回覆。"
           },
           "tries": ["yes"],
-          "note": "↑ 標了之後，Runner 不執行，先停下來等顧客確認。顧客按取消，SDK 改把一句「沒有核准」交給模型。"
+          "note": "↑ 工具標上了要先核准。",
+          "why": "標了之後，Runner 不執行，先停下來等顧客確認。顧客按取消，建立退貨單沒有執行，SDK 改把一句「Tool execution was not approved.」交給模型，模型照著回覆。"
         }
       }
     },
@@ -222,7 +225,8 @@
             "summary": "檢查擋下第一次呼叫，回給模型「還沒確認退貨資格」。模型改去查資格，再呼叫一次建立退貨單，這次才建立。模型一共被呼叫 4 次。"
           },
           "tries": ["yes"],
-          "note": "↑ 這個位置 ADK 叫 callback。它掛在執行工具之前，還沒查過資格，建立退貨單就不會執行。"
+          "note": "↑ 這個位置 ADK 叫 callback，掛在執行工具之前。",
+          "why": "指示寫的是希望模型怎麼做，照不照做要看模型自己。callback 是程式，每一次執行工具之前都檢查。它擋下第一次呼叫，回給模型「還沒確認退貨資格」；模型改去查資格，再呼叫一次建立退貨單，這次才建立。模型一共被呼叫 4 次。"
         }
       }
     }
@@ -250,32 +254,58 @@
       {
         "q": "它是什麼",
         "a": "別人先寫好的一套程式，把每個 Agent 都要的機制包起來：呼叫模型、執行工具、一圈一圈往下做、停下來等確認、確認後接著跑。LangChain 照這類程式先做好了哪些事，分成三類：框架寫好每個 Agent 都要的那批程式；執行環境負責上線之後的事，例如停下來等人、主機重開後接著做；agent harness 連規劃工具、檔案系統和子代理都先準備好。",
-        "recall": true
+        "recall": true,
+        "ask": "框架替寫程式的人包好了哪些事？"
       },
       {
         "q": "為什麼需要",
         "a": "停下來等確認、存下進度、確認後接著跑，自己寫很容易漏一條路。用了框架，也要知道它替寫程式的人決定了什麼。同一趟退鞋子有五個環節：接手、迴圈、岔路、停下來、按取消。在三套框架裡，有的是框架內建，有的要打開設定，有的要自己寫。任何一處沒做對，後果都落在顧客身上。",
-        "recall": true
+        "recall": true,
+        "ask": "用了框架，為什麼還要知道它替你決定了什麼？"
       },
       {
         "q": "什麼時候不需要",
         "a": "步驟寫程式時就能確定的題目，例如問運費，直接呼叫模型的 API 就夠。公司規定不能用外部套件時，五個環節都要自己寫。一份研究深入訪談 20 個已上線的團隊，17 個直接呼叫模型的 API、整套自己寫。",
-        "recall": true
+        "recall": true,
+        "ask": "什麼情況下不必用框架？"
       },
       {
         "q": "錢會花在哪",
         "a": "LangGraph、OpenAI Agents SDK、Google ADK 的授權都能商用，不收授權費。錢花在框架的預設值放行的模型呼叫，例如 ADK 一次執行最多可以呼叫模型 500 次。另一筆是版本升級時改程式的人力：OpenAI Agents SDK 到 2026 年 12 月還是 0.27 版，官方寫明版本號第二碼往上加，就可能有破壞性改動。",
-        "recall": true
+        "recall": true,
+        "ask": "用框架，錢會花在哪裡？"
       },
       {
-        "q": "真實系統怎麼做",
+        "q": "真實案例",
         "a": "書中第 8 章整理了幾個例子。LangChain 寫的客戶個案說，Klarna 的客服助理用 LangGraph 分流顧客的請求、處理不同的任務。Google 發表 ADK 時說，它就是自家產品裡的 Agent 用的那一套，點名的產品包括客服產品 Customer Engagement Suite。另一方面，UC Berkeley、Stanford、IBM Research 等單位的研究者深入訪談 20 個已上線的團隊，17 個沒用框架，理由是彈性、簡單和資安。",
         "recall": false
       },
       {
         "q": "延伸閱讀",
         "a": "LangChain，〈Runtimes, frameworks, and harnesses〉，LangChain 文件。Harrison Chase，〈Agent Frameworks, Runtimes, and Harnesses- oh my!〉，LangChain 部落格，2025 年 10 月 25 日。Erik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。Melissa Z. Pan 等，〈Measuring Agents in Production〉，2025 年（arXiv:2512.04123）。Swapnil Agarwal 等，〈Why we built ADK 2.0〉，Google Developers Blog，2026 年 7 月 1 日。",
-        "recall": false
+        "recall": false,
+        "links": [
+          {
+            "label": "LangChain, Frameworks, runtimes, and harnesses",
+            "url": "https://docs.langchain.com/oss/python/concepts/products"
+          },
+          {
+            "label": "Chase, Agent Frameworks, Runtimes, and Harnesses- oh my!",
+            "url": "https://www.langchain.com/blog/agent-frameworks-runtimes-and-harnesses-oh-my"
+          },
+          {
+            "label": "Schluntz & Zhang, Building effective agents",
+            "url": "https://www.anthropic.com/engineering/building-effective-agents"
+          },
+          {
+            "label": "Pan et al., Measuring Agents in Production (arXiv:2512.04123)",
+            "url": "https://arxiv.org/abs/2512.04123"
+          },
+          {
+            "label": "Agarwal et al., Why we built ADK 2.0",
+            "url": "https://developers.googleblog.com/en/why-we-built-adk-20/"
+          }
+        ]
       }
     ]
   }

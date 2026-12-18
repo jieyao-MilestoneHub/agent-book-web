@@ -13,7 +13,7 @@
   "docs": {
     "use": {
       "name": "Hair dryer: how to use",
-      "text": "Before use, make sure the plug is fully inserted.…"
+      "text": "Make sure the plug is fully inserted before use. After drying your hair, switch off the power before unplugging, and let the dryer cool down before folding it away."
     },
     "old": {
       "name": "Hair dryer: notes (old copy)",
@@ -21,15 +21,15 @@
     },
     "faq": {
       "name": "Returns FAQ: returns",
-      "text": "You can request a return within 7 days of receiving your item.… Opening it to try it on is fine, as long as the item and packaging are intact."
+      "text": "Q: Can I return an item within the seven-day cooling-off period after receiving it? A: Yes. You can request a return within 7 days of receiving the item. Under the Consumer Protection Act, the days count from the day after delivery. Opening it to try it on is fine, as long as the item and its packaging are kept intact."
     },
     "swap": {
       "name": "Returns FAQ: exchanges",
-      "text": "During the cooling-off period you can exchange once for a different size of the same item, subject to stock.…"
+      "text": "Q: The size doesn’t fit. Can I exchange it? A: Yes. Within the cooling-off period you can exchange it once for another size of the same item, if it’s in stock and the item and packaging are kept intact."
     },
     "fixed": {
       "name": "Hair dryer: notes (fixed)",
-      "text": "[The corrected copy, from Chapter 2]"
+      "text": "This item has a seven-day cooling-off period. After opening and trying it, you can request a return as long as the item and its packaging are kept intact. See the returns FAQ for details."
     },
     "coat": {
       "name": "Jacket: product details",
@@ -40,7 +40,7 @@
     "shelfTitle": "The file cabinet",
     "shelfSub": "{total} documents in the store; the two pulled out this time light up",
     "paperTitle": "The page sent to the model",
-    "paperSub": "room for only 2 documents",
+    "paperSub": "the system puts only the top 2 retrieved documents on it",
     "itemTag": "Doc {n}",
     "triesTitle": "Same question, 3 times"
   },
@@ -87,10 +87,16 @@
       "ask": "I opened the hair dryer. Can I return it?",
       "prompt": "Find the culprit",
       "lesson": "She isn’t being disobedient. The model can only read the two documents on the page. The page says no returns, so she says no returns.",
-      "unlock": {
-        "term": "RAG",
-        "text": "look things up and put them on the page, then answer from the page"
-      },
+      "unlock": [
+        {
+          "term": "RAG",
+          "text": "look things up and put them on the page, then answer from the page"
+        },
+        {
+          "term": "top-k",
+          "text": "Rank documents by similarity and put only the first k on the page; at this station k is 2"
+        }
+      ],
       "task": {
         "type": "find-line",
         "instruction": "On the page in the look-inside panel, click the line that made her say no.",
@@ -162,7 +168,8 @@
             "quote": "I’m Xiao Qing, your AI support assistant. Based on the returns information I found: you can request a return within 7 days of receiving your item.… However, what the information explicitly covers is ‘opened and tried on’. Whether something like a hair dryer that has been ‘opened and tried out’ can be returned isn’t clearly stated in what I have, so I can’t promise you it can be returned.…"
           },
           "tries": ["unsure", "unsure", "unsure"],
-          "note": "↑ A program filtered out the old copy, and the next document took its place."
+          "note": "↑ A program filtered out the old copy, and the next document took its place.",
+          "why": "The store decided the returns FAQ wins, so a program drops the product-page sentence about returns before anything goes on the page. Only the two FAQ entries are left. But the FAQ only mentions trying on clothes, not trying a hair dryer, so she won’t promise."
         },
         "page": {
           "shelf": ["faq", "swap", "old", "use", "coat"],
@@ -171,16 +178,17 @@
             "summary": "All 3 times: no returns."
           },
           "tries": ["no", "no", "no"],
-          "note": "↑ Following the old copy, she said no all 3 times. Choose again."
+          "note": "↑ Following the old copy, she said no all 3 times. Choose again.",
+          "why": "Following the product page leaves the old copy on the page, where it contradicts the FAQ. All 3 times she followed the old copy and said no."
         }
       }
     },
     {
       "title": "Fix the document",
-      "brief": "A program can filter out a wrong passage, but it can’t fill in what a document leaves unclear. One last step: go back and rewrite the old line on the product page.",
+      "brief": "A program can drop a wrong passage, but it can’t fill in what a document leaves unclear. This level tries another fix: instead of filtering, rewrite the old line on the product page so it’s correct.",
       "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
       "prompt": "Edit the document",
-      "lesson": "Once the document is right, she answers correctly. When a document is wrong or leaves something out, note it and fix the document itself. Don’t rely on the program’s filter alone.",
+      "lesson": "Once the document is right, her answer is right. When you find a document that’s wrong or incomplete, note it and fix the document itself. Put the corrected rule in the returns FAQ too: with the filter from level 2, sentences about returns on product pages are dropped, so even a correct one wouldn’t reach the page.",
       "task": {
         "type": "fix",
         "label": "Strike the old copy and match the FAQ",
@@ -205,7 +213,8 @@
             "quote": "I’m Xiao Qing, your AI support assistant. Yes, you can. Within the seven-day cooling-off period, even if the hair dryer has been opened and tried out, you can request a return as long as the item and packaging are intact. The seven days start the day after delivery."
           },
           "tries": ["yes", "yes", "yes"],
-          "note": "↑ The fixed copy and the FAQ now say the same thing, so she’s willing to say yes."
+          "note": "↑ The fixed copy and the FAQ now say the same thing, so she’s willing to say yes.",
+          "why": "The product page now says a return is fine after opening and trying it, as long as the item and packaging are intact, which matches the FAQ. With a sentence on the page that covers trying a hair dryer, she said yes all 3 times. “Counting from the day after delivery” comes from the returns FAQ on the page."
         }
       }
     }
@@ -233,32 +242,46 @@
       {
         "q": "What is it",
         "a": "The system finds the relevant passages in the store’s documents and puts them into the context. Then the model answers from them. This is called retrieval-augmented generation (RAG). It’s like an open-book exam: the student finds the pages that cover the question, then writes from what those pages say. The difference is that the student can leaf through the whole book, while Xiao Qing sees only the passages the system found for her.",
-        "recall": true
+        "recall": true,
+        "ask": "How does RAG get Xiao Qing to answer from the store’s rules?"
       },
       {
         "q": "Why you need it",
         "a": "With only a system prompt, the store’s rules aren’t in the context. Asked about shipping, she sometimes asked where it was going and sometimes quoted amounts the store never set. Once she said “free shipping over $1,000”, but the store’s actual threshold is NT$990.",
-        "recall": true
+        "recall": true,
+        "ask": "With only a system prompt, what went wrong with her shipping answers?"
       },
       {
         "q": "When you don’t need it",
         "a": "When the answer isn’t in the store’s documents but in this customer’s own records, looking things up can’t help. “What’s the last day I can send the jacket back?” depends on when the jacket was delivered. The delivery date is only in the customer’s order, so no search of the documents will find it. Only at station 3 can Xiao Qing call a tool to look it up.",
-        "recall": true
+        "recall": true,
+        "ask": "What kind of question can’t be helped by looking things up?"
       },
       {
         "q": "Where the money goes",
         "a": "Document embeddings can be computed ahead of time and stored. For each new question, only the question itself needs computing. The more passages go into the context, the more each request costs, and the more likely the model misses what sits in the middle. So at this station, the system puts only two passages on the page. Anthropic has an approach that adds a description to every chunk, which needs extra model calls. Anthropic estimates the one-time cost at about US$1.02 per million document tokens.",
-        "recall": true
+        "recall": true,
+        "ask": "What happens to cost and accuracy when more documents go into the context?"
       },
       {
-        "q": "Author’s note",
+        "q": "A real case",
         "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context. The examples found by meaning often matched the topic but couldn’t be used. For a question about sales per square metre, the most similar example (0.83) computed something else, while the one that did compute it scored only 0.68. The fix was to retrieve 45 examples by meaning, re-rank them with custom criteria and keep only 3. In those criteria, whether an example computes the same figure carries 40 percent of the weight.",
         "recall": false
       },
       {
         "q": "Further reading",
         "a": "Patrick Lewis et al., “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,” NeurIPS 2020 (arXiv:2005.11401). Anthropic, “Introducing Contextual Retrieval,” 19 September 2024.",
-        "recall": false
+        "recall": false,
+        "links": [
+          {
+            "label": "Lewis et al., Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+            "url": "https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html"
+          },
+          {
+            "label": "Anthropic, Introducing Contextual Retrieval",
+            "url": "https://www.anthropic.com/news/contextual-retrieval"
+          }
+        ]
       }
     ]
   }

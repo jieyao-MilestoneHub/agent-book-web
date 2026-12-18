@@ -1,7 +1,7 @@
 ---
 import { content, type Locale } from '../lib/i18n';
 import LangSwitch from './LangSwitch.astro';
-import { SITE_LINKS } from '../site.config';
+import { SALE_OPEN, SITE_LINKS } from '../site.config';
 
 interface Props {
   locale: Locale;
@@ -17,7 +17,7 @@ const groups = [
     id: 'foot-book',
     title: f.book,
     links: [
-      { href: SITE_LINKS.buy, label: f.buy },
+      ...(SALE_OPEN ? [{ href: SITE_LINKS.buy, label: f.buy }] : []),
       { href: SITE_LINKS.earlyBird, label: f.earlyBird },
       { href: SITE_LINKS.checklist, label: f.checklist },
     ],
@@ -26,7 +26,7 @@ const groups = [
     id: 'foot-follow',
     title: f.follow,
     links: [
-      { href: SITE_LINKS.newsletter, label: f.newsletter },
+      { href: SITE_LINKS.subscribe, label: f.newsletter },
       { href: SITE_LINKS.threads, label: 'Threads' },
       { href: SITE_LINKS.instagram, label: 'Instagram' },
       { href: SITE_LINKS.facebook, label: 'Facebook' },
@@ -56,6 +56,7 @@ const groups = [
           <span class="wordmark__name">{ui.site.name}</span>
         </p>
         <p class="site-foot__tagline">{f.tagline}</p>
+        <p class="site-foot__author">{f.author}</p>
         <p class="site-foot__mail">
           {f.mailLabel}
           <a href={`mailto:${SITE_LINKS.email}`}>{SITE_LINKS.email}</a>

@@ -21,7 +21,8 @@
     "line2": "怎么想、怎么做、钱会花在哪",
     "lede": "跟着晴衣选物的客服小晴，从顾客的一句问题走到她的一句回答。",
     "cta": "进入第 {n} 站：{name}",
-    "ctaAgain": "再走一次第 {n} 站：{name}"
+    "ctaAgain": "再走一次第 {n} 站：{name}",
+    "who": "写给想看懂 AI 客服的 PM、求职者和学生，不用写程序，每站约 15 分钟。"
   },
   "progress": {
     "label": "你的进度",
@@ -32,7 +33,8 @@
     "glossaryEmpty": "闯关时解锁的新词会收在这里。",
     "reset": "清除进度",
     "resetDone": "进度已清除。",
-    "undo": "复原"
+    "undo": "复原",
+    "toComplete": "看看你走过的站"
   },
   "map": {
     "heading": "中间发生了什么？",
@@ -40,7 +42,7 @@
     "start": "起点",
     "end": "终点",
     "startBubble": "这件外套拆封了还能退吗？",
-    "endBubble": "……所以到 11 月 19 日都可以申请喔。",
+    "endBubble": "可以的～收到商品后 7 天鉴赏期内都可以申请退货，天数是从到货隔天开始算。外套拆封、试穿没关系，只要商品本身和包装都保持完整就可以申请退货。",
     "stationNum": "第 {nn} 站",
     "status": {
       "done": "✓ 已走过",
@@ -54,7 +56,8 @@
     "soonNote": "这站还在制作中",
     "recallLabel": "进站前，先想一题",
     "recallFrom": "来自第 {nn} 站站卡",
-    "recallShow": "翻开答案"
+    "recallShow": "翻开答案",
+    "chapterLabel": "对应书里"
   },
   "how": {
     "heading": "每一站都照同一个顺序走",
@@ -66,7 +69,7 @@
       },
       {
         "title": "看她拿到了什么",
-        "text": "透视窗会摊开送进模型的 context、程序找回来的片段、工具定义或步骤纪录。"
+        "text": "透视窗会摊开送进模型的那张纸，也就是 context：程序找回来的片段、工具定义或步骤纪录，都排在上面。"
       },
       {
         "title": "换你动手",
@@ -81,7 +84,8 @@
     "newsletter": "订阅电子报",
     "checklist": "领免费检核表",
     "checklistNote": "订阅电子报就送一份 AI 客服检核表。",
-    "buy": "购买电子书"
+    "buy": "购买电子书",
+    "earlyBirdNote": "填了早鸟表单，开卖时可以用早鸟资格购买。"
   },
   "footer": {
     "legal": "代码以 MIT 授权发布；书中文字与小晴的对话保留所有权利。",
@@ -92,13 +96,14 @@
     "buy": "购买电子书",
     "earlyBird": "填早鸟表单",
     "checklist": "领免费检核表",
-    "follow": "追踪",
+    "follow": "关注",
     "articles": "文章",
     "newsletter": "电子报",
     "vocus": "方格子",
     "dcard": "Dcard",
     "medium": "Medium（英文）",
-    "blog": "工程部落格（英文）"
+    "blog": "工程部落格（英文）",
+    "author": "这个网站由《Agent 理解地图》作者 Joel 制作。读者来信的 convilyn.com 信箱、Medium 和工程部落格，都是作者本人的账号。"
   },
   "station": {
     "back": "回地图",
@@ -123,8 +128,8 @@
     "skip": "直接看结果",
     "you": "你猜",
     "her": "她答",
-    "match": "跟你猜的一样。",
-    "miss": "跟你猜的不一样。看透视窗，找找差在哪一步。"
+    "match": "答对了。",
+    "miss": "这次跟你猜的不一样。"
   },
   "peek": {
     "title": "透视窗",
@@ -137,7 +142,10 @@
     "cut": "筛掉",
     "askTag": "顾客",
     "waiting": "……",
-    "count": "{n} 次"
+    "count": "{n} 次",
+    "resultLabel": "实测结果",
+    "fresh": "这次多的",
+    "pick": "点这一行"
   },
   "card": {
     "crumbCard": "站卡",
@@ -145,7 +153,8 @@
     "pageTitle": "第 {n} 站站卡：{name}",
     "bookLine": "这一站在书里第 {n} 章，有完整的拆解和实测数字。",
     "earlyBird": "填早鸟表单",
-    "subscribe": "订阅电子报"
+    "subscribe": "订阅电子报",
+    "toComplete": "看看你走过的站"
   },
   "guide": {
     "region": "现在要做什么",
@@ -165,11 +174,30 @@
     "actChoose": "你是店长，替她选一个。",
     "actFix": "按下按钮，看她的回答会不会变。",
     "rewatch": "从头再看一次透视窗",
-    "newPaper": "这次送进模型的纸换了。看看纸上多了什么、少了什么。",
     "toPredict": "猜她会怎么答",
     "continue": "继续",
     "retry": "再选一次",
     "done": "拿到碎片 {n} / 3。先读这关学到的，再往下走。",
-    "doneLast": "三片碎片都拿到了。去拿这一站的站卡。"
+    "doneLast": "三片碎片都拿到了。去拿这一站的站卡。",
+    "skipNote": "第 1、2 步跟上一次一样，这次从第 3 步看起；想看前两步，点上面的步骤。",
+    "paperAdded": "这次纸上多了{names}。",
+    "paperRemoved": "这次纸上拿掉了{names}。",
+    "paperSame": "纸上的内容没有变。这次改的是纸以外的设置，看她的回答会不会跟着变。"
+  },
+  "complete": {
+    "pageTitle": "开放的站走完了",
+    "crumb": "走完了",
+    "gained": "开放的站都走完了",
+    "heading": "你拿到了这几张站卡",
+    "lead": "每一张站卡都是你在那一站动手换来的。剩下的站还在制作中，做好之后会出现在地图上。",
+    "cardsHeading": "你走过的站",
+    "openCard": "打开第 {n} 站站卡",
+    "soon": "第 {n} 站还在制作中",
+    "shareHeading": "想给朋友也走一次",
+    "shareText": "我在 Agent 理解地图跟着 AI 客服小晴走完了开放的站，看懂她每一句回答是怎么来的：",
+    "copy": "复制分享文字",
+    "copied": "已复制",
+    "bookHeading": "书里还有什么",
+    "bookText": "网站上的每一站对应书里的一章。书里有完整的拆解、实测数字和出处。"
   }
 }

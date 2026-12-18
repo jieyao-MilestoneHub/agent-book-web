@@ -9,9 +9,11 @@ import {
   chosen,
   focusOf,
   init,
+  paperDiff,
   peek,
   pieces,
   reduce,
+  walkStart,
   type Action,
   type Guess,
   type Region,
@@ -26,6 +28,7 @@ interface StationData {
 }
 
 const SYMBOL: Record<OutcomeKind, string> = { no: '✗', unsure: '△', yes: '✓' };
+const kindOfView = (v: { tries: OutcomeKind[] }): OutcomeKind => v.tries[0] ?? 'no';
 
 export function initStation(): void {
   document.documentElement.classList.add('js');
@@ -49,6 +52,25 @@ export function initStation(): void {
   const level = () => station.levels[state.level]!;
   const lp = () => state.levels[state.level]!;
   const outcome = (k: OutcomeKind) => `${SYMBOL[k]} ${station.outcomes[k]}`;
+  /** 這一關的透視窗步驟：關卡有自己的說法就用關卡的，沒有就用整站的。 */
+  const stepOf = (i: number) => {
+    const base = station.pipeline[i]!;
+    const own = level().steps?.[i];
+    return { label: own?.label ?? base.label, explain: own?.explain ?? base.explain };
+  };
+  const docNames = (keys: string[]) =>
+    keys
+      .map((k) => `「${station.docs[k]?.name ?? k}」`)
+      .join(document.documentElement.lang === 'en' ? ', ' : '、');
+  /** 換了一張紙之後，引導列說清楚紙上到底變了什麼；沒有變就直說。 */
+  const paperChange = () => {
+    const { added, removed } = paperDiff(level(), lp());
+    if (!added.length && !removed.length) return ui.guide.paperSame;
+    const parts: string[] = [];
+    if (added.length) parts.push(fill(ui.guide.paperAdded, { names: docNames(added) }));
+    if (removed.length) parts.push(fill(ui.guide.paperRemoved, { names: docNames(removed) }));
+    return parts.join(' ');
+  };
 
   // ---- 進度存檔 ----
   const persist = (before: StationState) => {
@@ -56,7 +78,7 @@ export function initStation(): void {
     state.levels.forEach((l, i) => {
       if (!l.done || before.levels[i]?.done) return;
       p = markLevel(p, num, i + 1);
-      if (station.levels[i]?.unlock) p = addTerm(p, num, i + 1);
+      (station.levels[i]?.unlock ?? []).forEach((_, k) => (p = addTerm(p, num, i + 1, k)));
     });
     if (state.levels.every((l) => l.done)) p = markDone(p, num);
     save(p);
@@ -85,10 +107,16 @@ export function initStation(): void {
         break;
 
       case 'walk': {
-        const p = station.pipeline[state.step - 1]!;
+        const p = stepOf(state.step - 1);
         label = fill(g.labels.walk, { n: state.step });
-        text.push(cur.awaiting && state.step === 3 ? g.newPaper : p.explain);
-        if (!cur.awaiting) actions.push(btn(g.back, { 'data-do': 'back' }));
+        if (cur.awaiting && state.step === 3) text.push(paperChange());
+        else {
+          // 從第 3 步看起的那幾次，先說為什麼跳過前兩步
+          if (state.step === 3 && walkStart(state) === 3 && !cur.awaiting)
+            text.push(h('span', { class: 'guide__hint guide__hint--plain' }, g.skipNote));
+          text.push(p.explain);
+        }
+        if (!cur.awaiting && state.step > 1) actions.push(btn(g.back, { 'data-do': 'back' }));
         const nextLabel = cur.awaiting
           ? g.toPredict
           : state.step < STEPS
@@ -146,8 +174,15 @@ export function initStation(): void {
       case 'reveal': {
         label = g.labels.reveal;
         const pr = cur.prediction;
+        const why = view.why ?? view.note ?? '';
         if (pr && pr.guess !== 'skip') {
+          const right = pr.guess === pr.actual;
           text.push(
+            h(
+              'span',
+              { class: 'guide__verdict', 'data-right': String(right) },
+              right ? ui.predict.match : ui.predict.miss,
+            ),
             h(
               'span',
               { class: 'compare' },
@@ -164,13 +199,23 @@ export function initStation(): void {
                 h('span', { class: 'try', 'data-kind': pr.actual }, outcome(pr.actual)),
               ),
             ),
+          );
+          if (why) text.push(h('span', { class: 'guide__why' }, why));
+        } else {
+          text.push(
             h(
               'span',
-              { class: 'guide__verdict' },
-              pr.guess === pr.actual ? ui.predict.match : ui.predict.miss,
+              { class: 'compare' },
+              h(
+                'span',
+                { class: 'compare__item' },
+                ui.predict.her,
+                h('span', { class: 'try', 'data-kind': kindOfView(view) }, outcome(kindOfView(view))),
+              ),
             ),
           );
-        } else if (view.note) text.push(view.note);
+          if (why) text.push(h('span', { class: 'guide__why' }, why));
+        }
         actions.push(btn(cur.done ? g.continue : g.retry, { 'data-do': 'next', 'data-primary': '' }, true));
         break;
       }
@@ -199,8 +244,10 @@ export function initStation(): void {
     $$<HTMLButtonElement>('.level-btn').forEach((b, i) => {
       const l = state.levels[i]!;
       const open = canEnter(state, i);
-      b.textContent = l.done ? '✓' : String(i + 1);
-      b.dataset.done = String(l.done);
+      // 這一關還沒按到「過關」那一拍，就先不打勾，過關感留到讀者看完結果
+      const shown = l.done && !(i === state.level && state.beat !== 'done');
+      b.textContent = shown ? '✓' : String(i + 1);
+      b.dataset.done = String(shown);
       b.setAttribute(
         'aria-label',
         open ? fill(ui.station.level, { n: i + 1 }) : fill(ui.station.levelLocked, { n: i + 1 }),
@@ -220,12 +267,27 @@ export function initStation(): void {
     $('[data-title]')!.textContent = L.title;
     $('[data-brief]')!.textContent = L.brief;
 
+    // 泡泡裡只放小晴和顧客說的原話；實測結果的說明放在泡泡外面
     const reply = cur.awaiting
       ? h('p', { class: 'bubble bubble--out bubble--wait' }, ui.peek.waiting)
       : 'quote' in view.answer
         ? h('p', { class: 'bubble bubble--out' }, view.answer.quote)
-        : h('p', { class: 'bubble bubble--out bubble--summary' }, view.answer.summary);
-    $('[data-chat]')!.replaceChildren(h('p', { class: 'bubble bubble--in' }, L.ask), reply);
+        : h(
+            'div',
+            { class: 'chat__result' },
+            h('p', { class: 'chat__result-label' }, ui.peek.resultLabel),
+            h('p', {}, view.answer.summary),
+          );
+    const aside =
+      !cur.awaiting && view.aside
+        ? h(
+            'div',
+            { class: 'chat__aside' },
+            h('p', { class: 'chat__result-label' }, view.aside.title),
+            h('p', {}, view.aside.text),
+          )
+        : null;
+    $('[data-chat]')!.replaceChildren(h('p', { class: 'bubble bubble--in' }, L.ask), reply, aside ?? '');
 
     const result = $('[data-result]')!;
     if (state.beat === 'done') {
@@ -241,14 +303,9 @@ export function initStation(): void {
             h('span', {}, ui.station.learned),
           ),
           h('p', { class: 'result__lesson' }, L.lesson),
-          L.unlock
-            ? h(
-                'p',
-                { class: 'unlock' },
-                h('strong', {}, ui.station.unlock),
-                ` ${L.unlock.term}${colon}${L.unlock.text}`,
-              )
-            : null,
+          ...L.unlock.map((u) =>
+            h('p', { class: 'unlock' }, h('strong', {}, ui.station.unlock), ` ${u.term}${colon}${u.text}`),
+          ),
         ),
       );
     } else {
@@ -262,7 +319,23 @@ export function initStation(): void {
     const cur = lp();
     const v = peek(station, state);
 
-    $$('[data-pipeline] li').forEach((li, i) => (li.dataset.step = v.pipeline[i] ?? 'future'));
+    const canJump = state.beat === 'walk' && !cur.awaiting;
+    $$('[data-pipeline] li').forEach((li, i) => {
+      const status = v.pipeline[i] ?? 'future';
+      li.dataset.step = status;
+      const label = [h('span', { class: 'mono' }, String(i + 1).padStart(2, '0')), stepOf(i).label];
+      // 走透視窗的時候，看過的步驟可以直接點回去
+      const jumpable = canJump && (status === 'past' || (state.walked && status !== 'current'));
+      li.replaceChildren(
+        jumpable
+          ? h('button', { type: 'button', class: 'pipeline__go', 'data-go-step': String(i + 1) }, ...label)
+          : h(
+              'span',
+              { class: 'pipeline__item', 'aria-current': status === 'current' ? 'step' : undefined },
+              ...label,
+            ),
+      );
+    });
 
     const shelf = $('[data-shelf]');
     if (shelf && station.shelf)
@@ -271,11 +344,22 @@ export function initStation(): void {
           h(
             'li',
             { 'data-lit': String(d.lit), 'data-cut': String(d.cut) },
-            d.cut ? `${d.name}\u3000${ui.peek.cut}` : d.name,
+            d.cut ? `${d.name}\u3000${station.peek.cut ?? ui.peek.cut}` : d.name,
           ),
         ),
         station.shelf.more > 0
-          ? h('li', { class: 'shelf__more' }, fill(ui.peek.more, { more: station.shelf.more }))
+          ? station.shelf.moreNames?.length
+            ? h(
+                'li',
+                { class: 'shelf__more' },
+                h(
+                  'details',
+                  {},
+                  h('summary', {}, fill(ui.peek.more, { more: station.shelf.more })),
+                  h('span', { class: 'shelf__rest' }, station.shelf.moreNames.join('、')),
+                ),
+              )
+            : h('li', { class: 'shelf__more' }, fill(ui.peek.more, { more: station.shelf.more }))
           : '',
       );
 
@@ -287,7 +371,7 @@ export function initStation(): void {
             ? station.system.tag
             : line.kind === 'ask'
               ? ui.peek.askTag
-              : fill(station.peek.itemTag, { n: line.index });
+              : (line.tag ?? fill(station.peek.itemTag, { n: line.index }));
         const doc = line.kind === 'doc' ? station.docs[line.key] : undefined;
         // 還沒寫上紙：真正的文字先隱形佔位，上面蓋「……」，寫上去時高度不變
         const body =
@@ -309,11 +393,29 @@ export function initStation(): void {
                 line.name ? h('span', { class: 'line__name' }, line.name) : null,
                 line.text ?? ui.peek.waiting,
               );
-        const inner = [h('span', { class: 'line__tag' }, tag), body];
+        // 標籤、「這次多的」、「點這一行」疊在左欄。找兇手的關卡裡，「點這一行」一直佔著位置，
+        // 只在可以點的時候看得見，換拍時紙的高度不變
+        const inner = [
+          h(
+            'span',
+            { class: 'line__side' },
+            h('span', { class: 'line__tag' }, tag),
+            line.fresh ? h('span', { class: 'line__flag' }, ui.peek.fresh) : null,
+            L.task.type === 'find-line' && line.kind === 'doc'
+              ? h(
+                  'span',
+                  { class: 'line__pick', 'aria-hidden': 'true', 'data-on': String(clickable) },
+                  ui.peek.pick,
+                )
+              : null,
+          ),
+          body,
+        ];
         const attrs = {
           class: 'line',
           'data-hi': String(line.hi),
           'data-nudge': String(line.nudge),
+          'data-fresh': String(line.fresh),
         };
         return h(
           'li',
@@ -330,6 +432,11 @@ export function initStation(): void {
 
     $('[data-tries]')!.replaceChildren(
       h('span', { class: 'tries__label' }, station.peek.triesTitle),
+      h(
+        'span',
+        { class: 'tries__legend' },
+        (['no', 'unsure', 'yes'] as const).map((k) => outcome(k)).join('　'),
+      ),
       ...(v.tries
         ? groupTries(v.tries).map(({ kind, count }) =>
             h(
@@ -366,7 +473,14 @@ export function initStation(): void {
 
   /** 換拍後，第一個焦點區域不在畫面裡就捲過去。 */
   const bringIntoView = () => {
-    const first = $<HTMLElement>('[data-focus="true"]', app);
+    // 揭曉時先看「問了幾次」那一列，過關時先看「這關學到的」，結果不會被引導列蓋住
+    const target =
+      state.beat === 'done'
+        ? $<HTMLElement>('[data-region="result"]', app)
+        : state.beat === 'reveal'
+          ? $<HTMLElement>('[data-region="tries"]', app)
+          : null;
+    const first = target ?? $<HTMLElement>('[data-focus="true"]', app);
     if (!first) return;
     const r = first.getBoundingClientRect();
     const bottomEdge = window.innerHeight - guide.offsetHeight;
@@ -403,6 +517,7 @@ export function initStation(): void {
     else if (d.option) dispatch({ type: 'choose', option: d.option });
     else if (d.fix !== undefined) dispatch({ type: 'fix' });
     else if (d.guess) dispatch({ type: 'predict', guess: d.guess as Guess });
+    else if (d.goStep) dispatch({ type: 'step', step: Number(d.goStep) });
   };
   app.addEventListener('click', onClick);
   guide.addEventListener('click', onClick);

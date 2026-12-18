@@ -27,19 +27,29 @@ export const stationsSchema = z.object({
 export type StationsContent = z.infer<typeof stationsSchema>;
 export type StationMeta = StationsContent['stations'][number];
 
+/** quote 是小晴的原話，畫在對話泡泡裡；summary 是實測結果的說明，畫在泡泡外面，不冒充她說的話。 */
 const answer = z.union([z.object({ quote: text }).strict(), z.object({ summary: text }).strict()]);
+
+/** 紙上「顧客那一行」的位置記號：放進 paper 裡，顧客的話就排在這裡，不放就排在最後。 */
+export const ASK_SLOT = '@ask';
+
+const unlockItem = z.object({ term: text, text });
 
 export const levelStateSchema = z.object({
   /** 左上角清單（文件櫃、工具箱、步驟紀錄…）裡列出的項目；沒有清單的站留空。 */
   shelf: z.array(text).default([]),
-  /** 這一次放上紙（送進模型的 context）的項目，排在系統提示和顧客問題之間。 */
-  paper: z.array(text).max(4),
+  /** 這一次放上紙（送進模型的 context）的項目，排在系統提示後面；可以放 ASK_SLOT 指定顧客那一行的位置。 */
+  paper: z.array(text).max(6),
   highlight: z.array(text).optional(),
   cut: z.array(text).optional(),
   answer,
   /** 同一題問好幾次的結果，書裡多半問 3 次，第 1 章問 10 次。 */
   tries: z.array(outcomeKind).min(1).max(10),
   note: text.optional(),
+  /** 先猜再看揭曉時說「為什麼」：一句話指出紙上哪一行讓她這樣答。 */
+  why: text.optional(),
+  /** 泡泡外另外攤開的一段，例如程式交給真人的交接摘要。 */
+  aside: z.object({ title: text, text }).optional(),
 });
 export type LevelStateView = z.infer<typeof levelStateSchema>;
 
@@ -59,7 +69,16 @@ export const levelSchema = z.object({
   ask: text,
   prompt: text,
   lesson: text,
-  unlock: z.object({ term: text, text }).optional(),
+  /** 這一關演出的新詞，一關最多三個；單一個也可以直接寫物件。 */
+  unlock: z
+    .union([unlockItem, z.array(unlockItem).max(3)])
+    .optional()
+    .transform((u) => (u === undefined ? [] : Array.isArray(u) ? u : [u])),
+  /** 這一關的透視窗步驟要換說法時填；null 表示沿用整站的說法。 */
+  steps: z
+    .array(z.object({ label: text.optional(), explain: text.optional() }).nullable())
+    .length(5)
+    .optional(),
   task,
   start: text,
   win: text,
@@ -73,7 +92,8 @@ export const stationSchema = z
     mission: text,
     outcomes: z.object({ no: text, unsure: text, yes: text }),
     system: z.object({ tag: text, text }),
-    docs: z.record(z.string(), z.object({ name: text, text: z.string() })),
+    /** tag 是紙上那一行左邊的標籤（例如「工具定義」「工具結果」）；省略時用 peek.itemTag。 */
+    docs: z.record(z.string(), z.object({ name: text, text: z.string(), tag: text.optional() })),
     /** 透視窗裡各區塊的標題，每一站看的東西不同。{total}、{more}、{n} 會換成數字。 */
     peek: z.object({
       shelfTitle: text.optional(),
@@ -82,9 +102,13 @@ export const stationSchema = z
       paperSub: text,
       itemTag: text,
       triesTitle: text,
+      /** 清單裡被拿掉的項目旁邊寫什麼；省略時用介面的「篩掉」。 */
+      cut: text.optional(),
     }),
-    /** 清單裡總共有幾項、畫面上沒列出的還有幾項；沒有清單的站省略。 */
-    shelf: z.object({ total: z.number().int(), more: z.number().int() }).optional(),
+    /** 清單裡總共有幾項；moreNames 是畫面上沒列出、可以展開看的其餘項目。沒有清單的站省略。 */
+    shelf: z
+      .object({ total: z.number().int(), more: z.number().int(), moreNames: z.array(text).optional() })
+      .optional(),
     pipeline: z
       .array(
         z.object({
@@ -116,7 +140,18 @@ export const stationSchema = z
       replay: text,
       heading: text,
       footnote: text,
-      qa: z.array(z.object({ q: text, a: text, recall: z.boolean() })).length(6),
+      qa: z
+        .array(
+          z.object({
+            q: text,
+            a: text,
+            recall: z.boolean(),
+            /** 地圖側欄「進站前，先想一題」用的問題；recall 為 true 時要有。 */
+            ask: text.optional(),
+            links: z.array(z.object({ label: text, url: z.string().url() })).optional(),
+          }),
+        )
+        .length(6),
     }),
   })
   .superRefine((s, ctx) => {
@@ -130,9 +165,19 @@ export const stationSchema = z
         where(`找不到狀態 ${level.task.state}`);
       if (level.task.type === 'find-line' && !s.docs[level.task.answer])
         where(`找不到文件 ${level.task.answer}`);
-      for (const [name, st] of Object.entries(level.states))
+      for (const [name, st] of Object.entries(level.states)) {
         for (const doc of [...st.shelf, ...st.paper, ...(st.highlight ?? []), ...(st.cut ?? [])])
-          if (!s.docs[doc]) where(`狀態 ${name} 用到不存在的文件 ${doc}`);
+          if (doc !== ASK_SLOT && !s.docs[doc]) where(`狀態 ${name} 用到不存在的文件 ${doc}`);
+        if (st.paper.filter((d) => d !== ASK_SLOT).length > 4) where(`狀態 ${name} 紙上超過 4 段`);
+        // 讀者會走到、需要先猜的狀態，都要寫揭曉時的那一句「為什麼」
+        if (name !== level.start && name !== level.win && level.task.type !== 'find-line' && !st.why)
+          where(`狀態 ${name} 少了 why`);
+      }
+      if (level.task.type !== 'find-line' && !level.states[level.win]?.why) where(`過關的狀態少了 why`);
+    });
+    s.card.qa.forEach((q, i) => {
+      if (q.recall && !q.ask)
+        ctx.addIssue({ code: 'custom', message: `站卡第 ${i + 1} 題：recall 的題目要有 ask` });
     });
   });
 export type StationContent = z.infer<typeof stationSchema>;
@@ -151,12 +196,15 @@ export const uiSchema = z.object({
     pageTitle: text,
   }),
   nav: z.object({ map: text, how: text, book: text, continue: text }),
-  hero: z.object({ line1: text, line2: text, lede: text, cta: text, ctaAgain: text }),
+  /** who：這個網站寫給誰。 */
+  hero: z.object({ line1: text, line2: text, lede: text, who: text, cta: text, ctaAgain: text }),
   progress: z.object({
     label: text,
     unit: text,
     next: text,
     allDone: text,
+    /** 開放的站都走完時，進度卡裡前往完成頁的連結。 */
+    toComplete: text,
     glossary: text,
     glossaryEmpty: text,
     reset: text,
@@ -179,6 +227,8 @@ export const uiSchema = z.object({
     recallLabel: text,
     recallFrom: text,
     recallShow: text,
+    /** 預覽卡裡章名前面的標籤，讓讀者分得出站名和章名。 */
+    chapterLabel: text,
   }),
   how: z.object({
     heading: text,
@@ -193,6 +243,8 @@ export const uiSchema = z.object({
     newsletter: text,
     checklist: text,
     checklistNote: text,
+    /** 早鳥表單下面那一句：填了表單會得到什麼。 */
+    earlyBirdNote: text,
   }),
   footer: z.object({
     legal: text,
@@ -210,6 +262,8 @@ export const uiSchema = z.object({
     dcard: text,
     medium: text,
     blog: text,
+    /** 說明讀者來信、Medium、部落格都是作者本人的帳號。 */
+    author: text,
   }),
   station: z.object({
     back: text,
@@ -243,8 +297,32 @@ export const uiSchema = z.object({
     cut: text,
     askTag: text,
     waiting: text,
+    /** 泡泡外的實測結果說明前面的標籤。 */
+    resultLabel: text,
+    /** 紙上比上一次多出來的那一行旁邊的標記。 */
+    fresh: text,
+    /** 可以點的那一行旁邊的提示。 */
+    pick: text,
+  }),
+  complete: z.object({
+    pageTitle: text,
+    crumb: text,
+    gained: text,
+    heading: text,
+    lead: text,
+    cardsHeading: text,
+    openCard: text,
+    soon: text,
+    shareHeading: text,
+    shareText: text,
+    copy: text,
+    copied: text,
+    bookHeading: text,
+    bookText: text,
   }),
   card: z.object({
+    /** 下一站還沒開放時，站卡的主要按鈕改成前往完成頁。 */
+    toComplete: text,
     crumbCard: text,
     stationOf: text,
     pageTitle: text,
@@ -263,7 +341,12 @@ export const uiSchema = z.object({
     actChoose: text,
     actFix: text,
     rewatch: text,
-    newPaper: text,
+    /** 從第 3 步看起時，先說為什麼跳過前兩步。 */
+    skipNote: text,
+    /** 換了一張紙：{names} 是多出來或拿掉的那幾行。 */
+    paperAdded: text,
+    paperRemoved: text,
+    paperSame: text,
     toPredict: text,
     continue: text,
     retry: text,
