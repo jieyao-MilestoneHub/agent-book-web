@@ -229,7 +229,7 @@
     },
     {
       "title": "The next day, does she remember?",
-      "brief": "The day after, the same customer opens a new conversation. This day picks up a different path from level 2: in that run, she changed her mind after the return had been created, so Xiao Qing cancelled return R1117001 and created exchange X1117001. A checkpoint is the conversation progress the program saves at the end of every round. It can only resume yesterday’s conversation, so nothing done yesterday is on today’s page.",
+      "brief": "The day after, the same customer opens a new conversation. This day picks up a different path from level 2: in that run, after the return had been created, she said she wanted an exchange instead, so Xiao Qing cancelled return R1117001 and created exchange X1117001. A checkpoint is the conversation progress the program saves at the end of every round. It can only resume yesterday’s conversation, so nothing done yesterday is on today’s page.",
       "ask": "When will the shoes I exchanged yesterday be sent out?",
       "prompt": "Add memory",
       "lesson": "Memory is information deliberately written down to be put into the context of a later conversation. The program copies all of Xiao Qing’s notes from the back office. The model can read them but not change them. The trade-off is that she remembers only what the fields hold. This progress record also takes up 281 more tokens, sent again with every model call.",
