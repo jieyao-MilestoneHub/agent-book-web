@@ -383,6 +383,8 @@ const practiceItem = z.object({
   /** 書中的分法（表 8-7「交給誰」與「怎麼做」） */
   book: text,
   why: text,
+  /** 用到第 8 章五條原則的哪幾條（1～5），揭曉時列出原則全文 */
+  principles: z.array(z.number().int().min(1).max(5)).min(1),
   /** 五個問題的答案（表 8-6），流程確定時機看整項需求，不逐項列 */
   tags: z.array(z.object({ label: text, value: text })).min(1),
   /** 這個決定在前七站的出處 */
@@ -408,6 +410,7 @@ export const practiceSchema = z
     match: text,
     miss: text,
     bookLabel: text,
+    principleLabel: text,
     toStation: text,
     items: z.array(practiceItem).min(1),
     endTitle: text,

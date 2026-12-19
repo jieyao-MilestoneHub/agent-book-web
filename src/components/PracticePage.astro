@@ -64,10 +64,9 @@ const total = p.items.length;
           </dl>
         </section>
 
-        <section class="practice__panel" aria-labelledby="practice-questions">
-          <h2 class="practice__title" id="practice-questions">
-            {p.questionsTitle}
-          </h2>
+        {/* 揭曉時每題都會列出答案，所以五個問題預設收起來，手機上不必先捲過兩屏才開始 */}
+        <details class="practice__panel practice__qs">
+          <summary class="practice__title">{p.questionsTitle}</summary>
           <p class="small muted">{p.questionsNote}</p>
           <ol class="practice__questions">
             {p.questions.map((q) => (
@@ -78,7 +77,7 @@ const total = p.items.length;
               </li>
             ))}
           </ol>
-        </section>
+        </details>
       </div>
 
       <section aria-labelledby="practice-items">
@@ -120,12 +119,26 @@ const total = p.items.length;
               </div>
               {/* 選完才顯示；沒有 JavaScript 時直接顯示 */}
               <div class="practice__reveal" data-reveal>
-                <p class="practice__verdict" data-verdict data-match={p.match} data-miss={p.miss} />
+                <p
+                  class="practice__verdict"
+                  role="status"
+                  data-verdict
+                  data-match={p.match}
+                  data-miss={p.miss}
+                />
                 <p class="practice__book">
                   <span class="practice__label">{p.bookLabel}</span>
                   {item.book}
                 </p>
                 <p>{item.why}</p>
+                <div class="practice__principle">
+                  <span class="practice__label">{p.principleLabel}</span>
+                  <ul>
+                    {item.principles.map((n) => (
+                      <li>{p.principles[n - 1]}</li>
+                    ))}
+                  </ul>
+                </div>
                 <ul class="practice__tags">
                   {item.tags.map((t) => (
                     <li>

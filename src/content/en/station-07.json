@@ -234,7 +234,7 @@
       },
       {
         "q": "A real case",
-        "a": "Chapter 7 of the book records something that began in March 2026. Users started reporting that Claude Code, Anthropic’s coding assistant, seemed less capable. Anthropic spent about a month investigating and found three changes in place at the same time: a lower default reasoning effort, a bug that made the model keep forgetting its earlier thinking within a conversation, and one added line in the system prompt limiting length. All three had gone through internal evaluation or code review before launch, but none of those reproduced the problem at first; the key clue came from user reports. Afterwards, they started running a full evaluation suite on every model for each system prompt change.",
+        "a": "Chapter 7 of the book records something that began in March 2026. Users started reporting that Claude Code, Anthropic’s coding assistant, seemed less capable. Anthropic spent about a month investigating and found three changes in place at the same time: a lower default reasoning effort, a bug that made the model keep forgetting its earlier thinking within a conversation, and one added line in the system prompt limiting length. Before launch, all three had been run against internal evaluation questions or gone through code review, but none of those reproduced the problem at first; the key clue came from user reports. Afterwards, they started running a full evaluation suite on every model for each system prompt change.",
         "recall": false
       },
       {

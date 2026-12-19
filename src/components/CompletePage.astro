@@ -42,6 +42,18 @@ const shareUrl = new URL(href(locale, '/'), Astro.site).toString();
       <h1>{c.heading}</h1>
       <p class="cardpage__summary">{c.lead}</p>
 
+      <section class="practice__invite" aria-labelledby="complete-practice">
+        <h2 class="complete__title" id="complete-practice">
+          {practice.open}
+        </h2>
+        <p>{practice.teaser}</p>
+        <p>
+          <a class="btn" href={href(locale, '/practice/')}>
+            {practice.open}
+          </a>
+        </p>
+      </section>
+
       <section aria-labelledby="complete-cards">
         <h2 class="complete__title" id="complete-cards">
           {c.cardsHeading}
@@ -68,18 +80,6 @@ const shareUrl = new URL(href(locale, '/'), Astro.site).toString();
             ),
           )}
         </ol>
-      </section>
-
-      <section class="practice__invite" aria-labelledby="complete-practice">
-        <h2 class="complete__title" id="complete-practice">
-          {practice.open}
-        </h2>
-        <p>{practice.teaser}</p>
-        <p>
-          <a class="btn" href={href(locale, '/practice/')}>
-            {practice.open}
-          </a>
-        </p>
       </section>
 
       <div class="complete__grid">

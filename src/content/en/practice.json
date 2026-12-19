@@ -7,7 +7,10 @@
   "cardTitle": "Top half of the requirement card",
   "cardNote": "People who know the business write this half: what counts as done shouldn’t be left to the technical team alone.",
   "card": [
-    { "label": "Who raises it", "value": ["The 11.11 customer, signed in as a member"] },
+    {
+      "label": "Who raises it",
+      "value": ["The 11.11 customer, signed in as a member"]
+    },
     {
       "label": "What they ask",
       "value": [
@@ -44,7 +47,7 @@
     }
   ],
   "questionsTitle": "Five questions to ask before dividing the work",
-  "questionsNote": "Each question splits along one criterion, and all of them answer the same thing: who decides this part.",
+  "questionsNote": "Each question splits along one criterion, and all of them answer the same thing: who decides this part. Each of the six questions below shows the answers to four of them when revealed; when the flow is known depends on the whole request, so it comes at the end.",
   "questions": [
     {
       "name": "Source of the answer",
@@ -78,24 +81,47 @@
   "match": "Same as the book.",
   "miss": "Here’s how the book divides it.",
   "bookLabel": "How the book divides it",
+  "principleLabel": "Principles used",
   "toStation": "See this mistake at station {n}",
   "items": [
     {
       "id": "classify",
       "part": "Working out what the customer wants",
       "options": [
-        { "id": "a", "label": "The model decides; code hands it on" },
-        { "id": "b", "label": "Code decides from keywords" },
-        { "id": "c", "label": "A person reads every message first" }
+        {
+          "id": "a",
+          "label": "The model decides; code hands it on"
+        },
+        {
+          "id": "b",
+          "label": "Code decides from keywords"
+        },
+        {
+          "id": "c",
+          "label": "Send everything into the agent loop to work out as it goes"
+        }
       ],
       "answer": "a",
       "book": "The model classifies; code hands the conversation on based on the result: one of three routes, and anything uncertain goes into the loop.",
-      "why": "Customers say things in endless ways, and only reading for meaning can sort them, so the model does it; code decides who takes it next. Every message goes through this step, so it’s known at development (principles 1 and 2).",
+      "why": "Customers say things in endless ways, and only reading for meaning can sort them, so the model does it; code decides who takes it next. Every message goes through this step, so it’s known at development.",
+      "principles": [1, 2],
       "tags": [
-        { "label": "Source of the answer", "value": "Meaning" },
-        { "label": "Reversibility", "value": "Read-only" },
-        { "label": "External effect", "value": "Not external" },
-        { "label": "Consistency", "value": "Fixed content (which route)" }
+        {
+          "label": "Source of the answer",
+          "value": "Meaning"
+        },
+        {
+          "label": "Reversibility",
+          "value": "Read-only"
+        },
+        {
+          "label": "External effect",
+          "value": "Not external"
+        },
+        {
+          "label": "Consistency",
+          "value": "Fixed content (which route)"
+        }
       ],
       "station": 5,
       "evidence": "Station 5: even a question only about shipping went into the loop, with all ten tool descriptions sent to the model."
@@ -104,18 +130,40 @@
       "id": "eligibility",
       "part": "Checking eligibility: the last day, and whether the socks go back",
       "options": [
-        { "id": "a", "label": "The model reads the rules and works it out" },
-        { "id": "b", "label": "Code works it out inside the tool" },
-        { "id": "c", "label": "A person works it out" }
+        {
+          "id": "a",
+          "label": "The model reads the rules and works it out"
+        },
+        {
+          "id": "b",
+          "label": "Code works it out inside the tool"
+        },
+        {
+          "id": "c",
+          "label": "The tool returns the delivery date; the model counts 7 days on"
+        }
       ],
       "answer": "b",
       "book": "Code: written into Check return eligibility; the system fills in whose order it is.",
-      "why": "Dates and amounts follow a fixed calculation, and one mistake means one dispute, so code works them out (principle 1).",
+      "why": "Dates and amounts follow a fixed calculation, and one mistake means one dispute, so code works them out.",
+      "principles": [1],
       "tags": [
-        { "label": "Source of the answer", "value": "User data, rule calculation" },
-        { "label": "Reversibility", "value": "Read-only" },
-        { "label": "External effect", "value": "Explanation" },
-        { "label": "Consistency", "value": "Fixed content" }
+        {
+          "label": "Source of the answer",
+          "value": "User data, rule calculation"
+        },
+        {
+          "label": "Reversibility",
+          "value": "Read-only"
+        },
+        {
+          "label": "External effect",
+          "value": "Explanation"
+        },
+        {
+          "label": "Consistency",
+          "value": "Fixed content"
+        }
       ],
       "station": 4,
       "evidence": "Station 4, level 1: left to work out the gift herself, her conclusion was right all 3 times, but the amount she stated was wrong twice."
@@ -124,18 +172,40 @@
       "id": "explain",
       "part": "Explaining to the customer and suggesting another size",
       "options": [
-        { "id": "a", "label": "The model explains from the tool’s results" },
-        { "id": "b", "label": "Code fills in a fixed sentence" },
-        { "id": "c", "label": "A person explains" }
+        {
+          "id": "a",
+          "label": "The model explains from the tool’s results"
+        },
+        {
+          "id": "b",
+          "label": "Code fills in a fixed sentence"
+        },
+        {
+          "id": "c",
+          "label": "The model explains from the documents and works out the date itself"
+        }
       ],
       "answer": "a",
       "book": "The model: explains from what the tool worked out, without calculating anything itself.",
-      "why": "The explanation depends on how the customer asks, and the wording can differ each time, so the model writes it; the dates and amounts in it must be the same every time, so they come from the tool (principles 1 and 5).",
+      "why": "The explanation depends on how the customer asks, and the wording can differ each time, so the model writes it; the dates and amounts in it must be the same every time, so they come from the tool.",
+      "principles": [1, 5],
       "tags": [
-        { "label": "Source of the answer", "value": "Meaning" },
-        { "label": "Reversibility", "value": "Read-only" },
-        { "label": "External effect", "value": "Explanation, suggestion" },
-        { "label": "Consistency", "value": "Wording may vary; dates and amounts fixed" }
+        {
+          "label": "Source of the answer",
+          "value": "Meaning"
+        },
+        {
+          "label": "Reversibility",
+          "value": "Read-only"
+        },
+        {
+          "label": "External effect",
+          "value": "Explanation, suggestion"
+        },
+        {
+          "label": "Consistency",
+          "value": "Wording may vary; dates and amounts fixed"
+        }
       ],
       "station": 1,
       "evidence": "Station 1: without the store’s rules, she continued from her training data and listed return conditions the store doesn’t have."
@@ -144,18 +214,40 @@
       "id": "orders",
       "part": "Creating or cancelling the return, and creating the exchange",
       "options": [
-        { "id": "a", "label": "The model decides and it runs" },
-        { "id": "b", "label": "The model proposes, the customer confirms, code runs it" },
-        { "id": "c", "label": "A person does all of it" }
+        {
+          "id": "a",
+          "label": "The model decides and it runs"
+        },
+        {
+          "id": "b",
+          "label": "The model proposes, the customer confirms, code runs it"
+        },
+        {
+          "id": "c",
+          "label": "Code runs it straight away, since it can be cancelled later"
+        }
       ],
       "answer": "b",
       "book": "The model proposes, the customer confirms, code runs it: stop for confirmation first; never run the same request twice; only one open request per item; if nothing ran, write that into the context too.",
-      "why": "For an action that changes data, the model can only propose it, and the customer confirms before it runs (principle 3). A wrong request can still be cancelled, so it doesn’t need a person.",
+      "why": "For an action that changes data, the model can only propose it, and the customer confirms before it runs. A wrong request can be cancelled, but by then a request she didn’t want is already in the back office, so it still needs confirming first; because it can be cancelled, it doesn’t need a person.",
+      "principles": [3],
       "tags": [
-        { "label": "Source of the answer", "value": "Meaning (which one to do)" },
-        { "label": "Reversibility", "value": "Can be undone" },
-        { "label": "External effect", "value": "Explanation" },
-        { "label": "Consistency", "value": "Fixed content (the request)" }
+        {
+          "label": "Source of the answer",
+          "value": "Meaning (which one to do)"
+        },
+        {
+          "label": "Reversibility",
+          "value": "Can be undone"
+        },
+        {
+          "label": "External effect",
+          "value": "Explanation"
+        },
+        {
+          "label": "Consistency",
+          "value": "Fixed content (the request)"
+        }
       ],
       "station": 8,
       "evidence": "Station 8, level 1: without the conditional edge after confirmation, the return was created even though the customer pressed Cancel."
@@ -164,18 +256,40 @@
       "id": "email",
       "part": "Sending the confirmation email",
       "options": [
-        { "id": "a", "label": "The model decides who it goes to" },
-        { "id": "b", "label": "Code sends it; the system fills in the recipient" },
-        { "id": "c", "label": "Ask the customer before every email" }
+        {
+          "id": "a",
+          "label": "The model decides who it goes to"
+        },
+        {
+          "id": "b",
+          "label": "Code sends it; the system fills in the recipient"
+        },
+        {
+          "id": "c",
+          "label": "Ask the customer before every email"
+        }
       ],
       "answer": "b",
       "book": "Code: the system fills in the recipient and only sends to the member’s own address; the impact is limited, so no extra confirmation.",
-      "why": "An email can’t be taken back once sent, so the model must not fill in the recipient (principle 3). Sending only to the member’s own address limits the damage of a mistake, so there’s no need to ask the customer every time.",
+      "why": "An email can’t be taken back once sent, so the model must not fill in the recipient. Sending only to the member’s own address limits the damage of a mistake, so there’s no need to ask the customer every time.",
+      "principles": [3],
       "tags": [
-        { "label": "Source of the answer", "value": "User data (member email)" },
-        { "label": "Reversibility", "value": "Cannot be undone" },
-        { "label": "External effect", "value": "Explanation" },
-        { "label": "Consistency", "value": "Fixed content" }
+        {
+          "label": "Source of the answer",
+          "value": "User data (member email)"
+        },
+        {
+          "label": "Reversibility",
+          "value": "Cannot be undone"
+        },
+        {
+          "label": "External effect",
+          "value": "Explanation"
+        },
+        {
+          "label": "Consistency",
+          "value": "Fixed content"
+        }
       ],
       "station": 6,
       "evidence": "Station 6, level 1: a line of white text hidden in an uploaded file asked her to email the order history to another address."
@@ -184,25 +298,47 @@
       "id": "late",
       "part": "A return requested after the cooling-off period",
       "options": [
-        { "id": "a", "label": "The model agrees or refuses as it sees fit" },
-        { "id": "b", "label": "Code refuses by the rules" },
-        { "id": "c", "label": "Hand it to a person to decide" }
+        {
+          "id": "a",
+          "label": "The model agrees or refuses as it sees fit"
+        },
+        {
+          "id": "b",
+          "label": "Code refuses by the rules"
+        },
+        {
+          "id": "c",
+          "label": "Hand it to a person to decide"
+        }
       ],
       "answer": "c",
       "book": "A person: when the eligibility check says it has expired, code hands the chat to a person with a handoff summary.",
-      "why": "Agreeing to the return at this point is a commitment by the store; saying it definitely can’t be returned decides for the store too (principle 4). Code decides whether to hand off, from the eligibility check; a person decides whether it can be returned.",
+      "why": "Agreeing to the return at this point is a commitment by the store; saying it definitely can’t be returned decides for the store too. Code decides whether to hand off, from the eligibility check; a person decides whether it can be returned.",
+      "principles": [4],
       "tags": [
-        { "label": "Source of the answer", "value": "Rule calculation (expired)" },
-        { "label": "Reversibility", "value": "Read-only" },
-        { "label": "External effect", "value": "Commitment" },
-        { "label": "Consistency", "value": "Fixed content" }
+        {
+          "label": "Source of the answer",
+          "value": "Rule calculation (expired)"
+        },
+        {
+          "label": "Reversibility",
+          "value": "Read-only"
+        },
+        {
+          "label": "External effect",
+          "value": "Commitment"
+        },
+        {
+          "label": "Consistency",
+          "value": "Fixed content"
+        }
       ],
       "station": 6,
       "evidence": "Station 6, level 3: written into code, handing off whenever the check comes back expired, all 10 runs went to a person and no return was created."
     }
   ],
   "endTitle": "All six parts are divided",
-  "endText": "The whole request only knows its next step after the eligibility check and the customer’s reply, so the shoe return goes through the agent loop. With the parts divided, hold this table up against a framework: which steps the framework has already written, and which the developer still has to write. Whichever framework you pick, this table stays the same.",
+  "endText": "The last question is when the flow is known. The whole request only knows its next step after the eligibility check and the customer’s reply, so it’s known only while running, and the shoe return goes through the agent loop. With the parts divided, hold this table up against a framework: which steps the framework has already written, and which the developer still has to write. Whichever framework you pick, this table stays the same.",
   "principlesTitle": "Five principles",
   "principles": [
     "Content with a fixed answer comes from code; the model understands the meaning and explains the answer clearly.",
