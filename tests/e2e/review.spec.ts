@@ -84,3 +84,20 @@ test('揭曉時結果不被底部的引導列蓋住', async ({ page }) => {
   expect(tries!.y + tries!.height, '「問 3 次」的結果要在引導列上方').toBeLessThanOrEqual(bar!.y);
   expect(tries!.y, '結果要在畫面裡').toBeGreaterThanOrEqual(0);
 });
+
+test('需求卡練習：選完才揭曉，六題都分好才出現五條原則', async ({ page }) => {
+  await page.goto('/practice/');
+  const end = page.locator('[data-practice-end]');
+  await expect(end).toBeHidden();
+  const items = page.locator('[data-item]');
+  const n = await items.count();
+  for (let i = 0; i < n; i++) {
+    const item = items.nth(i);
+    await expect(item.locator('[data-reveal]')).toBeHidden();
+    await item.locator('[data-pick="a"]').click();
+    await expect(item.locator('[data-reveal]')).toBeVisible();
+    await expect(item.locator('[data-verdict]')).not.toBeEmpty();
+  }
+  await expect(page.locator('[data-practice-count]')).toContainText(`${n} / ${n}`);
+  await expect(end).toBeVisible();
+});

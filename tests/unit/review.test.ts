@@ -23,6 +23,7 @@ function allText(locale: Locale): { path: string; text: string }[] {
     ...Object.entries(c.station).flatMap(([n, s]) => strings(s, `station-${pad(Number(n))}`)),
     ...strings(c.stations, 'stations'),
     ...strings(c.ui, 'ui'),
+    ...strings(c.practice, 'practice'),
   ];
 }
 
@@ -133,4 +134,21 @@ describe('文字：照文風檔', () => {
       offending('zh-hans', /呼叫|资讯|帐单|帐号|追踪|讯息|范例|介面|登入|支援|程式|连结|预设|设定/),
     ).toEqual([]);
   });
+});
+
+describe('需求卡練習：三種語言同一套題目', () => {
+  const shape = (locale: Locale) =>
+    content(locale).practice.items.map((i) => ({
+      id: i.id,
+      answer: i.answer,
+      station: i.station,
+      options: i.options.map((o) => o.id),
+    }));
+  for (const locale of LOCALES)
+    it(locale, () => {
+      expect(shape(locale)).toEqual(shape('zh-hant'));
+      // 每一題指回的站要已經開放，讀者點得過去
+      for (const item of content(locale).practice.items)
+        expect(content(locale).station[item.station], item.id).toBeDefined();
+    });
 });
