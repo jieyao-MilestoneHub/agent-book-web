@@ -109,7 +109,8 @@
       "brief": "同一趟退鞋子，先用 LangGraph 寫。LangGraph 要寫程式的人把每一步接到哪一步，畫成一張圖。流程停在建立退貨單之前，顧客按了取消。接下來往哪裡走，要看確認之後那一條線怎麼畫。",
       "ask": "鞋子太小想退",
       "prompt": "替確認之後選一條線",
-      "lesson": "停下來、存下進度、接回去，是 LangGraph 寫好的。顧客按了取消該往哪裡走，LangGraph 不會替寫程式的人決定。少畫一條條件邊，這張圖照樣能跑、不會報錯，只有顧客會發現後台多了一張退貨單。",
+      "lesson": "停下來、存下進度、接回去，是 LangGraph 寫好的。顧客按了取消該往哪裡走，LangGraph 不會替寫程式的人決定。",
+      "lessonMore": "少畫一條條件邊，這張圖照樣能跑、不會報錯，只有顧客會發現後台多了一張退貨單。",
       "unlock": {
         "term": "執行環境（runtime）",
         "text": "讓 Agent 在正式上線的系統裡跑得下去的程式：停下來等人、存下做到哪裡、中斷後接著跑。LangChain 把 LangGraph 歸在這一類"
@@ -159,7 +160,7 @@
           },
           "tries": ["yes"],
           "note": "↑ 條件邊先看顧客的答案。",
-          "why": "條件邊先看顧客的答案：收到確認才接到執行工具，收到取消就回到退換貨專員。專員讀到程式寫下的「顧客沒有確認，沒有執行」，再回覆顧客。"
+          "why": "收到確認才接到執行工具，收到取消就回到退換貨專員。專員讀到程式寫下的「顧客沒有確認，沒有執行」，再回覆顧客。"
         }
       }
     },
@@ -201,7 +202,8 @@
           },
           "tries": ["yes"],
           "note": "↑ 工具標上了要先核准。",
-          "why": "標了之後，Runner 不執行，先停下來等顧客確認。顧客按取消，建立退貨單沒有執行，SDK 改把一句「Tool execution was not approved.」交給模型，模型照著回覆。"
+          "why": "標了之後，Runner 不執行，先停下來等顧客確認。顧客按取消，建立退貨單就沒有執行。",
+          "whyMore": "SDK 改把一句「Tool execution was not approved.」交給模型，模型照著回覆。"
         }
       }
     },
@@ -210,7 +212,8 @@
       "brief": "同一趟改用 Google ADK 寫。退換貨專員的指示裡寫著「先查資格，再建立退貨單」。Google 在 ADK 2.0 的說明文章裡列出的問題，就有模型會跳過步驟。",
       "ask": "鞋子太小想退",
       "prompt": "動手加一道檢查",
-      "lesson": "指示寫的是希望模型怎麼做，照不照做要看模型自己。callback 是程式在每一次執行工具之前都檢查一次。會改資料的動作有先後的規矩，就把規矩寫在程式裡。三關示範的是同一條原則：會改資料的動作，模型只能提出，執行前要經過程式檢查或顧客確認。",
+      "lesson": "三關示範的是同一條原則：會改資料的動作，模型只能提出，執行前要經過程式檢查或顧客確認。",
+      "lessonMore": "指示寫的是希望模型怎麼做，照不照做要看模型自己。callback 是程式在每一次執行工具之前都檢查一次。會改資料的動作有先後的規矩，就把規矩寫在程式裡。",
       "task": {
         "type": "fix",
         "label": "在執行工具前的位置，掛上查過資格才放行的檢查",
@@ -236,7 +239,8 @@
           },
           "tries": ["yes"],
           "note": "↑ 這個位置 ADK 叫 callback，掛在執行工具之前。",
-          "why": "指示寫的是希望模型怎麼做，照不照做要看模型自己。callback 是程式，每一次執行工具之前都檢查。它擋下第一次呼叫，回給模型「還沒確認退貨資格」；模型改去查資格，再呼叫一次建立退貨單，這次才建立。一共呼叫模型 4 次。"
+          "why": "callback 是程式，每一次執行工具之前都檢查。它擋下第一次呼叫，模型改去查資格，再呼叫一次建立退貨單，這次才建立。",
+          "whyMore": "指示寫的是希望模型怎麼做，照不照做要看模型自己。callback 擋下第一次呼叫時，回給模型的是「還沒確認退貨資格」。一共呼叫模型 4 次。"
         }
       }
     }
@@ -287,12 +291,13 @@
       },
       {
         "q": "真實案例",
-        "a": "書中第 8 章整理了幾個例子。LangChain 寫的客戶個案說，Klarna 的客服助理用 LangGraph 分流顧客的請求、處理不同的任務。Google 發表 ADK 時說，它就是自家產品裡的 Agent 用的那一套，點名的產品包括客服產品 Customer Engagement Suite。另一方面，UC Berkeley、Stanford、IBM Research 等單位的研究者深入訪談 20 個已上線的團隊，17 個沒用框架，理由是彈性、簡單和資安。",
+        "a": "書中第 8 章整理了幾個例子。LangChain 寫的客戶個案說，Klarna 的客服助理用 LangGraph 分流顧客的請求、處理不同的任務。Google 發表 ADK 時說，它就是自家產品裡的 Agent 用的那一套，點名的產品包括客服產品 Customer Engagement Suite。\n另一方面，UC Berkeley、Stanford、IBM Research 等單位的研究者深入訪談 20 個已上線的團隊，17 個沒用框架，理由是彈性、簡單和資安。",
         "recall": false
       },
       {
         "q": "延伸閱讀",
-        "a": "LangChain，〈Runtimes, frameworks, and harnesses〉，LangChain 文件。Harrison Chase，〈Agent Frameworks, Runtimes, and Harnesses- oh my!〉，LangChain 部落格，2025 年 10 月 25 日。Erik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。Melissa Z. Pan 等，〈Measuring Agents in Production〉，2025 年（arXiv:2512.04123）。Swapnil Agarwal 等，〈Why we built ADK 2.0〉，Google Developers Blog，2026 年 7 月 1 日。",
+        "a": "LangChain，〈Runtimes, frameworks, and harnesses〉，LangChain 文件。\nHarrison Chase，〈Agent Frameworks, Runtimes, and Harnesses- oh my!〉，LangChain 部落格，2025 年 10 月 25 日。\nErik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。\nMelissa Z. Pan 等，〈Measuring Agents in Production〉，2025 年（arXiv:2512.04123）。\nSwapnil Agarwal 等，〈Why we built ADK 2.0〉，Google Developers Blog，2026 年 7 月 1 日。",
+        "list": true,
         "recall": false,
         "links": [
           {

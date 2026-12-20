@@ -48,6 +48,8 @@ export const levelStateSchema = z.object({
   note: text.optional(),
   /** 先猜再看揭曉時說「為什麼」：一句話指出紙上哪一行讓她這樣答。 */
   why: text.optional(),
+  /** why 之外的實測細節（次數、token、代價），摺在透視窗的次數下面，讀者想看再打開。 */
+  whyMore: text.optional(),
   /** 泡泡外另外攤開的一段，例如程式交給真人的交接摘要。 */
   aside: z.object({ title: text, text }).optional(),
 });
@@ -66,9 +68,13 @@ export type Task = z.infer<typeof task>;
 export const levelSchema = z.object({
   title: text,
   brief: text,
+  /** 關卡說明的前情，摺起來；brief 只留讀者開始這一關需要知道的事。 */
+  briefMore: text.optional(),
   ask: text,
   prompt: text,
   lesson: text,
+  /** 碎片的補充，摺起來；lesson 只留這一關的重點。 */
+  lessonMore: text.optional(),
   /** 這一關演出的新詞，一關最多三個；單一個也可以直接寫物件。 */
   unlock: z
     .union([unlockItem, z.array(unlockItem).max(3)])
@@ -159,7 +165,9 @@ export const stationSchema = z
         .array(
           z.object({
             q: text,
+            /** 換行分段；list 為 true 時一行一條（延伸閱讀）。 */
             a: text,
+            list: z.boolean().optional(),
             recall: z.boolean(),
             /** 地圖側欄「進站前，先想一題」用的問題；recall 為 true 時要有。 */
             ask: text.optional(),
@@ -290,6 +298,10 @@ export const uiSchema = z.object({
     mission: text,
     gotPiece: text,
     learned: text,
+    /** 摺起來的細節的標題：揭曉的實測細節、碎片的補充、關卡的前情。 */
+    moreWhy: text,
+    moreLesson: text,
+    moreBrief: text,
     unlock: text,
     next: text,
     toCard: text,
@@ -344,6 +356,8 @@ export const uiSchema = z.object({
     bookLine: text,
     earlyBird: text,
     subscribe: text,
+    /** 延伸閱讀裡，可以直接打開的連結前面的小標。 */
+    linksLabel: text,
   }),
   guide: z.object({
     region: text,

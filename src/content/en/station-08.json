@@ -109,7 +109,8 @@
       "brief": "The same shoe return, written first with LangGraph. LangGraph has the person writing the code draw which step leads to which as a graph. The flow stops before creating the return, and the customer presses Cancel. Where it goes next depends on how the line after confirmation is drawn.",
       "ask": "My shoes are too small. I want to return them.",
       "prompt": "Pick the line after confirmation",
-      "lesson": "Stopping, saving progress and resuming are built into LangGraph. Where to go when the customer presses Cancel is something LangGraph doesn’t decide for you. Leave out one conditional edge and the graph still runs without an error; only the customer notices an extra return in the system.",
+      "lesson": "Stopping, saving progress and resuming are built into LangGraph. Where to go when the customer presses Cancel is something LangGraph doesn’t decide for you.",
+      "lessonMore": "Leave out one conditional edge and the graph still runs without an error; only the customer notices an extra return in the system.",
       "unlock": {
         "term": "Runtime",
         "text": "The software that keeps an agent running in a live system: stopping to wait for a person, saving progress and picking up after an interruption. LangChain puts LangGraph in this group"
@@ -159,7 +160,7 @@
           },
           "tries": ["yes"],
           "note": "↑ The conditional edge checks the answer first.",
-          "why": "The conditional edge checks the customer’s answer first. Only a confirmation goes on to running the tool; a cancel goes back to the returns specialist, which reads the program’s line “the customer did not confirm; nothing was run” and replies."
+          "why": "Only a confirmation goes on to running the tool; a cancel goes back to the returns specialist, which reads the program’s line “the customer did not confirm; nothing was run” and replies."
         }
       }
     },
@@ -201,7 +202,8 @@
           },
           "tries": ["yes"],
           "note": "↑ The tool is now flagged as needing approval.",
-          "why": "With the flag on, the Runner holds the call and waits for the customer. On Cancel, Create return doesn’t run, and the SDK hands the model the line “Tool execution was not approved.” to reply from."
+          "why": "With the flag on, the Runner holds the call and waits for the customer. On Cancel, Create return doesn’t run.",
+          "whyMore": "The SDK hands the model the line “Tool execution was not approved.” to reply from."
         }
       }
     },
@@ -210,7 +212,8 @@
       "brief": "The same run, now written with Google ADK. The returns specialist’s instructions say “check eligibility first, then create the return.” In Google’s write-up on ADK 2.0, one of the listed problems is that models skip steps.",
       "ask": "My shoes are too small. I want to return them.",
       "prompt": "Add a check",
-      "lesson": "Instructions say what you hope the model will do; whether it does is up to the model. A callback is code that checks every time, before a tool runs. When an action that changes data has to happen in a certain order, write that rule in code. All three levels show the same principle: for an action that changes data, the model can only propose it; before it runs, code checks it or the customer confirms it.",
+      "lesson": "All three levels show the same principle: for an action that changes data, the model can only propose it; before it runs, code checks it or the customer confirms it.",
+      "lessonMore": "Instructions say what you hope the model will do; whether it does is up to the model. A callback is code that checks every time, before a tool runs. When an action that changes data has to happen in a certain order, write that rule in code.",
       "task": {
         "type": "fix",
         "label": "Hook a check before tools run that only lets the return through after eligibility is checked",
@@ -236,7 +239,8 @@
           },
           "tries": ["yes"],
           "note": "↑ ADK calls this spot a callback. It sits before a tool runs.",
-          "why": "Instructions say how you hope the model will act; whether it does is up to the model. The callback is code that checks before every tool run. It blocked the first call and told the model eligibility hadn’t been checked; the model checked, called Create return again, and only then was it created. The model was called 4 times in all."
+          "why": "The callback is code that checks before every tool run. It blocked the first call; the model checked eligibility, called Create return again, and only then was it created.",
+          "whyMore": "Instructions say how you hope the model will act; whether it does is up to the model. When the callback blocked the first call, it told the model eligibility hadn’t been checked. The model was called 4 times in all."
         }
       }
     }
@@ -287,12 +291,13 @@
       },
       {
         "q": "A real case",
-        "a": "Chapter 8 of the book collects a few examples. A customer story written by LangChain says Klarna’s support assistant uses LangGraph to route customer requests and handle different tasks. When Google announced ADK, it said this is the same framework behind agents in its own products, including its customer service product, Customer Engagement Suite. On the other hand, researchers from UC Berkeley, Stanford, IBM Research and others interviewed 20 teams with agents in production in depth: 17 used no framework, citing flexibility, simplicity and security.",
+        "a": "Chapter 8 of the book collects a few examples. A customer story written by LangChain says Klarna’s support assistant uses LangGraph to route customer requests and handle different tasks. When Google announced ADK, it said this is the same framework behind agents in its own products, including its customer service product, Customer Engagement Suite.\nOn the other hand, researchers from UC Berkeley, Stanford, IBM Research and others interviewed 20 teams with agents in production in depth: 17 used no framework, citing flexibility, simplicity and security.",
         "recall": false
       },
       {
         "q": "Further reading",
-        "a": "LangChain, “Runtimes, frameworks, and harnesses,” LangChain docs. Harrison Chase, “Agent Frameworks, Runtimes, and Harnesses- oh my!,” LangChain blog, October 25, 2025. Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, December 19, 2024. Melissa Z. Pan et al., “Measuring Agents in Production,” 2025 (arXiv:2512.04123). Swapnil Agarwal et al., “Why we built ADK 2.0,” Google Developers Blog, July 1, 2026.",
+        "a": "LangChain, “Runtimes, frameworks, and harnesses,” LangChain docs.\nHarrison Chase, “Agent Frameworks, Runtimes, and Harnesses- oh my!,” LangChain blog, October 25, 2025.\nErik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, December 19, 2024.\nMelissa Z. Pan et al., “Measuring Agents in Production,” 2025 (arXiv:2512.04123).\nSwapnil Agarwal et al., “Why we built ADK 2.0,” Google Developers Blog, July 1, 2026.",
+        "list": true,
         "recall": false,
         "links": [
           {

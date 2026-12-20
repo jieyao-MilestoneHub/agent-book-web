@@ -115,6 +115,9 @@
     "mission": "目标",
     "gotPiece": "拿到碎片",
     "learned": "这关学到的",
+    "moreWhy": "实测细节",
+    "moreLesson": "再多看一点",
+    "moreBrief": "前情",
     "unlock": "解锁新词",
     "next": "下一关",
     "toCard": "补上这块拼图，拿站卡",
@@ -154,7 +157,8 @@
     "bookLine": "这一站在书里第 {n} 章，有完整的拆解和实测数字。",
     "earlyBird": "填早鸟表单",
     "subscribe": "订阅电子报",
-    "toComplete": "看看你走过的站"
+    "toComplete": "看看你走过的站",
+    "linksLabel": "可以直接打开的"
   },
   "guide": {
     "region": "现在要做什么",

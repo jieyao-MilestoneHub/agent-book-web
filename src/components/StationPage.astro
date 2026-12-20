@@ -79,6 +79,10 @@ const json = safeJson({
           <p class="level__brief" data-brief>
             {first.brief}
           </p>
+          <details class="more" data-brief-more hidden={!first.briefMore}>
+            <summary>{ui.station.moreBrief}</summary>
+            <p>{first.briefMore}</p>
+          </details>
           <div class="chat" data-chat data-region="chat" aria-live="polite">
             <p class="bubble bubble--in">{first.ask}</p>
             {'quote' in startView.answer ? (
@@ -192,6 +196,10 @@ const json = safeJson({
               </span>
             ))}
           </div>
+          <details class="more more--peek" data-why-more hidden>
+            <summary>{ui.station.moreWhy}</summary>
+            <p></p>
+          </details>
         </section>
       </div>
     </div>

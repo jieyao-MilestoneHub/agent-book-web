@@ -104,7 +104,8 @@
   "levels": [
     {
       "title": "贈品要不要寄回，誰來算？",
-      "brief": "這張訂單裡，外套已經有一張退貨單 R1114001，是顧客 11 月 14 日自己在會員中心申請的，還在進行中。現在顧客一句話問了兩件事：鞋子要退，送的襪子要不要一起退。一開始，查退換貨資格不算贈品，由她自己查規定、自己算。她的結論 3 次都對，說出口的金額卻錯了 2 次。",
+      "brief": "這張訂單裡，外套已經有一張還在進行中的退貨單。現在顧客一句話問了兩件事：鞋子要退，送的襪子要不要一起退。一開始，查退換貨資格不算贈品，由她自己查規定、自己算。",
+      "briefMore": "外套那張退貨單是 R1114001，顧客 11 月 14 日自己在會員中心申請的。她的結論 3 次都對，說出口的金額卻錯了 2 次。",
       "ask": "上週買的鞋太小想退，送的那雙襪子要一起退嗎？訂單編號 QY2611110146。",
       "prompt": "店長的決定",
       "lesson": "結論對了，金額還是可能說錯。錢算錯一次，就可能多一筆糾紛。照固定規則算的事改由程式算，每次都算得一樣，也不必指望模型這一輪記得扣掉外套那張還沒辦完的退貨單。",
@@ -150,7 +151,8 @@
           },
           "tries": ["no", "no", "yes"],
           "note": "↑ 外套那張還沒辦完的退貨單就寫在這裡。",
-          "why": "外套那張退貨單 R1114001 就寫在查訂單的回覆裡，可是要不要扣掉，得靠她自己記得。前 2 次她都沒扣，說出口的金額偏高。這一題呼叫模型 2 次：一次同時呼叫兩個工具，一次回答。"
+          "why": "外套那張退貨單 R1114001 就寫在查訂單的回覆裡，可是要不要扣掉，得靠她自己記得。前 2 次她都沒扣，說出口的金額偏高。",
+          "whyMore": "這一題呼叫模型 2 次：一次同時呼叫兩個工具，一次回答。"
         },
         "docs": {
           "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
@@ -161,7 +163,8 @@
           "tries": ["unsure", "unsure", "unsure"],
           "note": "↑ 紙上只剩規定。",
           "cut": ["order", "eligRaw", "create", "cancel", "swap"],
-          "why": "十個工具都拿掉之後，紙上只剩對話一開始找回的規定，沒有這張訂單的金額。她沒有亂編，可是顧客得自己算。這一題只呼叫模型 1 次，送進 228 個 token。"
+          "why": "十個工具都拿掉之後，紙上只剩對話一開始找回的規定，沒有這張訂單的金額。她沒有亂編，可是顧客得自己算。",
+          "whyMore": "這一題只呼叫模型 1 次，送進 228 個 token。"
         },
         "tool": {
           "shelf": ["order", "elig", "create", "cancel", "swap"],
@@ -172,7 +175,8 @@
           },
           "tries": ["yes", "yes", "yes"],
           "note": "↑ 工具回傳多了贈品和退貨後的金額。",
-          "why": "查退換貨資格照固定的規則，算好贈品要不要寄回、退貨後訂單剩多少錢，外套那張還沒辦完的退貨單也一起扣掉。她只要照著說。這一題一樣呼叫模型 2 次。"
+          "why": "查退換貨資格照固定的規則，算好贈品要不要寄回、退貨後訂單剩多少錢，外套那張還沒辦完的退貨單也一起扣掉。她只要照著說。",
+          "whyMore": "這一題一樣呼叫模型 2 次。"
         }
       }
     },
@@ -181,7 +185,8 @@
       "brief": "小晴呼叫了建立退貨單，畫面跳出確認按鈕。顧客沒有按，直接打字說想換大一號。小晴這次沒有兩張單都開，只建了換貨單。",
       "ask": "其實我想換大一號。",
       "prompt": "找出那一行",
-      "lesson": "遇到會改資料的動作，程式先停下來，等顧客按確認。動作有沒有執行，都要寫進 context，沒執行也要寫。模型只能照紙上寫的判斷；少了這一行，它只看得到自己呼叫過建立退貨單，分不出單到底建了沒有。",
+      "lesson": "遇到會改資料的動作，程式先停下來，等顧客按確認。動作有沒有執行，都要寫進 context，沒執行也要寫。",
+      "lessonMore": "模型只能照紙上寫的判斷；少了這一行，它只看得到自己呼叫過建立退貨單，分不出單到底建了沒有。",
       "unlock": [
         {
           "term": "Agent 迴圈",
@@ -223,10 +228,12 @@
     },
     {
       "title": "隔天，她還記得嗎？",
-      "brief": "隔天，同一位顧客開了一段新對話。這一天接的是跟第 2 關不同的一條路：那一次，顧客在退貨單建好之後，才說想改成換貨，小晴取消了退貨單 R1117001，再建立換貨單 X1117001。checkpoint 是程式在每一回合結束時存下的對話進度，只能把昨天那段對話接回去，所以今天的紙上沒有昨天辦好的事。",
+      "brief": "隔天，同一位顧客開了一段新對話。checkpoint 是程式在每一回合結束時存下的對話進度，只能把昨天那段對話接回去，所以今天的紙上沒有昨天辦好的事。",
+      "briefMore": "這一天接的是跟第 2 關不同的一條路：那一次，顧客在退貨單建好之後，才說想改成換貨，小晴取消了退貨單 R1117001，再建立換貨單 X1117001。",
       "ask": "我昨天換的那雙鞋，什麼時候會寄出？",
       "prompt": "動手加記憶",
-      "lesson": "記憶是刻意寫下來、等下一段對話再放進 context 的資訊。小晴的筆記全部由程式從系統後台抄過來，模型讀得到、改不了。代價是她只記得欄位裡有的東西。這一段進度還多佔了 281 個 token，每呼叫一次模型就要再送一次。",
+      "lesson": "記憶是刻意寫下來、等下一段對話再放進 context 的資訊。小晴的筆記全部由程式從系統後台抄過來，模型讀得到、改不了。",
+      "lessonMore": "代價是她只記得欄位裡有的東西。這一段進度還多佔了 281 個 token，每呼叫一次模型就要再送一次。",
       "unlock": [
         {
           "term": "記憶",
@@ -263,7 +270,8 @@
           },
           "tries": ["yes", "yes", "yes"],
           "note": "↑ 程式記下的進度接在兩段文件後面。",
-          "why": "程式把系統後台的退換貨進度抄到對話一開始：已取消的退貨單、進行中的換貨單和下一步。紙上有了這一段，她不必再問，就說得出單號和下一步。紙從 1,227 個 token 變成 1,508 個。"
+          "why": "程式把系統後台的退換貨進度抄到對話一開始。紙上有了這一段，她不必再問，就說得出單號和下一步。",
+          "whyMore": "抄進來的是已取消的退貨單、進行中的換貨單和下一步。紙從 1,227 個 token 變成 1,508 個。"
         }
       }
     }
@@ -308,18 +316,19 @@
       },
       {
         "q": "錢會花在哪",
-        "a": "每呼叫一次模型，系統提示、十個工具的說明和到那一刻為止的整段對話，都要重新送一遍。那次退貨呼叫了模型 5 次，送進去的從第 1 次的 1,217 個 token 長到第 5 次的 1,768 個。推理模型想的內容看不到，用掉的推理 token 卻一樣照輸出 token 計費。實測每次用掉 0 到 400 多個不等。記憶也佔位子：隔天那一題放進退換貨進度後，從 1,227 個 token 變成 1,508 個，每呼叫一次就再送一次。",
+        "a": "每呼叫一次模型，系統提示、十個工具的說明和到那一刻為止的整段對話，都要重新送一遍。那次退貨呼叫了模型 5 次，送進去的從第 1 次的 1,217 個 token 長到第 5 次的 1,768 個。\n推理模型想的內容看不到，用掉的推理 token 卻一樣照輸出 token 計費。實測每次用掉 0 到 400 多個不等。\n記憶也佔位子：隔天那一題放進退換貨進度後，從 1,227 個 token 變成 1,508 個，每呼叫一次就再送一次。",
         "recall": true,
         "ask": "辦一件退貨，費用為什麼會越來越高？"
       },
       {
         "q": "真實案例",
-        "a": "書中第 4 章的作者筆記，記錄了一個把使用者的需求做成每天自動執行流程的 Agent。使用者只要一份每天寄出的新聞摘要，它卻前後呼叫了模型 18 次，最後什麼都沒存下來。多出來的呼叫，有一部分是同一個問題問了 2 次：它的筆記裡沒有「這個問題已經問過了」這一格，說明裡寫的「不要再問」也沒有程式守著。作者先把一般說明刪掉將近兩成，工具說明刪掉一半以上，每次呼叫的費用卻只少了幾個百分點。原因是每次都一樣的說明會被快取，再送一次只收大約一成的價錢。真正解決問題的，是把「已經問過」記在程式會檢查的那一格，由程式強制只問一次。筆記裡寫下的結論是「The number of calls is the cost.」，呼叫次數才是成本。",
+        "a": "書中第 4 章的作者筆記，記錄了一個把使用者的需求做成每天自動執行流程的 Agent。使用者只要一份每天寄出的新聞摘要，它卻前後呼叫了模型 18 次，最後什麼都沒存下來。多出來的呼叫，有一部分是同一個問題問了 2 次：它的筆記裡沒有「這個問題已經問過了」這一格，說明裡寫的「不要再問」也沒有程式守著。\n作者先把一般說明刪掉將近兩成，工具說明刪掉一半以上，每次呼叫的費用卻只少了幾個百分點。原因是每次都一樣的說明會被快取，再送一次只收大約一成的價錢。\n真正解決問題的，是把「已經問過」記在程式會檢查的那一格，由程式強制只問一次。筆記裡寫下的結論是「The number of calls is the cost.」，呼叫次數才是成本。",
         "recall": false
       },
       {
         "q": "延伸閱讀",
-        "a": "OpenAI，〈A practical guide to building agents〉。Erik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。Shunyu Yao 等，〈ReAct: Synergizing Reasoning and Acting in Language Models〉，ICLR 2023（arXiv:2210.03629）。Grzegorz Malewicz 等，〈Pregel: A System for Large-Scale Graph Processing〉，SIGMOD 2010。Shunyu Yao 等，〈τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains〉，ICLR 2025（arXiv:2406.12045）。Yunnan Wu 等，〈The Art of Tool Interface Design〉，REALM 2025（arXiv:2503.21036）。Stripe，〈Idempotent requests〉。LangGraph，〈Checkpointers〉〈Interrupts〉〈Persistence〉。Justin Young，〈Effective harnesses for long-running agents〉，Anthropic，2025 年 11 月 26 日。",
+        "a": "OpenAI，〈A practical guide to building agents〉。\nErik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。\nShunyu Yao 等，〈ReAct: Synergizing Reasoning and Acting in Language Models〉，ICLR 2023（arXiv:2210.03629）。\nGrzegorz Malewicz 等，〈Pregel: A System for Large-Scale Graph Processing〉，SIGMOD 2010。\nShunyu Yao 等，〈τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains〉，ICLR 2025（arXiv:2406.12045）。\nYunnan Wu 等，〈The Art of Tool Interface Design〉，REALM 2025（arXiv:2503.21036）。\nStripe，〈Idempotent requests〉。\nLangGraph，〈Checkpointers〉〈Interrupts〉〈Persistence〉。\nJustin Young，〈Effective harnesses for long-running agents〉，Anthropic，2025 年 11 月 26 日。",
+        "list": true,
         "recall": false,
         "links": [
           {

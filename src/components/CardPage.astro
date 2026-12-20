@@ -115,7 +115,16 @@ const path = cardPath(num);
                 <span class="mono">{pad(i + 1)}</span>
                 <span>{item.q}</span>
               </summary>
-              <p>{item.a}</p>
+              {item.list ? (
+                <ul class="qa__list">
+                  {item.a.split('\n').map((line) => (
+                    <li>{line}</li>
+                  ))}
+                </ul>
+              ) : (
+                item.a.split('\n').map((para) => <p>{para}</p>)
+              )}
+              {item.links && item.links.length > 0 && <p class="qa__label">{ui.card.linksLabel}</p>}
               {item.links && item.links.length > 0 && (
                 <ul class="qa__links">
                   {item.links.map((l) => (
