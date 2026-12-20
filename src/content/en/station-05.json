@@ -72,7 +72,8 @@
       "brief": "On 18 November, a customer asked just one question, about shipping. Xiao Qing went into the loop to answer. All 3 times, she called the model once and used no tools. Yet the page holds more than the two documents.",
       "ask": "If I order today, when does it ship? How much is shipping?",
       "prompt": "Find the extra line",
-      "lesson": "The answer is right there in the shipping info, and not one of the ten tools was used. Yet their descriptions go to the model every time. One of the ten is Search docs, but these two documents weren’t fetched by her calling it: the system retrieved them from the customer’s first message before the model ever ran. Tools that can read customer records, create returns and send emails also show up in a conversation that is only about shipping.",
+      "lesson": "The answer is right there in the shipping info, and not one of the ten tools was used. Yet their descriptions go to the model every time.",
+      "lessonMore": "Tools that can read customer records, create returns and send emails also show up in a conversation that is only about shipping. One of the ten is Search docs, but these two documents weren’t fetched by her calling it: the system retrieved them from the customer’s first message before the model ever ran.",
       "unlock": [],
       "task": {
         "type": "find-line",
@@ -108,7 +109,8 @@
       "brief": "The same question can take another route: the station 2 approach. The page holds only the two retrieved documents, with no tools, and the model writes one answer. The customer is about to check out, and a wrong answer costs little, because the checkout page works out the final shipping charge by the rules. Pick a route for this question.",
       "ask": "If I order today, when does it ship? How much is shipping?",
       "prompt": "Pick a route",
-      "lesson": "Both routes give the same rules. Sending about 1,000 fewer tokens doesn’t make the answer any faster. What routing buys is a page holding only the customer’s question and two documents. The model has one job: turn the rules in the documents into an answer.",
+      "lesson": "Both routes give the same rules, and sending about 1,000 fewer tokens doesn’t make the answer any faster. What routing buys is a page holding only the customer’s question and two documents.",
+      "lessonMore": "The model has one job: turn the rules in the documents into an answer.",
       "unlock": [
         {
           "term": "Routing",
@@ -153,7 +155,8 @@
           },
           "tries": ["yes", "unsure", "unsure"],
           "note": "↑ The ten tool descriptions go along anyway.",
-          "why": "She can answer, but the ten tool descriptions go along anyway: 1,224 tokens, one model call, 2.3 to 4.2 seconds. Once out of 3 she answered straight from the documents; twice she added that the documents don’t say when a later order ships."
+          "why": "She can answer, but 1,224 tokens go to the model: one model call, 2.3 to 4.2 seconds.",
+          "whyMore": "Once out of 3 she answered straight from the documents; twice she added that the documents don’t say when a later order ships."
         },
         "doc": {
           "shelf": ["ship", "doc2", "tools"],
@@ -164,7 +167,8 @@
           },
           "tries": ["unsure", "unsure", "yes"],
           "note": "↑ Only the two documents and the customer’s question are left.",
-          "why": "Without the ten tool descriptions, the page holds only the customer’s question and two documents. The 209 tokens count only the answering call. If a model decides the route, every message costs one more model call before the answer; the book didn’t measure that call. The marks differ from the other route only in which runs added the line about later orders: twice here as well."
+          "why": "Without the ten tool descriptions, the page holds only the customer’s question and two documents: 209 tokens sent to the model.",
+          "whyMore": "The 209 tokens count only the answering call. If a model decides the route, every message costs one more model call before the answer; the book didn’t measure that call. The marks differ from the other route only in which runs added the line about later orders: twice here as well."
         }
       }
     },
@@ -247,18 +251,19 @@
       {
         "q": "Where the money goes",
         "recall": true,
-        "a": "If a model does the classifying, every question needs one extra model call before the answer. The customer waits one more round and the store pays one more charge, so classification is often given to a smaller, cheaper model. Without routing, descriptions of unused tools go along every time; repeated descriptions are mostly cached, though, so the bill isn’t 6 times higher. Splitting the work across several agents also costs more: Anthropic measured one agent using about 4 times the tokens of an ordinary chat, and several agents together about 15 times. In this test, the route was fixed in advance by the test setup, so no classification call was counted.",
+        "a": "If a model does the classifying, every question needs one extra model call before the answer. The customer waits one more round and the store pays one more charge, so classification is often given to a smaller, cheaper model. Without routing, descriptions of unused tools go along every time; repeated descriptions are mostly cached, though, so the bill isn’t 6 times higher.\nSplitting the work across several agents also costs more: Anthropic measured one agent using about 4 times the tokens of an ordinary chat, and several agents together about 15 times. In this test, the route was fixed in advance by the test setup, so no classification call was counted.",
         "ask": "Where does routing add cost?"
       },
       {
         "q": "A real case",
         "recall": false,
-        "a": "Chapter 5 of the book looks at three AI support products already in service. Intercom’s Fin lets support teams write Procedures in plain language, adding if/else conditions or a piece of code wherever the rules must be followed exactly. Fin decides which procedure to start from what the customer says. When the customer changes their mind, it can go back to an earlier step or switch procedures. Decagon’s Agent Operating Procedures are also written in natural language, then compiled into structured logic the AI follows. Salesforce’s Agentforce originally called the model at every step to decide the next one. In October 2025, its product director named two problems: considerable latency, and no way for users to make two actions run in order. So Salesforce launched Agent Script, which writes conditions and fixed sequences directly into the agent."
+        "a": "Chapter 5 of the book looks at three AI support products already in service. Intercom’s Fin lets support teams write Procedures in plain language, adding if/else conditions or a piece of code wherever the rules must be followed exactly. Fin decides which procedure to start from what the customer says. When the customer changes their mind, it can go back to an earlier step or switch procedures.\nDecagon’s Agent Operating Procedures are also written in natural language, then compiled into structured logic the AI follows.\nSalesforce’s Agentforce originally called the model at every step to decide the next one. In October 2025, its product director named two problems: considerable latency, and no way for users to make two actions run in order. So Salesforce launched Agent Script, which writes conditions and fixed sequences directly into the agent."
       },
       {
         "q": "Further reading",
         "recall": false,
-        "a": "Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, 19 December 2024. Anthropic, “Ticket routing,” Claude documentation use-case guide. OpenAI, “Handoffs” and “Agent orchestration,” Agents SDK documentation. Jeremy Hadfield et al., “How we built our multi-agent research system,” Anthropic, 13 June 2025.",
+        "a": "Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, 19 December 2024.\nAnthropic, “Ticket routing,” Claude documentation use-case guide.\nOpenAI, “Handoffs” and “Agent orchestration,” Agents SDK documentation.\nJeremy Hadfield et al., “How we built our multi-agent research system,” Anthropic, 13 June 2025.",
+        "list": true,
         "links": [
           {
             "label": "Schluntz & Zhang, Building effective agents",

@@ -1956,13 +1956,74 @@ button.line:hover .line__pick {
   margin-top: var(--space-sm);
   font-size: var(--text-sm);
 }
-.qa__links {
-  margin: var(--space-xs) 0 0;
-  padding-left: var(--space-lg);
-  font-size: var(--text-sm);
+/* 站卡的答案分段：段和段之間只留半行，讀起來還是同一題 */
+.qa details p:has(+ p) {
+  padding-bottom: var(--space-xs);
 }
+/* 延伸閱讀一行一條，和連結一樣用小字，掃得過去 */
+.qa__list,
+.qa__links {
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-md) calc(2.2em + var(--space-md) + var(--space-sm) + var(--space-md));
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.qa__list li + li,
 .qa__links li + li {
   margin-top: var(--space-2xs);
+}
+.qa details p.qa__label {
+  padding-bottom: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+@media (max-width: 40rem) {
+  .qa__list,
+  .qa__links {
+    padding-left: calc(var(--space-md) * 2);
+  }
+}
+
+/* 摺起來的細節：重點先露出來，數字和代價想看再打開 */
+.more {
+  margin-top: var(--space-xs);
+  font-size: var(--text-sm);
+}
+.more[hidden] {
+  display: none;
+}
+.more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 44px;
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary::before {
+  content: '+';
+  font-family: var(--font-outlier);
+}
+.more[open] summary::before {
+  content: '−';
+}
+.more summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.more p {
+  max-width: 60ch;
+  line-height: 1.7;
+  color: var(--color-ink-2);
+}
+.more--peek {
+  margin-top: var(--space-sm);
 }
 
 /* ---------- 完成頁 ---------- */

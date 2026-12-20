@@ -152,3 +152,65 @@ describe('需求卡練習：三種語言同一套題目', () => {
         expect(content(locale).station[item.station], item.id).toBeDefined();
     });
 });
+
+describe('資訊量：一個畫面只放一個重點', () => {
+  // 繁中的上限（字數）。英文同一句通常是中文的三倍多字元，上限乘 3.6。
+  // 超過的部分不要刪：拆成重點和摺起來的細節（whyMore、lessonMore、briefMore），
+  // 站卡的長答案用換行分段。見 docs/review-criteria.md 的「資訊量」。
+  const LIMIT = { why: 70, note: 70, brief: 100, lesson: 80, paragraph: 180 };
+  const scale = (locale: Locale) => (locale === 'en' ? 3.6 : 1);
+  const len = (t: string) => [...t].length;
+
+  for (const locale of ['zh-hant', 'en'] as const) {
+    for (const [n, s] of stationsOf(locale)) {
+      it(`${locale} 第 ${pad(n)} 站：揭曉、碎片、關卡說明和站卡段落都在上限內`, () => {
+        const k = scale(locale);
+        const over: string[] = [];
+        const check = (where: string, text: string | undefined, limit: number) => {
+          if (text && len(text) > Math.ceil(limit * k))
+            over.push(`${where}（${len(text)}）：${text.slice(0, 30)}`);
+        };
+        s.levels.forEach((level, i) => {
+          check(`第 ${i + 1} 關 brief`, level.brief, LIMIT.brief);
+          check(`第 ${i + 1} 關 lesson`, level.lesson, LIMIT.lesson);
+          for (const [name, st] of Object.entries(level.states)) {
+            check(`第 ${i + 1} 關 ${name} why`, st.why, LIMIT.why);
+            check(`第 ${i + 1} 關 ${name} note`, st.note, LIMIT.note);
+          }
+        });
+        s.card.qa.forEach((q) => {
+          if (!q.list) q.a.split('\n').forEach((p) => check(`站卡「${q.q}」`, p, LIMIT.paragraph));
+        });
+        expect(over).toEqual([]);
+      });
+    }
+  }
+
+  for (const [n, zh] of stationsOf('zh-hant')) {
+    it(`第 ${pad(n)} 站：摺起來的細節和分段，三種語言一致`, () => {
+      const shape = (s: StationContent) => ({
+        levels: s.levels.map((l) => ({
+          briefMore: !!l.briefMore,
+          lessonMore: !!l.lessonMore,
+          whyMore: Object.fromEntries(Object.entries(l.states).map(([k, v]) => [k, !!v.whyMore])),
+        })),
+        card: s.card.qa.map((q) => ({ list: !!q.list, parts: q.a.split('\n').length })),
+      });
+      for (const locale of ['en', 'zh-hans'] as const)
+        expect(shape(content(locale).station[n]!), locale).toEqual(shape(zh));
+    });
+  }
+
+  it('揭曉時，批註和引導列不說同一件事', () => {
+    // 批註指著紙上那一行，引導列的 why 解釋為什麼；兩個同時出現，不能重複同一句
+    const dup: string[] = [];
+    for (const [n, s] of stationsOf('zh-hant'))
+      s.levels.forEach((level, i) => {
+        for (const [name, st] of Object.entries(level.states)) {
+          const note = st.note?.replace(/^↑\s*/, '').replace(/。$/, '');
+          if (note && st.why?.includes(note)) dup.push(`第 ${n} 站第 ${i + 1} 關 ${name}`);
+        }
+      });
+    expect(dup).toEqual([]);
+  });
+});

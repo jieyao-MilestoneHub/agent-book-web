@@ -131,7 +131,8 @@
       "brief": "The customer asks a different way. This time the system pulls out both the FAQ and the old copy. On the same page, one says yes and one says no. You run the store, so decide which one she follows.",
       "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
       "prompt": "Your call as the store owner",
-      "lesson": "The store decides which document wins, so she isn’t left to guess. Before anything goes on the page, a program filters out the product-page passages about returns. The wrong copy is gone. But the FAQ only mentions trying on clothes, not trying out a hair dryer, so she still won’t say yes.",
+      "lesson": "The store decides which document wins, so she isn’t left to guess. Before anything goes on the page, a program filters out the product-page passages about returns.",
+      "lessonMore": "The wrong copy is gone. But the FAQ only mentions trying on clothes, not trying out a hair dryer, so she still won’t say yes.",
       "task": {
         "type": "choose",
         "options": [
@@ -169,7 +170,8 @@
           },
           "tries": ["unsure", "unsure", "unsure"],
           "note": "↑ A program filtered out the old copy, and the next document took its place.",
-          "why": "The store decided the returns FAQ wins, so a program drops the product-page sentence about returns before anything goes on the page. Only the two FAQ entries are left. But the FAQ only mentions trying on clothes, not trying a hair dryer, so she won’t promise."
+          "why": "The store decided the returns FAQ wins, so only the two FAQ entries are on the page. But the FAQ only mentions trying on clothes, not trying a hair dryer, so she won’t promise.",
+          "whyMore": "The product-page sentence about returns was dropped by a program before anything went on the page."
         },
         "page": {
           "shelf": ["faq", "swap", "old", "use", "coat"],
@@ -188,7 +190,8 @@
       "brief": "A program can drop a wrong passage, but it can’t fill in what a document leaves unclear. This level tries another fix: instead of filtering, rewrite the old line on the product page so it’s correct.",
       "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
       "prompt": "Edit the document",
-      "lesson": "Once the document is right, her answer is right. When you find a document that’s wrong or incomplete, note it and fix the document itself. Put the corrected rule in the returns FAQ too: with the filter from level 2, sentences about returns on product pages are dropped, so even a correct one wouldn’t reach the page.",
+      "lesson": "Once the document is right, her answer is right. When you find a document that’s wrong or incomplete, note it and fix the document itself.",
+      "lessonMore": "Put the corrected rule in the returns FAQ too: with the filter from level 2, sentences about returns on product pages are dropped, so even a correct one wouldn’t reach the page.",
       "task": {
         "type": "fix",
         "label": "Strike the old copy and match the FAQ",
@@ -214,7 +217,8 @@
           },
           "tries": ["yes", "yes", "yes"],
           "note": "↑ The fixed copy and the FAQ now say the same thing, so she’s willing to say yes.",
-          "why": "The product page now says a return is fine after opening and trying it, as long as the item and packaging are intact, which matches the FAQ. With a sentence on the page that covers trying a hair dryer, she said yes all 3 times. “Counting from the day after delivery” comes from the returns FAQ on the page."
+          "why": "With a sentence on the page that covers trying a hair dryer, she said yes all 3 times. “Counting from the day after delivery” comes from the returns FAQ on the page.",
+          "whyMore": "The product page now says a return is fine after opening and trying it, as long as the item and packaging are intact, which matches the FAQ."
         }
       }
     }
@@ -265,12 +269,13 @@
       },
       {
         "q": "A real case",
-        "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context. The examples found by meaning often matched the topic but couldn’t be used. For a question about sales per square metre, the most similar example (0.83) computed something else, while the one that did compute it scored only 0.68. The fix was to retrieve 45 examples by meaning, re-rank them with custom criteria and keep only 3. In those criteria, whether an example computes the same figure carries 40 percent of the weight.",
+        "a": "The author’s note in Chapter 2 describes a query bot that turns questions in Chinese into SQL. It puts a few of about 150 previously correct examples into the context. The examples found by meaning often matched the topic but couldn’t be used. For a question about sales per square metre, the most similar example (0.83) computed something else, while the one that did compute it scored only 0.68.\nThe fix was to retrieve 45 examples by meaning, re-rank them with custom criteria and keep only 3. In those criteria, whether an example computes the same figure carries 40 percent of the weight.",
         "recall": false
       },
       {
         "q": "Further reading",
-        "a": "Patrick Lewis et al., “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,” NeurIPS 2020 (arXiv:2005.11401). Anthropic, “Introducing Contextual Retrieval,” 19 September 2024.",
+        "a": "Patrick Lewis et al., “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,” NeurIPS 2020 (arXiv:2005.11401).\nAnthropic, “Introducing Contextual Retrieval,” 19 September 2024.",
+        "list": true,
         "recall": false,
         "links": [
           {

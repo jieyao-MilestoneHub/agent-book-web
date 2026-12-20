@@ -37,11 +37,13 @@ A change merges into main only when it passes both A and B.
    - Station cards keep their six section names; “Where the money goes” has numbers; further reading has https links; the recall question before a station is a real question.
    - The site says “station”, not “Chapter N’s Xiao Qing”.
    - Traditional Chinese has no 爲, no em dashes and no half-width punctuation after Chinese; Simplified Chinese uses mainland terms.
+   - Length limits (Traditional Chinese characters; English × 3.6): reveal why and notes 70, lesson 80, level brief 100, each station-card paragraph 180. Nothing over the limit is deleted: it is split into the key line and a folded detail (`whyMore`, `lessonMore`, `briefMore`); long card answers get paragraph breaks and further reading is one entry per line. All three languages fold and break in the same places; a note and its why never say the same sentence.
 3. Browser checks (`tests/e2e/`, once on desktop and once on mobile):
    - Accessibility (axe), CSP, no external requests, no horizontal scrolling, no Chinese on English pages.
    - The styles actually loaded.
    - The home page shows the title and main button on the first screen, for first visits and returning visits, in all three languages.
    - Results aren’t covered by the guide bar when revealed; the page and the guide bar don’t jump between beats.
+   - At the reveal the guide bar holds one key line; the test details are folded under the run counts and close when the level changes.
 
 ### B. Manual checks (the reviewer ticks each one)
 
@@ -63,6 +65,7 @@ When a new station opens, all of these hold:
 - When the page changes, the guide says which part was added or removed and marks that line; when it doesn’t change, nothing is said.
 - Speech bubbles hold only Xiao Qing’s and the customer’s own words; narration and statistics sit outside.
 - Every term has a plain definition the first time it appears and goes into the glossary.
+- One screen, one point: the guide bar says why; run counts, tokens and trade-offs are folded. The lesson gives the level’s conclusion first, with the rest folded.
 - The station card has six sections: what it is, why you need it, when you don’t need it, where the money goes (with numbers), a real case, further reading (with links).
 
 ## Measuring the effect: trial readers

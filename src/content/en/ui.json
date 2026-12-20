@@ -115,6 +115,9 @@
     "mission": "Goal",
     "gotPiece": "Piece collected",
     "learned": "What this level showed",
+    "moreWhy": "Test details",
+    "moreLesson": "A little more",
+    "moreBrief": "Background",
     "unlock": "New word",
     "next": "Next level",
     "toCard": "Add the piece, take the card",
@@ -154,7 +157,8 @@
     "bookLine": "Chapter {n} of the book covers this station in full, with the measured figures.",
     "earlyBird": "Fill in the early-bird form",
     "subscribe": "Subscribe to the newsletter",
-    "toComplete": "See the stations you’ve walked"
+    "toComplete": "See the stations you’ve walked",
+    "linksLabel": "Open online"
   },
   "guide": {
     "region": "What to do now",

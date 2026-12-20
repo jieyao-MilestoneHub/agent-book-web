@@ -83,6 +83,19 @@ test('揭曉時結果不被底部的引導列蓋住', async ({ page }) => {
   const bar = await page.locator('.guide__bar').boundingBox();
   expect(tries!.y + tries!.height, '「問 3 次」的結果要在引導列上方').toBeLessThanOrEqual(bar!.y);
   expect(tries!.y, '結果要在畫面裡').toBeGreaterThanOrEqual(0);
+
+  // 資訊量：引導列只放一句重點，實測細節摺在次數下面，打開才看得到
+  const why = await page.locator('.guide__why').textContent();
+  expect([...(why ?? '')].length, '引導列的 why 不超過 70 字').toBeLessThanOrEqual(70);
+  const more = page.locator('[data-why-more]');
+  await expect(more).toBeVisible();
+  await expect(more).not.toHaveAttribute('open', '');
+  await more.locator('summary').click();
+  await expect(more.locator('p')).toContainText('篩掉');
+  // 換到下一關，細節收起來、內容換掉
+  await guide.getByRole('button', { name: '繼續', exact: true }).click();
+  await guide.getByRole('button', { name: '下一關', exact: true }).click();
+  await expect(more).toBeHidden();
 });
 
 test('需求卡練習：選完才揭曉，六題都分好才出現五條原則', async ({ page }) => {

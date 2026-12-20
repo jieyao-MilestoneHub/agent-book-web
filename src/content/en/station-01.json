@@ -104,8 +104,8 @@
             "unsure",
             "no"
           ],
-          "note": "↑ With this line added, she said she wasn’t sure 9 times out of 10. Once, she still said “yes”.",
-          "why": "The line added to the system prompt tells her to say she doesn’t know when she isn’t sure. The page still has none of the store’s return rules, so 9 times out of 10 she says she isn’t sure, and once she still says “yes”."
+          "note": "↑ This line was added after the system prompt.",
+          "why": "The added line tells her to say she doesn’t know when she isn’t sure, but the page still has none of the store’s return rules: 9 times out of 10 she says she isn’t sure, and once she still says “yes”."
         }
       }
     },
@@ -166,7 +166,8 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ This one. In a separate test without this line, where shipping was asked alone in a new conversation, 3 out of 10 answers quoted amounts the store never set. The two tests differ in more than this line: this one also has the jacket turn before it, so the comparison only shows a direction."
+          "note": "↑ This one. In a test without this line, 3 of 10 answers quoted amounts the store never set; the two tests differ in more than this line, so it only shows a direction.",
+          "whyMore": "The other test asked about shipping alone in a new conversation; this one also has the jacket turn before it, so the two differ in more than this one line."
         }
       }
     },
@@ -211,8 +212,9 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ Not a word on the page changed. What changed is how the model reads it: it thinks before answering.",
-          "why": "Not a word on the page changed. What changed is how the model reads it: it thinks before answering. So she quotes no amount, but she still can’t give the store’s rule. In this test she thought for 0 to 198 tokens each time; the customer doesn’t see them, and they’re still billed."
+          "note": "↑ Not a word on the page changed.",
+          "why": "What changed is how the model reads it: it thinks before answering. So she quotes no amount, but she still can’t give the store’s rule.",
+          "whyMore": "In this test she thought for 0 to 198 tokens each time; the customer doesn’t see them, and they’re still billed."
         }
       },
       "unlock": [
@@ -262,18 +264,19 @@
       },
       {
         "q": "Where the money goes",
-        "a": "Model use is billed by the token. A token is the unit the model cuts text into: a word, part of a word or a single character. The more on the page, the more each answer costs. Asked alone in a new conversation, “How much is shipping?” sent 69 tokens to the model. Asked after the jacket turn, the same question sent 213 to 332, because the earlier turn and the added line go along every time. Once the content exceeds the context window it won’t fit: code that sends it gets an error, and some chat apps drop the oldest turns first.",
+        "a": "Model use is billed by the token. A token is the unit the model cuts text into: a word, part of a word or a single character. The more on the page, the more each answer costs.\nAsked alone in a new conversation, “How much is shipping?” sent 69 tokens to the model. Asked after the jacket turn, the same question sent 213 to 332, because the earlier turn and the added line go along every time.\nOnce the content exceeds the context window it won’t fit: code that sends it gets an error, and some chat apps drop the oldest turns first.",
         "recall": true,
         "ask": "What is model use billed by, and what happens when the page gets longer?"
       },
       {
         "q": "A real case",
-        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations. The author defined a “fit” score: compare the output with the source and deduct for anything the documents didn’t say, giving a score from 0 to 1. It had to reach 0.70 twice in a row to pass. There were only 6 workflows, each run 3 times, so the sample is small. Each kind of output was run 3 times and scored only 0.25 to 0.50. When the author printed the full context sent to the model, it turned out the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, all single runs. One kind of output later fell back to 0.40. Since then, when the model gets something wrong, the author checks the context first and the instructions second.",
+        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations.\nThe author defined a “fit” score: compare the output with the source and deduct for anything the documents didn’t say, giving a score from 0 to 1. It had to reach 0.70 twice in a row to pass. There were only 6 workflows, each run 3 times, so the sample is small. Each kind of output was run 3 times and scored only 0.25 to 0.50.\nWhen the author printed the full context sent to the model, it turned out the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, all single runs. One kind of output later fell back to 0.40. Since then, when the model gets something wrong, the author checks the context first and the instructions second.",
         "recall": false
       },
       {
         "q": "Further reading",
-        "a": "Adam Tauman Kalai et al., “Why Language Models Hallucinate,” arXiv:2509.04664, 4 September 2025. OpenAI, “Why language models hallucinate,” 5 September 2025. Nelson F. Liu et al., “Lost in the Middle: How Language Models Use Long Contexts,” TACL vol. 12, 2024. Anthropic, “Tracing the thoughts of a large language model,” 27 March 2025. Anthropic, “Reduce hallucinations,” Claude documentation.",
+        "a": "Adam Tauman Kalai et al., “Why Language Models Hallucinate,” arXiv:2509.04664, 4 September 2025.\nOpenAI, “Why language models hallucinate,” 5 September 2025.\nNelson F. Liu et al., “Lost in the Middle: How Language Models Use Long Contexts,” TACL vol. 12, 2024.\nAnthropic, “Tracing the thoughts of a large language model,” 27 March 2025.\nAnthropic, “Reduce hallucinations,” Claude documentation.",
+        "list": true,
         "recall": false,
         "links": [
           {

@@ -240,6 +240,17 @@ export function initStation(): void {
   };
 
   // ---- 畫面 ----
+
+  /** 摺起來的細節：沒有內容就藏起來；內容換了（換關、換狀態）就收回去，讀者自己打開的不會被重畫關掉。 */
+  const fold = (el: HTMLElement, text: string | undefined, key: string) => {
+    const details = el as HTMLDetailsElement;
+    details.hidden = !text;
+    if (details.dataset.key !== key) {
+      details.open = false;
+      details.dataset.key = key;
+    }
+    $('p', details)!.textContent = text ?? '';
+  };
   const renderHeader = () => {
     $$<HTMLButtonElement>('.level-btn').forEach((b, i) => {
       const l = state.levels[i]!;
@@ -266,6 +277,7 @@ export function initStation(): void {
 
     $('[data-title]')!.textContent = L.title;
     $('[data-brief]')!.textContent = L.brief;
+    fold($('[data-brief-more]')!, L.briefMore, `${state.level}`);
 
     // 泡泡裡只放小晴和顧客說的原話；實測結果的說明放在泡泡外面
     const reply = cur.awaiting
@@ -303,6 +315,14 @@ export function initStation(): void {
             h('span', {}, ui.station.learned),
           ),
           h('p', { class: 'result__lesson' }, L.lesson),
+          L.lessonMore
+            ? h(
+                'details',
+                { class: 'more' },
+                h('summary', {}, ui.station.moreLesson),
+                h('p', {}, L.lessonMore),
+              )
+            : '',
           ...L.unlock.map((u) =>
             h('p', { class: 'unlock' }, h('strong', {}, ui.station.unlock), ` ${u.term}${colon}${u.text}`),
           ),
@@ -429,6 +449,14 @@ export function initStation(): void {
 
     // 批註的位置一直留著，只換文字，下面的東西不會被推動
     $('[data-note]')!.textContent = v.note ?? '';
+
+    // 揭曉之後，次數下面摺著這一次的實測細節；換了關卡或狀態就收起來
+    const shown = (state.beat === 'reveal' || state.beat === 'done') && !cur.awaiting;
+    fold(
+      $('[data-why-more]')!,
+      shown ? L.states[cur.state]!.whyMore : undefined,
+      `${state.level}:${cur.state}`,
+    );
 
     $('[data-tries]')!.replaceChildren(
       h('span', { class: 'tries__label' }, station.peek.triesTitle),

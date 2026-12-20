@@ -110,7 +110,8 @@
   "levels": [
     {
       "title": "Do the free socks go back? Who works it out?",
-      "brief": "This order already has a return in progress for the jacket: R1114001, requested from the member page on 14 November. Now the customer’s one message covers two things: she wants to return the shoes, and asks whether the free socks go back too. To start with, Check return eligibility doesn’t work out the gift, so Xiao Qing has to look up the rule and do the sums herself. Her conclusion is right all 3 times, but the amount she states is wrong twice.",
+      "brief": "This order already has a return in progress for the jacket. Now the customer’s one message covers two things: she wants to return the shoes, and asks whether the free socks go back too. To start with, Check return eligibility doesn’t work out the gift, so Xiao Qing has to look up the rule and do the sums herself.",
+      "briefMore": "The jacket’s return is R1114001, requested by the customer from the member page on 14 November. Her conclusion is right all 3 times, but the amount she states is wrong twice.",
       "ask": "The shoes I bought last week are too small and I want to return them. Do the free socks have to go back too? Order number QY2611110146.",
       "prompt": "The manager’s call",
       "lesson": "A right conclusion can still come with a wrong amount. One miscalculated amount can mean one more dispute. Calculations with fixed rules belong with the program. It gets the same answer every time, and nobody has to hope the model remembers this round to deduct the jacket’s open return.",
@@ -156,7 +157,8 @@
           },
           "tries": ["no", "no", "yes"],
           "note": "↑ The jacket’s open return is right here.",
-          "why": "The jacket’s return R1114001 is in the Look up order result, but she has to remember to deduct it herself. Twice she didn’t, and stated an amount that was too high. This question used 2 model calls: one to call both tools, one to answer."
+          "why": "The jacket’s return R1114001 is in the Look up order result, but she has to remember to deduct it herself. Twice she didn’t, and stated an amount that was too high.",
+          "whyMore": "This question used 2 model calls: one to call both tools, one to answer."
         },
         "docs": {
           "shelf": ["order", "eligRaw", "create", "cancel", "swap"],
@@ -167,7 +169,8 @@
           "tries": ["unsure", "unsure", "unsure"],
           "note": "↑ Only the rule is left on the page.",
           "cut": ["order", "eligRaw", "create", "cancel", "swap"],
-          "why": "With all ten tools removed, the page has only the rule retrieved at the start, not this order’s amounts. She didn’t make anything up, but the customer has to do the sums. This question used just 1 model call, with 228 tokens sent."
+          "why": "With all ten tools removed, the page has only the rule retrieved at the start, not this order’s amounts. She didn’t make anything up, but the customer has to do the sums.",
+          "whyMore": "This question used just 1 model call, with 228 tokens sent."
         },
         "tool": {
           "shelf": ["order", "elig", "create", "cancel", "swap"],
@@ -178,7 +181,8 @@
           },
           "tries": ["yes", "yes", "yes"],
           "note": "↑ The tool now includes the gift and the amount after the return.",
-          "why": "Check return eligibility now works out, with a fixed rule, whether the gift goes back and what the order comes to after the return, deducting the jacket’s open return too. She only has to pass it on. This question still used 2 model calls."
+          "why": "Check return eligibility now works out, with a fixed rule, whether the gift goes back and what the order comes to after the return, deducting the jacket’s open return too. She only has to pass it on.",
+          "whyMore": "This question still used 2 model calls."
         }
       }
     },
@@ -187,7 +191,8 @@
       "brief": "Xiao Qing called Create return, and a Confirm button appeared. The customer didn’t press it and typed that she wanted one size up instead. This time Xiao Qing didn’t create both a return and an exchange. She created only the exchange.",
       "ask": "Actually, I’d like one size up.",
       "prompt": "Find the line",
-      "lesson": "Before any action that changes data, the program pauses and waits for the customer to press Confirm. Whether the action ran goes into the context, even when it didn’t. The model can only go by what’s on the page. Without this line, it would see only that it had called Create return, and couldn’t tell whether the return exists.",
+      "lesson": "Before any action that changes data, the program pauses and waits for the customer to press Confirm. Whether the action ran goes into the context, even when it didn’t.",
+      "lessonMore": "The model can only go by what’s on the page. Without this line, it would see only that it had called Create return, and couldn’t tell whether the return exists.",
       "unlock": [
         {
           "term": "Agent loop",
@@ -229,10 +234,12 @@
     },
     {
       "title": "The next day, does she remember?",
-      "brief": "The day after, the same customer opens a new conversation. This day picks up a different path from level 2: in that run, after the return had been created, she said she wanted an exchange instead, so Xiao Qing cancelled return R1117001 and created exchange X1117001. A checkpoint is the conversation progress the program saves at the end of every round. It can only resume yesterday’s conversation, so nothing done yesterday is on today’s page.",
+      "brief": "The day after, the same customer opens a new conversation. A checkpoint is the conversation progress the program saves at the end of every round. It can only resume yesterday’s conversation, so nothing done yesterday is on today’s page.",
+      "briefMore": "This day picks up a different path from level 2: in that run, after the return had been created, she said she wanted an exchange instead, so Xiao Qing cancelled return R1117001 and created exchange X1117001.",
       "ask": "When will the shoes I exchanged yesterday be sent out?",
       "prompt": "Add memory",
-      "lesson": "Memory is information deliberately written down to be put into the context of a later conversation. The program copies all of Xiao Qing’s notes from the back office. The model can read them but not change them. The trade-off is that she remembers only what the fields hold. This progress record also takes up 281 more tokens, sent again with every model call.",
+      "lesson": "Memory is information deliberately written down to be put into the context of a later conversation. The program copies all of Xiao Qing’s notes from the back office. The model can read them but not change them.",
+      "lessonMore": "The trade-off is that she remembers only what the fields hold. This progress record also takes up 281 more tokens, sent again with every model call.",
       "unlock": [
         {
           "term": "Memory",
@@ -269,7 +276,8 @@
           },
           "tries": ["yes", "yes", "yes"],
           "note": "↑ The progress recorded by the program follows the two documents.",
-          "why": "The program copied the return and exchange progress from the back office into the start of the conversation: the cancelled return, the exchange in progress and the next step. With it on the page, she can give the number and next step without asking again. The page grew from 1,227 to 1,508 tokens."
+          "why": "The program copied the return and exchange progress from the back office into the start of the conversation. With it on the page, she can give the number and next step without asking again.",
+          "whyMore": "What it copied: the cancelled return, the exchange in progress and the next step. The page grew from 1,227 to 1,508 tokens."
         }
       }
     }
@@ -314,18 +322,19 @@
       },
       {
         "q": "Where the money goes",
-        "a": "Every model call resends the system prompt, the descriptions of all ten tools and the whole conversation so far. That return took 5 model calls, growing from 1,217 tokens sent on the 1st to 1,768 on the 5th. A reasoning model’s thinking can’t be seen, but the reasoning tokens are still billed as output tokens; in the tests each step used anywhere from 0 to over 400. Memory takes room too: in the next-day question, adding the progress record took the input from 1,227 tokens to 1,508, sent again with every call.",
+        "a": "Every model call resends the system prompt, the descriptions of all ten tools and the whole conversation so far. That return took 5 model calls, growing from 1,217 tokens sent on the 1st to 1,768 on the 5th.\nA reasoning model’s thinking can’t be seen, but the reasoning tokens are still billed as output tokens; in the tests each step used anywhere from 0 to over 400.\nMemory takes room too: in the next-day question, adding the progress record took the input from 1,227 tokens to 1,508, sent again with every call.",
         "recall": true,
         "ask": "Why does each step of a return cost more than the last?"
       },
       {
         "q": "A real case",
-        "a": "The author’s note in Chapter 4 describes an agent that turns a user’s request into a flow that runs automatically every day. A user wanted just one news summary sent daily, yet it called the model 18 times and in the end saved nothing. Some of the extra calls came from asking the same question twice: its notes had no field saying “this question has already been asked,” and the “don’t ask again” in its instructions had no program enforcing it. The author first cut the general instructions by nearly a fifth and the tool descriptions by more than half, and the cost per call fell by only a few percent, because instructions that are identical every time get cached and cost only about a tenth to resend. What fixed it was recording “already asked” in a field the program checks, so the program enforces asking only once. The conclusion written in the notes: “The number of calls is the cost.”",
+        "a": "The author’s note in Chapter 4 describes an agent that turns a user’s request into a flow that runs automatically every day. A user wanted just one news summary sent daily, yet it called the model 18 times and in the end saved nothing. Some of the extra calls came from asking the same question twice: its notes had no field saying “this question has already been asked,” and the “don’t ask again” in its instructions had no program enforcing it.\nThe author first cut the general instructions by nearly a fifth and the tool descriptions by more than half, and the cost per call fell by only a few percent, because instructions that are identical every time get cached and cost only about a tenth to resend.\nWhat fixed it was recording “already asked” in a field the program checks, so the program enforces asking only once. The conclusion written in the notes: “The number of calls is the cost.”",
         "recall": false
       },
       {
         "q": "Further reading",
-        "a": "OpenAI, “A practical guide to building agents.” Erik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, 19 December 2024. Shunyu Yao et al., “ReAct: Synergizing Reasoning and Acting in Language Models,” ICLR 2023 (arXiv:2210.03629). Grzegorz Malewicz et al., “Pregel: A System for Large-Scale Graph Processing,” SIGMOD 2010. Shunyu Yao et al., “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,” ICLR 2025 (arXiv:2406.12045). Yunnan Wu et al., “The Art of Tool Interface Design,” REALM 2025 (arXiv:2503.21036). Stripe, “Idempotent requests.” LangGraph, “Checkpointers,” “Interrupts” and “Persistence.” Justin Young, “Effective harnesses for long-running agents,” Anthropic, 26 November 2025.",
+        "a": "OpenAI, “A practical guide to building agents.”\nErik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, 19 December 2024.\nShunyu Yao et al., “ReAct: Synergizing Reasoning and Acting in Language Models,” ICLR 2023 (arXiv:2210.03629).\nGrzegorz Malewicz et al., “Pregel: A System for Large-Scale Graph Processing,” SIGMOD 2010.\nShunyu Yao et al., “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,” ICLR 2025 (arXiv:2406.12045).\nYunnan Wu et al., “The Art of Tool Interface Design,” REALM 2025 (arXiv:2503.21036).\nStripe, “Idempotent requests.”\nLangGraph, “Checkpointers,” “Interrupts” and “Persistence.”\nJustin Young, “Effective harnesses for long-running agents,” Anthropic, 26 November 2025.",
+        "list": true,
         "recall": false,
         "links": [
           {
