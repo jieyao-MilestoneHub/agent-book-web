@@ -1836,6 +1836,17 @@ button.line:hover .line__pick {
   .guide__why {
     font-size: var(--text-sm);
   }
+  /* 「你猜」「她答」排在同一行：字和間距縮小，英文的短標籤也放得下，引導列不多長一行 */
+  .compare {
+    gap: var(--space-2xs) var(--space-sm);
+    font-size: var(--text-sm);
+  }
+  .compare__item {
+    gap: var(--space-2xs);
+  }
+  .compare .try {
+    padding-inline: var(--space-xs);
+  }
   .guide .btn {
     min-height: 44px;
     padding-inline: var(--space-md);
