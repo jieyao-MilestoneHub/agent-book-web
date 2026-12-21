@@ -25,7 +25,7 @@
     },
     "cancel": {
       "name": "顾客的答案",
-      "text": "在确认画面按了“取消”"
+      "text": "在确认界面按了“取消”"
     },
     "sdk": {
       "name": "OpenAI Agents SDK",
@@ -156,7 +156,7 @@
           "paper": ["lg", "lgCond", "cancel"],
           "highlight": ["lgCond"],
           "answer": {
-            "summary": "顾客按了取消，建立退货单没有执行。程序写下一则“顾客没有确认，没有执行”，条件边看到这一则，把流程送回退换货专员，模型读了再回复顾客。"
+            "summary": "顾客按了取消，建立退货单没有执行。程序写下一条“顾客没有确认，没有执行”，条件边看到这一条，把流程送回退换货专员，模型读了再回复顾客。"
           },
           "tries": ["yes"],
           "note": "↑ 条件边先看顾客的答案。",
@@ -188,7 +188,7 @@
           "shelf": ["lg", "sdk", "adk"],
           "paper": ["sdk", "sdkOff"],
           "answer": {
-            "summary": "模型一决定要退，Runner 就照常执行，退货单直接建好。画面上没有跳出确认按钮，顾客连按取消的机会都没有。"
+            "summary": "模型一决定要退，Runner 就照常执行，退货单直接建好。界面上没有弹出确认按钮，顾客连按取消的机会都没有。"
           },
           "tries": ["no"],
           "note": "↑ 这个开关默认是关的。没标的工具，Runner 收到调用就执行。"
@@ -267,7 +267,7 @@
     "qa": [
       {
         "q": "它是什么",
-        "a": "框架的开发团队先写好的一套程序，把每个 Agent 都要的机制包起来：调用模型、执行工具、一圈一圈往下做、停下来等确认、确认后接着跑。LangChain 照这类程序先做好了哪些事，分成三类：框架写好每个 Agent 都要的那批程序；执行环境负责上线之后的事，例如停下来等人、主机重开后接着做；agent harness 连规划工具、档案系统和子代理都先准备好。",
+        "a": "框架的开发团队先写好的一套程序，把每个 Agent 都要的机制包起来：调用模型、执行工具、一圈一圈往下做、停下来等确认、确认后接着跑。LangChain 照这类程序先做好了哪些事，分成三类：框架写好每个 Agent 都要的那批程序；执行环境负责上线之后的事，例如停下来等人、主机重开后接着做；agent harness 连规划工具、文件系统和子代理都先准备好。",
         "recall": true,
         "ask": "框架替写程序的人包好了哪些事？"
       },
@@ -291,12 +291,12 @@
       },
       {
         "q": "真实案例",
-        "a": "书中第 8 章整理了几个例子。LangChain 写的客户个案说，Klarna 的客服助理用 LangGraph 分流顾客的请求、处理不同的任务。Google 发表 ADK 时说，它就是自家产品里的 Agent 用的那一套，点名的产品包括客服产品 Customer Engagement Suite。\n另一方面，UC Berkeley、Stanford、IBM Research 等单位的研究者深入访谈 20 个已上线的团队，17 个没用框架，理由是弹性、简单和资安。",
+        "a": "书中第 8 章整理了几个例子。LangChain 写的客户个案说，Klarna 的客服助理用 LangGraph 分流顾客的请求、处理不同的任务。Google 发表 ADK 时说，它就是自家产品里的 Agent 用的那一套，点名的产品包括客服产品 Customer Engagement Suite。\n另一方面，UC Berkeley、Stanford、IBM Research 等单位的研究者深入访谈 20 个已上线的团队，17 个没用框架，理由是灵活、简单和安全。",
         "recall": false
       },
       {
         "q": "延伸阅读",
-        "a": "LangChain，〈Runtimes, frameworks, and harnesses〉，LangChain 文件。\nHarrison Chase，〈Agent Frameworks, Runtimes, and Harnesses- oh my!〉，LangChain 部落格，2025 年 10 月 25 日。\nErik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。\nMelissa Z. Pan 等，〈Measuring Agents in Production〉，2025 年（arXiv:2512.04123）。\nSwapnil Agarwal 等，〈Why we built ADK 2.0〉，Google Developers Blog，2026 年 7 月 1 日。",
+        "a": "LangChain，〈Runtimes, frameworks, and harnesses〉，LangChain 文档。\nHarrison Chase，〈Agent Frameworks, Runtimes, and Harnesses- oh my!〉，LangChain 博客，2025 年 10 月 25 日。\nErik Schluntz、Barry Zhang，〈Building effective agents〉，Anthropic，2024 年 12 月 19 日。\nMelissa Z. Pan 等，〈Measuring Agents in Production〉，2025 年（arXiv:2512.04123）。\nSwapnil Agarwal 等，〈Why we built ADK 2.0〉，Google Developers Blog，2026 年 7 月 1 日。",
         "list": true,
         "recall": false,
         "links": [

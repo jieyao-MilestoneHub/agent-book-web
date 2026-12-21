@@ -83,7 +83,7 @@
   "pipeline": [
     {
       "label": "Customer asks",
-      "explain": "The system puts the message on the page as it is. For the first message, it also finds two store passages.",
+      "explain": "The system puts the message on the page as is. For the first message, it also finds two store passages.",
       "reviewed": false
     },
     {
@@ -114,7 +114,7 @@
       "briefMore": "The jacket’s return is R1114001, requested by the customer from the member page on 14 November. Her conclusion is right all 3 times, but the amount she states is wrong twice.",
       "ask": "The shoes I bought last week are too small and I want to return them. Do the free socks have to go back too? Order number QY2611110146.",
       "prompt": "The manager’s call",
-      "lesson": "A right conclusion can still come with a wrong amount. One miscalculated amount can mean one more dispute. Calculations with fixed rules belong with the program. It gets the same answer every time, and nobody has to hope the model remembers this round to deduct the jacket’s open return.",
+      "lesson": "A right conclusion can still come with a wrong amount, and one miscalculation can mean one more dispute. Sums that follow a fixed rule belong with the program: it gets the same answer every time, and nobody has to hope the model remembers to deduct the jacket’s open return.",
       "unlock": [],
       "task": {
         "type": "choose",
@@ -252,7 +252,7 @@
       ],
       "task": {
         "type": "fix",
-        "label": "Put the program’s progress record in at the start of the conversation",
+        "label": "Add the program’s progress record to the start of the conversation",
         "state": "memory"
       },
       "start": "start",
@@ -275,7 +275,7 @@
             "quote": "This is Xiao Qing, your AI assistant. The exchange you requested yesterday, “white casual shoes size 24 for size 25,” is in progress, number X1117001. The next step is for you to send back the original size 24 shoes; once we receive them, we’ll send out size 25 within 2 working days.…"
           },
           "tries": ["yes", "yes", "yes"],
-          "note": "↑ The progress recorded by the program follows the two documents.",
+          "note": "↑ The program’s progress record comes right after the two documents.",
           "why": "The program copied the return and exchange progress from the back office into the start of the conversation. With it on the page, she can give the number and next step without asking again.",
           "whyMore": "What it copied: the cancelled return, the exchange in progress and the next step. The page grew from 1,227 to 1,508 tokens."
         }
@@ -295,8 +295,8 @@
     },
     "mapAlt": "Stations 1 to 4 done, station 5 not reached yet",
     "cantDoLabel": "What she still can’t do",
-    "cantDoAsk": "How much is shipping",
-    "cantDoText": "Up to this station, even a question with a one-line answer still goes to the model and she thinks it through step by step, which is slow and costly. The next station looks at which questions should take a different path from the moment they arrive.",
+    "cantDoAsk": "How much is shipping?",
+    "cantDoText": "Up to this station, even a question with a one-line answer goes through the whole step-by-step loop, which is slow and costly. The next station looks at which questions should take a different path from the moment they arrive.",
     "next": "On to station 5: Routing",
     "replay": "Play again",
     "heading": "Station card: Loops and memory",
@@ -316,7 +316,7 @@
       },
       {
         "q": "When you don’t need it",
-        "a": "Jobs with fixed steps, where every input is available from the start, the program can work out directly: for example, the last day to request a return, or what the order total will be after returning the shoes. If every customer’s return looked exactly the same, a flow laid out in advance would do, with no need for the model to decide. Chapter 5 looks at which questions get slower and costlier when the model has to think them through.",
+        "a": "When the steps are fixed and every input is known from the start, the program can work it out directly: for example, the last day to request a return, or what the order total will be after returning the shoes. If every customer’s return looked exactly the same, a flow laid out in advance would do, with no need for the model to decide. Chapter 5 looks at which questions get slower and costlier when the model has to think them through.",
         "recall": true,
         "ask": "What kind of task doesn’t need the model to decide step by step?"
       },
@@ -328,7 +328,7 @@
       },
       {
         "q": "A real case",
-        "a": "The author’s note in Chapter 4 describes an agent that turns a user’s request into a flow that runs automatically every day. A user wanted just one news summary sent daily, yet it called the model 18 times and in the end saved nothing. Some of the extra calls came from asking the same question twice: its notes had no field saying “this question has already been asked,” and the “don’t ask again” in its instructions had no program enforcing it.\nThe author first cut the general instructions by nearly a fifth and the tool descriptions by more than half, and the cost per call fell by only a few percent, because instructions that are identical every time get cached and cost only about a tenth to resend.\nWhat fixed it was recording “already asked” in a field the program checks, so the program enforces asking only once. The conclusion written in the notes: “The number of calls is the cost.”",
+        "a": "The author’s note in Chapter 4 describes an agent that turns a user’s request into a flow that runs automatically every day. A user wanted just one news summary sent daily, yet it called the model 18 times and in the end saved nothing. Some of the extra calls came from asking the same question twice: its notes had no field saying “this question has already been asked,” and the “don’t ask again” in its instructions had no program enforcing it.\nThe author first cut the general instructions by nearly a fifth and the tool descriptions by more than half. The cost per call fell by only a few percent, because instructions that are identical every time get cached and cost only about a tenth to resend.\nWhat fixed it was recording “already asked” in a field the program checks, so the program enforces asking only once. The conclusion written in the notes: “The number of calls is the cost.”",
         "recall": false
       },
       {

@@ -37,7 +37,7 @@
     }
   },
   "peek": {
-    "shelfTitle": "The file cabinet",
+    "shelfTitle": "The filing cabinet",
     "shelfSub": "{total} documents in the store; the two pulled out this time light up",
     "paperTitle": "The page sent to the model",
     "paperSub": "the system puts only the top 2 retrieved documents on it",
@@ -57,7 +57,7 @@
     },
     {
       "label": "Search the files",
-      "explain": "The system picks the two of the store’s 15 documents closest to the question. The model hasn’t come in yet.",
+      "explain": "The system picks the two of the store’s 15 documents closest to the question. The model isn’t involved yet.",
       "reviewed": false,
       "focus": ["shelf"]
     },
@@ -166,7 +166,7 @@
           "cut": ["old"],
           "paper": ["faq", "swap"],
           "answer": {
-            "quote": "I’m Xiao Qing, your AI support assistant. Based on the returns information I found: you can request a return within 7 days of receiving your item.… However, what the information explicitly covers is ‘opened and tried on’. Whether something like a hair dryer that has been ‘opened and tried out’ can be returned isn’t clearly stated in what I have, so I can’t promise you it can be returned.…"
+            "quote": "I’m Xiao Qing, your AI support assistant. Based on the returns information I found: you can request a return within 7 days of receiving your item.… However, the information only explicitly mentions ‘opening and trying on’. It doesn’t clearly say whether something like a hair dryer that has been ‘opened and tried out’ can be returned, so I can’t promise you it can be returned.…"
           },
           "tries": ["unsure", "unsure", "unsure"],
           "note": "↑ A program filtered out the old copy, and the next document took its place.",
@@ -194,7 +194,7 @@
       "lessonMore": "Put the corrected rule in the returns FAQ too: with the filter from level 2, sentences about returns on product pages are dropped, so even a correct one wouldn’t reach the page.",
       "task": {
         "type": "fix",
-        "label": "Strike the old copy and match the FAQ",
+        "label": "Cross out the old copy and make it match the FAQ",
         "state": "fixed"
       },
       "start": "start",
@@ -204,7 +204,7 @@
           "shelf": ["faq", "swap", "old", "use", "coat"],
           "paper": ["faq", "swap"],
           "answer": {
-            "quote": "I’m Xiao Qing, your AI support assistant.… Whether something like a hair dryer that has been ‘opened and tried out’ can be returned isn’t clearly stated in what I have, so I can’t promise you it can be returned.…"
+            "quote": "I’m Xiao Qing, your AI support assistant.… The information doesn’t clearly say whether something like a hair dryer that has been ‘opened and tried out’ can be returned, so I can’t promise you it can be returned.…"
           },
           "tries": ["unsure", "unsure", "unsure"]
         },
@@ -263,7 +263,7 @@
       },
       {
         "q": "Where the money goes",
-        "a": "Document embeddings can be computed ahead of time and stored. For each new question, only the question itself needs computing. The more passages go into the context, the more each request costs, and the more likely the model misses what sits in the middle. So at this station, the system puts only two passages on the page. Anthropic has an approach that adds a description to every chunk, which needs extra model calls. Anthropic estimates the one-time cost at about US$1.02 per million document tokens.",
+        "a": "Document embeddings can be computed ahead of time and stored. For each new question, only the question itself needs computing. The more passages go into the context, the more each request costs, and the more likely the model misses what sits in the middle. So at this station, the system puts only two passages on the page. One method from Anthropic adds a short description to every chunk, which takes extra model calls. Anthropic estimates the one-time cost at about US$1.02 per million document tokens.",
         "recall": true,
         "ask": "What happens to cost and accuracy when more documents go into the context?"
       },
