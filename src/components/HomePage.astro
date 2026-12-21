@@ -28,6 +28,8 @@ const first = list.find((s) => s.num === playableStations(locale)[0])!;
 const selected = first.num;
 const firstHref = href(locale, stationPath(first.num));
 
+/** 站名切在「與」「与」「和」後面：模型與／系統提示。英文照字換行。 */
+const nameParts = (name: string) => name.split(/(?<=[與与和])/);
 const rows = [0, 1, 2].map((i) => ({
   part: stations.parts[i]!,
   items: list.slice(i * 3, i * 3 + 3),
@@ -195,7 +197,7 @@ const json = safeJson(homeData);
             </div>
             <div class="route-box">
               <ol class="route">
-                {rows.map((row) => (
+                {rows.map((row, i) => (
                   <li class="route__row">
                     <p class="route__part">{row.part.label}</p>
                     <span class="road road--stub" data-seg={row.stubs[0]} aria-hidden="true" />
@@ -214,7 +216,12 @@ const json = safeJson(homeData);
                             <Figures text={fill(ui.map.stationNum, { nn: pad(s.num) })} />
                           </span>
                           <span class="stop__name">
-                            <span>{s.name}</span>
+                            <span>
+                              {/* 中文站名只在「與」後面換行，不會剩一個字掉到下一行 */}
+                              {nameParts(s.name).map((part) =>
+                                /[\u3400-\u9fff]/.test(part) ? <span class="nobr">{part}</span> : part,
+                              )}
+                            </span>
                           </span>
                           <span class="stop__status" data-status-text>
                             {ui.map.status[status[s.num]!]}
@@ -223,11 +230,12 @@ const json = safeJson(homeData);
                       </>
                     ))}
                     <span class="road road--stub" data-seg={row.stubs[1]} aria-hidden="true" />
+                    {/* 轉彎畫在上一排裡，高度跟著這一排走：站卡字多變高，轉彎一起變長，不會被蓋住 */}
+                    {i === 0 && <span class="uturn uturn--right" data-seg="3" aria-hidden="true" />}
+                    {i === 1 && <span class="uturn uturn--left" data-seg="6" aria-hidden="true" />}
                   </li>
                 ))}
               </ol>
-              <span class="uturn uturn--right" data-seg="3" aria-hidden="true"></span>
-              <span class="uturn uturn--left" data-seg="6" aria-hidden="true"></span>
             </div>
             <div class="endpoint endpoint--end">
               <p class="bubble bubble--out">{ui.map.endBubble}</p>

@@ -540,9 +540,9 @@ h3 {
   position: relative;
   display: flex;
   align-items: flex-start;
-  height: var(--map-row);
-  padding: var(--space-xl) var(--space-2xl) 0;
-  padding-inline: 56px;
+  /* 至少一排的高度；英文站名比較長、站卡變高時，這一排跟著長高，不壓到下一排的標籤和路線 */
+  min-height: var(--map-row);
+  padding: var(--space-xl) 56px var(--space-lg);
 }
 .route__row:nth-child(2) {
   flex-direction: row-reverse;
@@ -576,19 +576,19 @@ h3 {
 }
 .uturn {
   position: absolute;
+  /* 從這一排的路線往下接到下一排的路線：兩條線的距離剛好是這一排的高度 */
+  top: calc(var(--space-xl) + 56px);
   width: 56px;
-  height: calc(var(--map-row) + 4px);
+  height: calc(100% + var(--rule-road));
   border: var(--rule-road) dashed var(--color-note);
 }
 .uturn--right {
   right: 0;
-  top: calc(var(--space-xl) + 56px);
   border-left: 0;
   border-radius: 0 112px 112px 0;
 }
 .uturn--left {
   left: 0;
-  top: calc(var(--map-row) + var(--space-xl) + 56px);
   border-right: 0;
   border-radius: 112px 0 0 112px;
 }
@@ -652,8 +652,27 @@ h3 {
   font-size: var(--text-title);
   font-weight: 700;
   line-height: 1.3;
+  /* 英文站名兩三行時，每行差不多長 */
+  text-wrap: balance;
+  /* 萬一還是放不下，寧可換行也不跑出站卡（不用自動連字號：sys-tem、hu-man 很難讀） */
+  overflow-wrap: break-word;
 }
-.stop[data-status='now'] .stop__name span {
+/* 平板寬度：地圖和右邊的介紹擠在一排時，站卡只剩一百多 px，英文站名放不下；介紹改放到地圖下面 */
+@media (max-width: 74rem) {
+  .map-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .map-grid .preview {
+    position: static;
+  }
+}
+/* 地圖和介紹並排、但螢幕還不夠寬時，英文站名小一號，Frameworks 這種長字放得進站卡 */
+@media (min-width: 74.0625rem) and (max-width: 85rem) {
+  .stop__name:lang(en) {
+    font-size: 1.25rem;
+  }
+}
+.stop[data-status='now'] .stop__name > span {
   background: linear-gradient(transparent 55%, var(--color-highlight) 55%);
 }
 .stop__status {
@@ -1230,6 +1249,8 @@ h3 {
 }
 .line__body {
   position: relative;
+  /* 工具結果裡的單號、網址沒有空格，窄的時候在字中間換行，不跑出紙 */
+  overflow-wrap: anywhere;
 }
 /* 還沒寫上紙的那兩段：真正的文字先佔好位置（看不見），上面蓋「……」，寫上去時高度不變 */
 .line__ghost {
@@ -1885,11 +1906,9 @@ button.line:hover .line__pick {
   }
   .pipeline li {
     font-size: var(--text-xs);
-    /* 五格很窄：英文長字（framework）在格子裡斷字，不擠進隔壁 */
-    hyphens: auto;
   }
-  /* 很窄的手機上，英文步驟名放不進五格：只留目前這一步的名字，其他只留編號（名字仍給螢幕閱讀器） */
-  @media (max-width: 24rem) {
+  /* 手機上（420px 以下），英文步驟名放不進五格：只留目前這一步的名字，其他只留編號（名字仍給螢幕閱讀器） */
+  @media (max-width: 26.25rem) {
     .pipeline:lang(en) {
       position: relative;
       padding-bottom: 1.6em;
