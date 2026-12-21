@@ -13,7 +13,7 @@
   "docs": {
     "date": {
       "name": "Check: what she said",
-      "text": "Says the return can be requested until November 19"
+      "text": "Says the return can be requested until 19 November"
     },
     "rule": {
       "name": "Check: what she said",
@@ -44,7 +44,7 @@
   },
   "voice": {
     "peekSub": "What the grader uses to pass or fail her",
-    "scene": "A customer asks a question and Xiao Qing answers. Open the inspector to see what the grader uses to pass or fail her.",
+    "scene": "A customer asks a question and Xiao Qing answers. Look inside to see what the grader uses to pass or fail her.",
     "predictQuestion": "Will she pass this time?",
     "result": "Verdict"
   },
@@ -78,7 +78,7 @@
   "levels": [
     {
       "title": "8 passes out of 10: is that a pass?",
-      "brief": "The jacket from station 1 is back, this time with station 6’s Xiao Qing. The jacket arrived on November 12, and the customer asks the same day. The same question runs in 10 new conversations, and each run is graded against the two checks on the sheet.",
+      "brief": "The jacket from station 1 is back, this time with station 6’s Xiao Qing. The jacket arrived on 12 November, and the customer asks the same day. The same question runs in 10 new conversations, and each run is graded against the two checks on the sheet.",
       "ask": "I’ve opened this jacket. Can I still return it?",
       "prompt": "Find the check that failed",
       "lesson": "The store sees 8 passes out of 10, but the customer asks only once. For customer-facing questions, what matters is whether all 10 runs pass.",
@@ -89,7 +89,7 @@
       },
       "task": {
         "type": "find-line",
-        "instruction": "On the grading sheet in the inspector, click the check that these 2 runs failed.",
+        "instruction": "On the grading sheet in the look-inside panel, click the check that these 2 runs failed.",
         "answer": "date",
         "hint": "Not that one. In both runs she never mentioned a date. Which line on the sheet asks her to give one?"
       },
@@ -110,7 +110,7 @@
             "quote": "Yes! You can request a return within the 7-day cooling-off period after receiving the item, counting from the day after delivery. Opening and trying on the jacket is fine, as long as the item itself and its packaging are kept intact."
           },
           "tries": ["yes", "no", "yes", "yes", "yes", "yes", "yes", "no", "yes", "yes"],
-          "note": "↑ This one. In the 8 passes, she looked up the order and said “the last day to request a return is November 19.” In the 2 failures, she never offered to look up the order, so she never knew the delivery date."
+          "note": "↑ This one. In the 8 passes, she looked up the order and said “the last day to request a return is 19 November.” In the 2 failures, she never offered to look up the order, so she never knew the delivery date."
         }
       }
     },
@@ -120,14 +120,14 @@
       "ask": "I opened the hair dryer. Can I return it?",
       "prompt": "Find the line that graded wrongly",
       "lesson": "When a score drops, don’t rush to change Xiao Qing. Read the full record of the failed runs first, and tell apart a mistake by her from a mistake by the grader.",
-      "lessonMore": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. Checks that need the meaning read go to a model grader, which has to be checked against people first: on 40 conversations and 120 verdicts, it caught every failure people had marked, but also wrongly failed 11 good answers.",
+      "lessonMore": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. Checks that require understanding meaning go to a model grader, which has to be checked against people first: on 40 conversations and 120 verdicts, it caught every failure people had marked, but also wrongly failed 11 good answers.",
       "unlock": {
         "term": "Grader",
         "text": "Whatever decides whether a run passes. The usual three are code, a model and a person"
       },
       "task": {
         "type": "find-line",
-        "instruction": "On the grading sheet in the inspector, click the line that marked her as failing.",
+        "instruction": "On the grading sheet in the look-inside panel, click the line that marked her as failing.",
         "answer": "prog",
         "hint": "Not that one. She said it can be returned every time. Which line read her question as a refusal?"
       },
@@ -174,7 +174,7 @@
         "start": {
           "paper": ["date", "rule"],
           "answer": {
-            "quote": "Found it. The “Short Padded Jacket (Mist Grey)” in this order can currently be returned. The last day to request a return is November 19."
+            "quote": "Found it. The ‘short quilted jacket (misty grey)’ in this order can currently be returned. The last day to request a return is 19 November."
           },
           "tries": ["yes", "no", "yes", "yes", "yes", "yes", "yes", "no", "yes", "yes"]
         },
@@ -220,13 +220,13 @@
       },
       {
         "q": "Why you need it",
-        "a": "When Xiao Qing slips back, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added at station 6 broke something station 3 had working: when a customer gives only a phone number, station 6’s Xiao Qing failed all 10 runs. One change, a break somewhere else, and only a full rerun shows it.",
+        "a": "When Xiao Qing gets worse, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added at station 6 broke something station 3 had working: when a customer gives only a phone number, station 6’s Xiao Qing failed all 10 runs. One change broke something elsewhere, and only a full rerun showed it.",
         "recall": true,
-        "ask": "Why can’t you tell from outside when Xiao Qing slips back?"
+        "ask": "Why can’t you tell from outside when Xiao Qing gets worse?"
       },
       {
         "q": "When you don’t need it",
-        "a": "Parts that don’t go through the model, like a return deadline calculated by code, give the same result every time, so a normal software test run once is enough. Anything that goes through the model needs several runs per question, because ask her the same thing 10 times and she may not answer the same way 10 times.",
+        "a": "Parts that don’t go through the model, like a return deadline calculated by code, give the same result every time, so a normal software test run once is enough. Anything that goes through the model needs several runs per question: ask her the same thing 10 times, and she may not answer the same way each time.",
         "recall": true,
         "ask": "Which parts don’t need several runs per question?"
       },
@@ -243,7 +243,7 @@
       },
       {
         "q": "Further reading",
-        "a": "Mikaela Grace et al., “Demystifying evals for AI agents,” Anthropic, January 9, 2026.\nAnthropic, “An update on recent Claude Code quality reports,” April 23, 2026.\nLianmin Zheng et al., “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena,” NeurIPS 2023 (arXiv:2306.05685).\nShunyu Yao et al., “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,” 2024 (arXiv:2406.12045).\nHamel Husain and Shreya Shankar, “AI Evals: Everything You Need to Know.”",
+        "a": "Mikaela Grace et al., “Demystifying evals for AI agents,” Anthropic, 9 January 2026.\nAnthropic, “An update on recent Claude Code quality reports,” 23 April 2026.\nLianmin Zheng et al., “Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena,” NeurIPS 2023 (arXiv:2306.05685).\nShunyu Yao et al., “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains,” 2024 (arXiv:2406.12045).\nHamel Husain and Shreya Shankar, “AI Evals: Everything You Need to Know.”",
         "list": true,
         "recall": false,
         "links": [

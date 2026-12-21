@@ -1,6 +1,6 @@
 {
   "num": 8,
-  "mission": "Write the same shoe return with three frameworks, and find the step that each one leaves to the person writing the code",
+  "mission": "Write the same shoe return with three frameworks, and find the step each one leaves to the developer",
   "outcomes": {
     "no": "Still created",
     "unsure": "Left to the model",
@@ -13,7 +13,7 @@
   "docs": {
     "lg": {
       "name": "LangGraph",
-      "text": "The person writing the code draws which step leads to which as a graph; stopping, saving progress and resuming are built into the framework"
+      "text": "The developer draws a graph of which step leads to which; stopping, saving progress and resuming are built into the framework"
     },
     "lgPlain": {
       "name": "The line after confirmation",
@@ -29,7 +29,7 @@
     },
     "sdk": {
       "name": "OpenAI Agents SDK",
-      "text": "Calling the model, running tools and deciding the next step all live in the SDK’s Runner; the person writing the code only writes a few settings"
+      "text": "Calling the model, running tools and deciding the next step all live in the SDK’s Runner; the developer only writes a few settings"
     },
     "sdkOff": {
       "name": "The create-return tool",
@@ -66,7 +66,7 @@
   },
   "voice": {
     "peekSub": "Which lines the framework follows this time",
-    "scene": "The customer says the shoes are too small and wants a return. Open the inspector to see how the framework follows the written lines up to creating the return.",
+    "scene": "The customer says the shoes are too small and wants a return. Look inside to see which lines the framework follows on the way to creating the return.",
     "actChoose": "You’re the developer: pick how to write this step.",
     "actFix": "Press the button and see whether the run changes.",
     "predictQuestion": "How do you think this run will go?",
@@ -84,7 +84,7 @@
     },
     {
       "label": "Pick a framework",
-      "explain": "Whichever framework this level uses is what calls the model, runs the tools and decides the next step.",
+      "explain": "The framework this level uses calls the model, runs the tools and decides the next step.",
       "reviewed": false
     },
     {
@@ -106,7 +106,7 @@
   "levels": [
     {
       "title": "The customer pressed Cancel. Was the return created?",
-      "brief": "The same shoe return, written first with LangGraph. LangGraph has the person writing the code draw which step leads to which as a graph. The flow stops before creating the return, and the customer presses Cancel. Where it goes next depends on how the line after confirmation is drawn.",
+      "brief": "The same shoe return, written first with LangGraph. In LangGraph, the developer draws a graph of which step leads to which. The flow stops before creating the return, and the customer presses Cancel. Where it goes next depends on how the line after confirmation is drawn.",
       "ask": "My shoes are too small. I want to return them.",
       "prompt": "Pick the line after confirmation",
       "lesson": "Stopping, saving progress and resuming are built into LangGraph. Where to go when the customer presses Cancel is something LangGraph doesn’t decide for you.",
@@ -166,14 +166,14 @@
     },
     {
       "title": "What if one switch is left off?",
-      "brief": "The same run, now written with the OpenAI Agents SDK. The loop lives inside the SDK, and the person writing the code only writes a few settings. This time, nothing is flagged on the create-return tool.",
+      "brief": "The same run, now written with the OpenAI Agents SDK. The loop lives inside the SDK, and the developer only writes a few settings. This time, nothing is flagged on the create-return tool.",
       "ask": "My shoes are too small. I want to return them.",
       "prompt": "Turn on the switch",
-      "lesson": "A mechanism the framework provides only works once the person writing the code turns it on. Left off, the framework gives no error and no warning. Once it’s on, not running the tool when the customer cancels is already built into the SDK; nothing more to write.",
+      "lesson": "A mechanism the framework provides only works once the developer turns it on. Left off, the framework gives no error and no warning. Once it’s on, the SDK already handles a cancel by not running the tool; there’s nothing more to write.",
       "unlock": [
         {
           "term": "Framework",
-          "text": "Code a company or open-source team has already written that every agent needs: sending content to the model, running the tools the model calls and deciding when to stop"
+          "text": "Code, written in advance by a company or open-source team, for what every agent needs: sending content to the model, running the tools the model calls and deciding when to stop"
         }
       ],
       "task": {
@@ -216,7 +216,7 @@
       "lessonMore": "Instructions say what you hope the model will do; whether it does is up to the model. A callback is code that checks every time, before a tool runs. When an action that changes data has to happen in a certain order, write that rule in code.",
       "task": {
         "type": "fix",
-        "label": "Hook a check before tools run that only lets the return through after eligibility is checked",
+        "label": "Add a check before tools run: let the return through only after eligibility is checked",
         "state": "cb"
       },
       "start": "start",
@@ -249,7 +249,7 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Frameworks",
-    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework has already written so the developer doesn’t have to, and which decision points the framework has already set a default for. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person.",
+    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework already writes for the developer, and which decisions it has already made by default. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person.",
     "mapLabel": "Map, Part 3: Going live, and the bill",
     "mapStops": {
       "prev": "07 Evaluation",
@@ -267,9 +267,9 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "A set of code the framework’s team has already written that wraps up what every agent needs: calling the model, running tools, going round the loop, stopping to wait for confirmation and carrying on afterwards. LangChain sorts this kind of code into three groups by what it already does: a framework covers the code every agent needs; a runtime handles what comes after launch, like stopping to wait for a person and carrying on after a server restart; an agent harness also comes with planning tools, a file system and subagents ready to use.",
+        "a": "A framework is code, written in advance by its team, that handles what every agent needs: calling the model, running tools, going round the loop, stopping to wait for confirmation and carrying on afterwards. LangChain sorts this kind of code into three groups by what it already does. A framework covers the code every agent needs. A runtime handles what comes after launch, like stopping to wait for a person and carrying on after a server restart. An agent harness also comes with planning tools, a file system and subagents ready to use.",
         "recall": true,
-        "ask": "What does a framework wrap up for the person writing the code?"
+        "ask": "What does a framework handle for the developer?"
       },
       {
         "q": "Why you need it",
@@ -279,7 +279,7 @@
       },
       {
         "q": "When you don’t need it",
-        "a": "For questions where the steps are fixed when the code is written, like asking about shipping, calling the model’s API directly is enough. If company rules forbid outside libraries, you write all five parts yourself. One study interviewed 20 teams with agents in production in depth: 17 called the model’s API directly and wrote everything themselves.",
+        "a": "For questions where the steps are fixed when the code is written, like asking about shipping, calling the model’s API directly is enough. If company rules forbid outside libraries, you write all five parts yourself. One study did in-depth interviews with 20 teams running agents in production: 17 called the model’s API directly and wrote everything themselves.",
         "recall": true,
         "ask": "When don’t you need a framework?"
       },
@@ -291,12 +291,12 @@
       },
       {
         "q": "A real case",
-        "a": "Chapter 8 of the book collects a few examples. A customer story written by LangChain says Klarna’s support assistant uses LangGraph to route customer requests and handle different tasks. When Google announced ADK, it said this is the same framework behind agents in its own products, including its customer service product, Customer Engagement Suite.\nOn the other hand, researchers from UC Berkeley, Stanford, IBM Research and others interviewed 20 teams with agents in production in depth: 17 used no framework, citing flexibility, simplicity and security.",
+        "a": "Chapter 8 of the book collects a few examples. A customer story written by LangChain says Klarna’s support assistant uses LangGraph to route customer requests and handle different tasks. When Google announced ADK, it said this is the same framework behind agents in its own products, including its customer service product, Customer Engagement Suite.\nOn the other hand, researchers from UC Berkeley, Stanford, IBM Research and others did in-depth interviews with 20 teams running agents in production: 17 used no framework, citing flexibility, simplicity and security.",
         "recall": false
       },
       {
         "q": "Further reading",
-        "a": "LangChain, “Runtimes, frameworks, and harnesses,” LangChain docs.\nHarrison Chase, “Agent Frameworks, Runtimes, and Harnesses- oh my!,” LangChain blog, October 25, 2025.\nErik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, December 19, 2024.\nMelissa Z. Pan et al., “Measuring Agents in Production,” 2025 (arXiv:2512.04123).\nSwapnil Agarwal et al., “Why we built ADK 2.0,” Google Developers Blog, July 1, 2026.",
+        "a": "LangChain, “Runtimes, frameworks, and harnesses,” LangChain docs.\nHarrison Chase, “Agent Frameworks, Runtimes, and Harnesses- oh my!,” LangChain blog, 25 October 2025.\nErik Schluntz and Barry Zhang, “Building effective agents,” Anthropic, 19 December 2024.\nMelissa Z. Pan et al., “Measuring Agents in Production,” 2025 (arXiv:2512.04123).\nSwapnil Agarwal et al., “Why we built ADK 2.0,” Google Developers Blog, 1 July 2026.",
         "list": true,
         "recall": false,
         "links": [

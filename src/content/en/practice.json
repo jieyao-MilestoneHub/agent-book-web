@@ -3,7 +3,7 @@
   "crumb": "Requirement card practice",
   "eyebrow": "After the eight stations",
   "title": "The shoes are too small to keep. Who handles each part?",
-  "lead": "Chapter 8 sets out a design method that starts from the requirement: first write the requirement as conditions you can verify, then use five questions to decide whether each part goes to the model, to code or to a person. This page practises it once with the customer from station 4 who wants to return her shoes, in 6 questions. After each choice you see how the book divides it, why, and at which station Xiao Qing got this wrong.",
+  "lead": "Chapter 8 sets out a design method that starts from the requirement: first write the requirement as conditions you can verify, then use five questions to decide whether each part goes to the model, to code or to a person. Here you practise it once, in 6 questions, on the customer from station 4 who wants to return her shoes. After each choice you see how the book divides it, why, and at which station Xiao Qing got this wrong.",
   "cardTitle": "Top half of the requirement card",
   "cardNote": "People who know the business write this half: what counts as done shouldn’t be left to the technical team alone.",
   "card": [
@@ -21,7 +21,7 @@
       "label": "Under what conditions",
       "value": [
         "Within the cooling-off period",
-        "The same order includes free socks from a spend-over offer",
+        "The same order includes free socks from a spend-and-get offer",
         "The jacket has a separate return that isn’t finished yet"
       ]
     },
@@ -47,7 +47,7 @@
     }
   ],
   "questionsTitle": "Five questions to ask before dividing the work",
-  "questionsNote": "Each question splits along one criterion, and all of them answer the same thing: who decides this part. Each of the six questions below shows the answers to four of them when revealed; when the flow is known depends on the whole request, so it comes at the end.",
+  "questionsNote": "Each question sorts things by one criterion, and together they answer one thing: who decides this part. When you answer each of the six parts below, the reveal shows four of these answers. When the flow is known depends on the whole request, so that one comes at the end.",
   "questions": [
     {
       "name": "Source of the answer",
@@ -56,7 +56,7 @@
     },
     {
       "name": "When the flow is known",
-      "cut": "The earliest point all steps can be listed",
+      "cut": "The earliest point at which all the steps can be listed",
       "kinds": "Known at development / known when the request arrives / known only while running"
     },
     {
@@ -103,7 +103,7 @@
       ],
       "answer": "a",
       "book": "The model classifies; code hands the conversation on based on the result: one of three routes, and anything uncertain goes into the loop.",
-      "why": "Customers say things in endless ways, and only reading for meaning can sort them, so the model does it; code decides who takes it next. Every message goes through this step, so it’s known at development.",
+      "why": "Customers say things in endless ways, and only reading for meaning can sort them, so the model does it; code decides who takes it next. Every message goes through this step, so the flow here is known at development.",
       "principles": [1, 2],
       "tags": [
         {
@@ -208,7 +208,7 @@
         }
       ],
       "station": 1,
-      "evidence": "Station 1: without the store’s rules, she continued from her training data and listed return conditions the store doesn’t have."
+      "evidence": "Station 1: without the store’s rules, she filled the gap from her training data and listed return conditions the store doesn’t have."
     },
     {
       "id": "orders",
@@ -338,7 +338,7 @@
     }
   ],
   "endTitle": "All six parts are divided",
-  "endText": "The last question is when the flow is known. The whole request only knows its next step after the eligibility check and the customer’s reply, so it’s known only while running, and the shoe return goes through the agent loop. With the parts divided, hold this table up against a framework: which steps the framework has already written, and which the developer still has to write. Whichever framework you pick, this table stays the same.",
+  "endText": "The last question is when the flow is known. For the whole request, the next step is known only after the eligibility check and the customer’s reply, so the flow is known only while running, and the shoe return goes through the agent loop. With the parts divided, hold this table up against a framework: which steps the framework has already written, and which the developer still has to write. Whichever framework you pick, this table stays the same.",
   "principlesTitle": "Five principles",
   "principles": [
     "Content with a fixed answer comes from code; the model understands the meaning and explains the answer clearly.",

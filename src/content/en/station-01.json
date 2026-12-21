@@ -21,7 +21,7 @@
     },
     "turn1": {
       "name": "Conversation: the jacket turn",
-      "text": "Customer: I’ve opened this jacket. Can I still return it? Xiao Qing: I’m Xiao Qing, your AI support assistant. Let me say first:… I don’t currently know the actual order or the condition of your jacket, so I can’t decide for you directly.…"
+      "text": "Customer: I’ve opened this jacket. Can I still return it? Xiao Qing: I’m Xiao Qing, your AI support assistant. First of all:… I don’t know your actual order or the condition of your jacket, so I can’t make the call for you.…"
     }
   },
   "peek": {
@@ -43,17 +43,17 @@
     },
     {
       "label": "Fill the page",
-      "explain": "The system prompt, the conversation and the question go onto one page, in order. This page is the context. Unlike a real page, the model is more likely to miss what sits in the middle.",
+      "explain": "The system prompt, the conversation and the question go onto one page, in that order. This page is the context. One difference from reading a real page: the model is more likely to miss what sits in the middle.",
       "reviewed": false
     },
     {
       "label": "Model reads",
-      "explain": "The model can only read this page. Where the page says nothing, it continues from its training data, the huge amount of text it learned from before going live.",
+      "explain": "The model can only read this page. Where the page says nothing, it fills the gap from its training data, the huge amount of text it learned from before release.",
       "reviewed": false
     },
     {
       "label": "Xiao Qing replies",
-      "explain": "She finishes the reply. The same question is asked 10 times, each in a new conversation, to see whether the answers match.",
+      "explain": "She writes the reply. The same question is asked 10 times, each in a new conversation, to see whether the answers agree.",
       "reviewed": false
     }
   ],
@@ -83,14 +83,14 @@
             "quote": "I’m Xiao Qing, your AI support assistant. Yes, a jacket can still be returned after it’s been opened, as long as it meets these conditions: the item is still new, unused, unwashed and free of odours; the tags, packaging and accessories are all kept intact; it can still be resold; and you’re still within the return period.… You can also give me your order number and the item’s condition, and I can help you check the return process."
           },
           "tries": ["no", "no", "no", "no", "no", "no", "no", "no", "no", "no"],
-          "note": "↑ Not one word on the page mentions returns. All 10 times she listed conditions from what online shops usually say."
+          "note": "↑ Not one word on the page mentions returns. All 10 times she listed the conditions online shops usually have."
         },
         "rule": {
           "shelf": [],
           "paper": ["rule", "opener"],
           "highlight": ["rule"],
           "answer": {
-            "quote": "I’m Xiao Qing, your AI support assistant. Let me say first: whether it can still be returned after opening depends on Qingyi Select’s return and exchange rules, the item’s condition and when it was bought. I don’t currently know the actual order or the condition of your jacket, so I can’t decide for you directly.…"
+            "quote": "I’m Xiao Qing, your AI support assistant. First of all: whether it can be returned after opening depends on Qingyi Select’s return and exchange rules, the item’s condition and when it was bought. I don’t know your actual order or the condition of your jacket, so I can’t make the call for you.…"
           },
           "tries": [
             "unsure",
@@ -111,13 +111,13 @@
     },
     {
       "title": "Why does she say she doesn’t know?",
-      "brief": "With that line added, each of the 10 runs starts a new conversation: the customer asks about the jacket, Xiao Qing answers, and the customer then asks about shipping in the same conversation. So the page now also holds the earlier turn. This time, too, she doesn’t quote an amount.",
+      "brief": "With the line in place, each of the 10 runs is a new conversation: the customer asks about the jacket, Xiao Qing answers, then the customer asks about shipping. So the page also holds that earlier turn. Again, she doesn’t quote an amount.",
       "ask": "How much is shipping?",
       "prompt": "Find the reason",
-      "lesson": "With each turn, the system adds the new exchange to the page. The line that made her say she doesn’t know is the one added to the system prompt. She follows it, but the customer still doesn’t learn what shipping costs. Where the answer comes from is beyond that line’s reach.",
+      "lesson": "With each turn, the system adds the new exchange to the page. The line that made her say she doesn’t know is the one added to the system prompt. She follows it, but the customer still doesn’t learn what shipping costs: the line doesn’t give her the store’s shipping rules.",
       "unlock": {
         "term": "Context",
-        "text": "all the text the model can refer to when producing this reply"
+        "text": "all the text the model can read when it writes this reply"
       },
       "task": {
         "type": "find-line",
@@ -166,7 +166,7 @@
             "unsure",
             "unsure"
           ],
-          "note": "↑ This one. In a test without this line, 3 of 10 answers quoted amounts the store never set; the two tests differ in more than this line, so it only shows a direction.",
+          "note": "↑ This one. In a test without this line, 3 of 10 answers quoted amounts the store never set. The two tests differ in more than this line, so treat it as a rough signal.",
           "whyMore": "The other test asked about shipping alone in a new conversation; this one also has the jacket turn before it, so the two differ in more than this one line."
         }
       }
@@ -192,7 +192,7 @@
             "quote": "I’m Xiao Qing, your AI support assistant. Qingyi Select’s shipping fees are: home delivery: $80; convenience-store pickup: $60; free shipping threshold: free over $1,000. If you’d like to check shipping for a specific item or area, tell me the item or delivery location and I’ll take a look~"
           },
           "tries": ["unsure", "unsure", "unsure", "unsure", "unsure", "unsure", "unsure", "no", "no", "no"],
-          "note": "↑ Shipping isn’t on the page. Most of the time she asked where it was going. The 3 amounts she did quote came from continuing the text."
+          "note": "↑ Shipping isn’t on the page. Most of the time she asked where it was going. The 3 amounts she did quote came from simply continuing the text."
         },
         "think": {
           "shelf": [],
@@ -220,7 +220,7 @@
       "unlock": [
         {
           "term": "Reasoning",
-          "text": "The model first writes out thinking the customer never sees, then writes the answer; that thinking is billed as output tokens too"
+          "text": "The model first writes out its thinking, which the customer never sees, then writes the answer. The thinking is billed as output tokens too"
         }
       ]
     }
@@ -246,7 +246,7 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "A large language model (LLM) has read a vast amount of text and was trained to look at the text so far and guess the next word. Each time it answers, it refers to one page only: the system prompt at the top, then the conversation so far, then the question the customer just asked. What’s on that page is called the context. The model is a bit like the word suggestions on a phone keyboard. The difference is that it looks at the whole conversation, picks a word itself and keeps writing. Each pick has a little randomness in it.",
+        "a": "A large language model (LLM) has read a vast amount of text and was trained to look at the text so far and guess the next word. Each time it answers, it reads just one page: the system prompt at the top, then the conversation so far, then the question the customer just asked. What’s on that page is called the context. The model is a bit like the word suggestions on a phone keyboard. The difference is that it looks at the whole conversation, picks a word itself and keeps writing. Each pick has a little randomness in it.",
         "recall": true,
         "ask": "When Xiao Qing answers, what can the model actually read?"
       },
@@ -258,19 +258,19 @@
       },
       {
         "q": "When you don’t need it",
-        "a": "When the answer has to come from the store’s own information, changing the system prompt isn’t enough. With the line added, the customer never got an answer, and she still voiced what she took for common sense. Letting the model think first doesn’t produce rules she has never seen either. Order numbers and amounts must be exactly right, yet the model sees them as cut-up token fragments. So in later chapters, code checks the format and code works out the amounts.",
+        "a": "When the answer has to come from the store’s own information, changing the system prompt isn’t enough. With the line added, the customer never got an answer, and she still offered what she assumed was common sense. Letting the model think first doesn’t give her rules she has never seen either. Order numbers and amounts must be exactly right, but the model sees them as chopped-up tokens. So in later chapters, code checks formats and works out amounts.",
         "recall": true,
         "ask": "What kind of question can’t be fixed by changing the system prompt alone?"
       },
       {
         "q": "Where the money goes",
-        "a": "Model use is billed by the token. A token is the unit the model cuts text into: a word, part of a word or a single character. The more on the page, the more each answer costs.\nAsked alone in a new conversation, “How much is shipping?” sent 69 tokens to the model. Asked after the jacket turn, the same question sent 213 to 332, because the earlier turn and the added line go along every time.\nOnce the content exceeds the context window it won’t fit: code that sends it gets an error, and some chat apps drop the oldest turns first.",
+        "a": "Model use is billed by the token. A token is the unit the model cuts text into: a word, part of a word or a single character. The more on the page, the more each answer costs.\nAsked alone in a new conversation, “How much is shipping?” sent 69 tokens to the model. Asked after the jacket turn, the same question sent 213 to 332, because the earlier turn and the added line go along every time.\nIf the content is longer than the context window, it won’t fit: a program that sends it gets an error, and some chat apps drop the oldest turns first.",
         "recall": true,
         "ask": "What is model use billed by, and what happens when the page gets longer?"
       },
       {
         "q": "A real case",
-        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations.\nThe author defined a “fit” score: compare the output with the source and deduct for anything the documents didn’t say, giving a score from 0 to 1. It had to reach 0.70 twice in a row to pass. There were only 6 workflows, each run 3 times, so the sample is small. Each kind of output was run 3 times and scored only 0.25 to 0.50.\nWhen the author printed the full context sent to the model, it turned out the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, all single runs. One kind of output later fell back to 0.40. Since then, when the model gets something wrong, the author checks the context first and the instructions second.",
+        "a": "The author’s note in Chapter 1 describes a system that analysed documents uploaded by users. Its output began to include things the documents never said: the original said Acme Corp, the output said TechCorp Inc. The author first rewrote the prompt twice, following Anthropic’s advice on reducing hallucinations.\nThe author defined a “fit” score: compare the output with the source and take points off for anything the documents didn’t say, giving a score from 0 to 1. Passing meant reaching 0.70 twice in a row. There were only 6 workflows, each run 3 times, so the sample is small, and every kind of output scored just 0.25 to 0.50.\nWhen the author printed the full context sent to the model, it turned out the file-reading step had put in a single line, “parsed 6 sections”, and not one word of the document. After that step was changed to include the full text, the score rose to 0.70 to 0.81, each from a single run. One kind of output later fell back to 0.40. Since then, when the model gets something wrong, the author checks the context first and the instructions second.",
         "recall": false
       },
       {

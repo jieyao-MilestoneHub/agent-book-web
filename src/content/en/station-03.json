@@ -67,7 +67,7 @@
   "pipeline": [
     {
       "label": "Customer asks",
-      "explain": "The customer types one message, and the system puts it on the page as it is.",
+      "explain": "The customer types one message, and the system puts it on the page as is.",
       "reviewed": false
     },
     {
@@ -134,10 +134,10 @@
     },
     {
       "title": "Only a phone number: ask first, or look it up?",
-      "brief": "A few days later the same customer asks where her new order is, giving only her phone number. There are two orders under that number, and both include a jacket. If Track shipment also took phone numbers, Xiao Qing would look them up by that number straight away. You decide what Track shipment’s parameter should accept.",
+      "brief": "A few days later the same customer asks where her new order is, giving only her phone number. There are two orders under that number, and both include a jacket. If Track shipment also took phone numbers, Xiao Qing would look up orders by that number straight away. You decide what Track shipment’s parameter should accept.",
       "ask": "Where’s my order? My phone number is 0912-XXX-XXX.",
       "prompt": "Set Track shipment’s parameter",
-      "lesson": "Track shipment’s parameter has already decided for her: it accepts only a complete order number, so without one she can’t look anything up and has to ask.",
+      "lesson": "Track shipment’s parameter makes the decision for her: it accepts only a complete order number, so without one she can’t look anything up and has to ask.",
       "lessonMore": "Should she ask first, or guess an order and look it up? She doesn’t have to decide that in the moment. The trade-off is that a customer who can’t remember the number has to dig through the notification email or the member page first.",
       "unlock": {
         "term": "Tool definition",
@@ -246,7 +246,7 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "The model only proposes which tool to use and how to fill in its parameters. A program does the actual work and puts the result into the context, and she answers from it. This is called tool use.\nIt’s a bit like ordering in a restaurant: the server writes down what the guest wants and sends the ticket to the kitchen, and the kitchen cooks the dish. The difference is that the program never doubts the parameters Xiao Qing fills in: if the order number is one digit short, it looks up the number one digit short.\nWhat a tool is called, when to use it and what its parameters take are written in a tool definition for the model. MCP is a shared standard that lets every AI application supporting it connect to tools the same way.",
+        "a": "The model only proposes which tool to use and how to fill in its parameters. A program does the actual work and puts the result into the context, and she answers from it. This is called tool use.\nIt’s a bit like ordering in a restaurant: the server writes down what the guest wants and sends the ticket to the kitchen, and the kitchen cooks the dish. The difference is that the program never questions the parameters Xiao Qing fills in: if the order number is one digit short, it looks up the number one digit short.\nWhat a tool is called, when to use it and what its parameters take are written in a tool definition for the model. MCP is a shared standard that lets every AI application supporting it connect to tools the same way.",
         "recall": true,
         "ask": "When Xiao Qing says 19 November, who actually looked up the order?"
       },
@@ -264,13 +264,13 @@
       },
       {
         "q": "Where the money goes",
-        "a": "Tool definitions are sent into the context every round. By Anthropic’s count, with 5 MCP servers and 58 tools connected, the definitions alone take about 55K tokens.\nTool results count too: for the 11.11 order, when Look up order returned only a few fields, about 700 tokens went to the model; when it returned the whole record, about 1,350. Counting only the result itself, it was 100 against 746 tokens. With the whole record, in 2 of 3 runs she also told the customer the delivery time, “15:58”. When looked up by phone number, both orders came back and the page sent to the model grew from 482 to 684 tokens.",
+        "a": "Tool definitions are sent into the context every round. By Anthropic’s count, with 5 MCP servers and 58 tools connected, the definitions alone take about 55K tokens.\nTool results count too: for the 11.11 order, when Look up order returned only a few fields, about 700 tokens went to the model; when it returned the whole record, about 1,350. The result alone was 100 tokens versus 746. With the whole record, in 2 of 3 runs she also told the customer the delivery time, “15:58”. When looked up by phone number, both orders came back and the page sent to the model grew from 482 to 684 tokens.",
         "recall": true,
         "ask": "Which tokens do tools add to every round?"
       },
       {
         "q": "A real case",
-        "a": "The author’s note in Chapter 3 describes a document-processing system. Its parsing tool had a “file location” parameter that the model filled in. The tool checked only the location, not whose file it was, so it would read another user’s path just the same. The gap was found in a code review; the model was never seen actually reading someone else’s file.\nThe fix split the parameters in two: the model fills in only a file ID, and the system confirms the file belongs to this user before turning the ID into a location.\nFor Xiao Qing, the program fills in “who is asking” from the login. Asked 3 times with another member’s order number, she said only that no such order was found, all 3 times. Qingyi Select’s order numbers are QY plus a 6-digit order date, leaving only 4 digits, so this step can’t be skipped. The note ends with five things to check when designing a tool.",
+        "a": "The author’s note in Chapter 3 describes a document-processing system. Its parsing tool had a “file location” parameter that the model filled in. The tool checked only the location, not whose file it was, so it would read another user’s path just the same. The gap was found in a code review; the model was never seen actually reading someone else’s file.\nThe fix split the parameters in two: the model fills in only a file ID, and the system confirms the file belongs to this user before turning the ID into a location.\nFor Xiao Qing, the program fills in “who is asking” from the login. Asked 3 times with another member’s order number, she said only that no such order was found, all 3 times. Qingyi Select’s order numbers are QY plus a 6-digit order date, leaving only 4 digits to guess, so this check can’t be skipped. The note ends with five things to check when designing a tool.",
         "recall": false
       },
       {

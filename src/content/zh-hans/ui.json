@@ -42,7 +42,7 @@
     "start": "起点",
     "end": "终点",
     "startBubble": "这件外套拆封了还能退吗？",
-    "endBubble": "可以的～收到商品后 7 天鉴赏期内都可以申请退货，天数是从到货隔天开始算。外套拆封、试穿没关系，只要商品本身和包装都保持完整就可以申请退货。",
+    "endBubble": "可以的～收到商品后 7 天无理由退货期内都可以申请退货，天数是从到货隔天开始算。外套拆封、试穿没关系，只要商品本身和包装都保持完整就可以申请退货。",
     "stationNum": "第 {nn} 站",
     "status": {
       "done": "✓ 已走过",
@@ -61,7 +61,7 @@
   },
   "how": {
     "heading": "每一站都照同一个顺序走",
-    "lead": "不用写程序。你在画面上点选，再看小晴的回答怎么变。",
+    "lead": "不用写程序。你在界面上点击，再看小晴的回答怎么变。",
     "steps": [
       {
         "title": "先看小晴出错",
@@ -69,7 +69,7 @@
       },
       {
         "title": "看她拿到了什么",
-        "text": "透视窗会摊开送进模型的那张纸，也就是 context：程序找回来的片段、工具定义或步骤纪录，都排在上面。"
+        "text": "透视窗会摊开送进模型的那张纸，也就是 context：程序找回来的片段、工具定义或步骤记录，都排在上面。"
       },
       {
         "title": "换你动手",
@@ -81,9 +81,9 @@
     "heading": "《Agent 理解地图》",
     "text": "网站上的每一站都对应书里的一章。书里有每一站的完整拆解、实测数字和出处。电子书预计 2027 年 1 月底出版。",
     "earlyBird": "填早鸟表单",
-    "newsletter": "订阅电子报",
-    "checklist": "领免费检核表",
-    "checklistNote": "订阅电子报就送一份 AI 客服检核表。",
+    "newsletter": "订阅邮件通讯",
+    "checklist": "领免费检查清单",
+    "checklistNote": "订阅邮件通讯就送一份 AI 客服检查清单。",
     "buy": "购买电子书",
     "earlyBirdNote": "填了早鸟表单，开卖时可以用早鸟资格购买。"
   },
@@ -95,15 +95,15 @@
     "book": "这本书",
     "buy": "购买电子书",
     "earlyBird": "填早鸟表单",
-    "checklist": "领免费检核表",
+    "checklist": "领免费检查清单",
     "follow": "关注",
     "articles": "文章",
-    "newsletter": "电子报",
+    "newsletter": "邮件通讯",
     "vocus": "方格子",
     "dcard": "Dcard",
     "medium": "Medium（英文）",
-    "blog": "工程部落格（英文）",
-    "author": "这个网站由《Agent 理解地图》作者 Joel 制作。读者来信的 convilyn.com 信箱、Medium 和工程部落格，都是作者本人的账号。"
+    "blog": "工程博客（英文）",
+    "author": "这个网站由《Agent 理解地图》作者 Joel 制作。读者来信的 convilyn.com 邮箱、Medium 和工程博客，都是作者本人的账号。"
   },
   "station": {
     "back": "回地图",
@@ -156,7 +156,7 @@
     "pageTitle": "第 {n} 站站卡：{name}",
     "bookLine": "这一站在书里第 {n} 章，有完整的拆解和实测数字。",
     "earlyBird": "填早鸟表单",
-    "subscribe": "订阅电子报",
+    "subscribe": "订阅邮件通讯",
     "toComplete": "看看你走过的站",
     "linksLabel": "可以直接打开的"
   },
@@ -185,7 +185,7 @@
     "doneLast": "三片碎片都拿到了。去拿这一站的站卡。",
     "skipNote": "第 1、2 步跟上一次一样，这次从第 3 步看起；想看前两步，点上面的步骤。",
     "paperAdded": "这次纸上多了{names}。",
-    "paperRemoved": "这次纸上拿掉了{names}。",
+    "paperRemoved": "这次纸上去掉了{names}。",
     "paperSame": "纸上的内容没有变。这次改的是纸以外的设置，看她的回答会不会跟着变。"
   },
   "complete": {

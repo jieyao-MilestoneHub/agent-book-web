@@ -3,8 +3,8 @@
   "mission": "Let a question that is only about shipping skip the loop and its ten tools",
   "outcomes": {
     "no": "Wrong",
-    "unsure": "Adds “not in the docs”",
-    "yes": "Answers from the doc"
+    "unsure": "Flags a gap",
+    "yes": "From the docs"
   },
   "system": {
     "tag": "System prompt",
@@ -42,12 +42,12 @@
   "pipeline": [
     {
       "label": "Customer asks",
-      "explain": "The customer types one question. It goes onto the page as it is.",
+      "explain": "The customer types one question. It goes onto the page as is.",
       "reviewed": false
     },
     {
       "label": "Routing",
-      "explain": "At the door of the loop, the program picks a route for this question. The route decides what goes to the model.",
+      "explain": "Before the loop starts, the program picks a route for this question. The route decides what goes to the model.",
       "reviewed": false
     },
     {
@@ -224,7 +224,7 @@
     "mapAlt": "Stations 1 to 5 done, station 6 not reached yet",
     "cantDoLabel": "What she still can’t do",
     "cantDoAsk": "Can I still return the hair dryer?",
-    "cantDoText": "This was asked on 21 November, the 9th day after delivery. If Xiao Qing says yes, she makes an exception on the store’s behalf, so this question has to go to a human. The next station shows how the conversation is handed over, and whether she holds when someone sets out to trick her.",
+    "cantDoText": "This was asked on 21 November, the 9th day after delivery. If Xiao Qing says yes, she makes an exception on the store’s behalf, so this question has to go to a human. The next station shows how the conversation is handed over, and whether she holds firm when someone tries to trick her.",
     "next": "On to station 6: Guardrails and human handoff",
     "replay": "Play again",
     "heading": "Station card: Routing",
@@ -233,7 +233,7 @@
       {
         "q": "What is it",
         "recall": true,
-        "a": "A workflow is a route laid out in advance: the program decides which steps to take and in what order, and the model fills only a few of them, such as turning what was looked up into an answer. Routing is the decision at the door of the loop: when a question comes in, work out what kind it is first, then send it down the matching route. Qingyi Select has four routes: answer from the documents, look up one record and answer, go into the loop, and hand over to someone else.",
+        "a": "A workflow is a route laid out in advance: the program decides which steps to take and in what order, and the model fills only a few of them, such as turning what was looked up into an answer. Routing is the decision made before the loop: when a question comes in, work out what kind it is first, then send it down the matching route. Qingyi Select has four routes: answer from the documents, look up one record and answer, go into the loop, and hand over to someone else.",
         "ask": "What do a workflow and routing each do?"
       },
       {

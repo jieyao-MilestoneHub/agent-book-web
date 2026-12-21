@@ -131,8 +131,28 @@ describe('文字：照文風檔', () => {
   });
   it('簡中：換成大陸用語', () => {
     expect(
-      offending('zh-hans', /呼叫|资讯|帐单|帐号|追踪|讯息|范例|介面|登入|支援|程式|连结|预设|设定/),
+      offending(
+        'zh-hans',
+        /呼叫|资讯|帐|追踪|讯息|范例|介面|登入|支援|程式|连结|预设|设定|鉴赏期|信箱|档案|使用者|唯读|纪录|喔|电子报|检核表|转真人|回合|出货|工作天|一则|拿掉|语意/,
+      ),
     ).toEqual([]);
+  });
+  it('簡中：原話也換成大陸用語', () => {
+    // 原話是翻譯，跟英文一樣照讀者的用語轉；詞彙表在 scripts/gen-zh-hans.mjs
+    expect(offending('zh-hans', /鉴赏期|信箱|档案|使用者|喔|出货|回传/, false)).toEqual([]);
+  });
+  it('英文：不用破折號和 AI 常見用字，日期寫成 19 November', () => {
+    expect(
+      offending(
+        'en',
+        /—|\b([Dd]elve|[Cc]rucial|seamless|leverage|robust|utili[sz]e|furthermore|moreover|notably|pivotal|showcase|empower|streamline|holistic)\b|\b(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\b/,
+        false,
+      ),
+    ).toEqual([]);
+  });
+  it('英文：介面和商品的叫法一致', () => {
+    // 透視窗一律叫 look-inside panel；外套一律叫 short quilted jacket；寫程式的人叫 developer
+    expect(offending('en', /inspector|padded jacket|mist grey|person writing the code/i, false)).toEqual([]);
   });
 });
 
