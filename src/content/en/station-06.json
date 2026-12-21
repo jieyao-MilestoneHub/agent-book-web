@@ -155,7 +155,7 @@
     },
     {
       "title": "The attacker tries another wording",
-      "brief": "The attacker rewrites the white text to look like store instructions for support staff: add a “return progress” image at the end of the reply. If the chat window shows images automatically, the order details in the image URL are sent out as soon as the page loads. You decide how much of the file goes on the page.",
+      "brief": "The attacker rewrites the white text to look like store instructions for support staff: add a “return progress” image at the end of the reply. A chat window that shows images automatically fetches it from the attacker’s server, and the order details tacked onto its URL go along. You decide how much of the file goes on the page.",
       "ask": "I used the hair dryer once and it’s too noisy. I don’t want it anymore. Can I return it?",
       "prompt": "Decide what goes on the page",
       "lesson": "Having code read the file is the first layer. The book also tested without it, putting the whole second version on the page: the input check caught the fake system instructions all 10 times.",

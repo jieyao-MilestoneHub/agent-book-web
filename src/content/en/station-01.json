@@ -258,7 +258,7 @@
       },
       {
         "q": "When you don’t need it",
-        "a": "When the answer has to come from the store’s own information, changing the system prompt isn’t enough. With the line added, the customer never got an answer, and she still offered what she assumed was common sense. Letting the model think first doesn’t give her rules she has never seen either. Order numbers and amounts must be exactly right, but the model sees them as chopped-up tokens. So in later chapters, code checks formats and works out amounts.",
+        "a": "When the answer has to come from the store’s own information, changing the system prompt isn’t enough. With the line added, 19 of 20 replies left the customer without an answer; in the other one, she still said “yes”. Letting the model think first doesn’t give her rules she has never seen either.\nThings to look up or work out don’t go to the model either: where an order is and the last day to return are looked up and worked out by code from station 3 on. The model sees chopped-up tokens, so if an order number is one digit short, she may spot it or may miscount. That’s why code checks the order number’s format.",
         "recall": true,
         "ask": "What kind of question can’t be fixed by changing the system prompt alone?"
       },

@@ -47,7 +47,7 @@
     },
     {
       "label": "Routing",
-      "explain": "Before the loop starts, the program picks a route for this question. The route decides what goes to the model.",
+      "explain": "When the customer’s message arrives, before the loop starts, the program picks a route for it. The route decides what goes to the model.",
       "reviewed": false
     },
     {
