@@ -3,7 +3,7 @@
   "crumb": "Requirement card practice",
   "eyebrow": "After the eight stations",
   "title": "The shoes are too small to keep. Who handles each part?",
-  "lead": "Chapter 8 sets out a design method that starts from the requirement: first write the requirement as conditions you can verify, then use five questions to decide whether each part goes to the model, to code or to a person. Here you practise it once, in 6 questions, on the customer from station 4 who wants to return her shoes. After each choice you see how the book divides it, why, and at which station Xiao Qing got this wrong.",
+  "lead": "Chapter 8 sets out a design method that starts from the requirement: first write the requirement as conditions you can verify, then use five questions to decide whether each part goes to the model, to code or to a person. Here you practise it once, in 6 questions, on the customer from station 4 who wants to return her shoes. After each choice you see how the book divides it, why, and where it comes from: for every decision, the first seven stations showed what happens if you do it another way.",
   "cardTitle": "Top half of the requirement card",
   "cardNote": "People who know the business write this half: what counts as done shouldn’t be left to the technical team alone.",
   "card": [
@@ -82,7 +82,7 @@
   "miss": "Here’s how the book divides it.",
   "bookLabel": "How the book divides it",
   "principleLabel": "Principles used",
-  "toStation": "See this mistake at station {n}",
+  "toStation": "See it at station {n}",
   "items": [
     {
       "id": "classify",

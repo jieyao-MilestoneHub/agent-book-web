@@ -310,7 +310,7 @@
       },
       {
         "q": "Why you need it",
-        "a": "In the first three chapters, Xiao Qing read one message, looked things up at most once, and replied. A return means checking eligibility, waiting for the customer to agree and creating the return, and each step depends on what the last one found. Even for the same “the shoes are too small, I want to return them,” the number of steps changes with whether there’s another open return, whether there’s a free gift, and whether the customer switches to an exchange halfway. Nobody can say in advance how many steps it will take.",
+        "a": "In the first three chapters, Xiao Qing read one message, looked things up at most once, and replied. A return means checking eligibility, waiting for the customer to press Confirm and creating the return, and each step depends on what the last one found. Even for the same “the shoes are too small, I want to return them,” the number of steps changes with whether there’s another open return, whether there’s a free gift, and whether the customer switches to an exchange halfway. Nobody can say in advance how many steps it will take.",
         "recall": true,
         "ask": "Why can’t a return be handled by reading one message and looking things up once?"
       },

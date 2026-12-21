@@ -120,7 +120,7 @@
       "ask": "I opened the hair dryer. Can I return it?",
       "prompt": "Find the line that graded wrongly",
       "lesson": "When a score drops, don’t rush to change Xiao Qing. Read the full record of the failed runs first, and tell apart a mistake by her from a mistake by the grader.",
-      "lessonMore": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. Checks that require understanding meaning go to a model grader, which has to be checked against people first: on 40 conversations and 120 verdicts, it caught every failure people had marked, but also wrongly failed 11 good answers.",
+      "lessonMore": "Code grades the same way every time, but it can mark a correct answer worded differently as wrong. Checks that require understanding meaning go to a model grader, which has to be checked against labelled answers first. In the book, Claude labelled these 40 conversations from the written definitions; for real use, people who know the business should label them. Of the 120 verdicts, it caught every one labelled as a failure, but also wrongly failed 11 good answers.",
       "unlock": {
         "term": "Grader",
         "text": "Whatever decides whether a run passes. The usual three are code, a model and a person"
@@ -196,7 +196,7 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Evaluation",
-    "summary": "Qingyi Select now has its own test questions: the 9 things Xiao Qing got wrong along the way, each asked 10 times and graded against a bar written in advance. After any change, the whole set reruns and each question is compared with the last version.",
+    "summary": "Qingyi Select now has its own test questions: 9 situations Xiao Qing met from station 1 to station 6, including ones she got wrong and ones she got right from the start. Each is asked 10 times and graded against a bar written in advance. After any change, the whole set reruns and each question is compared with the last version.",
     "mapLabel": "Map, Part 3: Going live, and the bill",
     "mapStops": {
       "prev": "06 Guardrails and handoff",
@@ -214,7 +214,7 @@
     "qa": [
       {
         "q": "What is it",
-        "a": "Evaluation gathers evidence on whether a change gave the expected result. Before changing anything, answer six questions: what result you expect, which questions to test with, what to check, who grades, how many times to run each question and what to compare against, and finally who decides whether the result meets expectations. Qingyi Select’s first batch of test questions is the 9 things Xiao Qing got wrong from station 1 to station 6.",
+        "a": "Evaluation gathers evidence on whether a change gave the expected result. Before changing anything, answer six questions: what result you expect, which questions to test with, what to check, who grades, how many times to run each question and what to compare against, and finally who decides whether the result meets expectations. Qingyi Select’s first batch of test questions is 9 situations Xiao Qing met from station 1 to station 6.",
         "recall": true,
         "ask": "Before changing Xiao Qing, which questions should an evaluation answer?"
       },

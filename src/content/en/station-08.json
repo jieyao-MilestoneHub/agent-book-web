@@ -249,7 +249,7 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Frameworks",
-    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework already writes for the developer, and which decisions it has already made by default. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person.",
+    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework already writes for the developer, and which decisions it has already made by default. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person. As for the scores asked about at station 7: this station uses a scripted stand-in for the model, so it doesn’t test how well Xiao Qing answers. When you really switch frameworks, rerun all 9 questions and compare them one by one.",
     "mapLabel": "Map, Part 3: Going live, and the bill",
     "mapStops": {
       "prev": "07 Evaluation",
