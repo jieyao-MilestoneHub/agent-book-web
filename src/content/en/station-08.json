@@ -249,7 +249,7 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Frameworks",
-    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework already writes for the developer, and which decisions it has already made by default. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person. As for the scores asked about at station 7: this station uses a scripted stand-in for the model, so it doesn’t test how well Xiao Qing answers. When you really switch frameworks, rerun all 9 questions and compare them one by one.",
+    "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework already writes for the developer, and which decisions it has already made by default. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person.",
     "mapLabel": "Map, Part 3: Going live, and the bill",
     "mapStops": {
       "prev": "07 Evaluation",
@@ -273,7 +273,7 @@
       },
       {
         "q": "Why you need it",
-        "a": "Stopping for confirmation, saving progress and carrying on afterwards are easy to get wrong when you write them yourself. With a framework, you also need to know what it decided for you. The same shoe return has five parts: handing over, the loop, branching, stopping and cancelling. Across the three frameworks, some are built in, some need a setting turned on, and some you write yourself. Get any one wrong and the customer pays for it.",
+        "a": "Stopping for confirmation, saving progress and carrying on afterwards are easy to get wrong when you write them yourself. With a framework, you also need to know what it decided for you. The same shoe return has five parts: handing over, the loop, branching, stopping and cancelling. Across the three frameworks, some are built in, some need a setting turned on, and some you write yourself. Get any one wrong and the customer pays for it.\nThis station doesn’t answer the score question from station 7: it uses a scripted stand-in for the model, so it doesn’t test how well Xiao Qing answers. When you really switch frameworks, rerun all 9 questions and compare each one with the earlier results.",
         "recall": true,
         "ask": "If you use a framework, why do you still need to know what it decided for you?"
       },

@@ -84,9 +84,9 @@ const json = safeJson(homeData);
             <span>{ui.hero.line1}</span>
             <span>
               <span class="mark">
-                {phrases(ui.hero.line2).map((part) => (
-                  <span class="nobr">{part}</span>
-                ))}
+                {phrases(ui.hero.line2).map((part) =>
+                  /[\u3400-\u9fff]/.test(part) ? <span class="nobr">{part}</span> : part,
+                )}
               </span>
             </span>
           </h1>

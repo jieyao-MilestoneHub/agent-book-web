@@ -343,7 +343,10 @@ export function initStation(): void {
     $$('[data-pipeline] li').forEach((li, i) => {
       const status = v.pipeline[i] ?? 'future';
       li.dataset.step = status;
-      const label = [h('span', { class: 'mono' }, String(i + 1).padStart(2, '0')), stepOf(i).label];
+      const label = [
+        h('span', { class: 'mono' }, String(i + 1).padStart(2, '0')),
+        h('span', { class: 'pipeline__label' }, stepOf(i).label),
+      ];
       // 走透視窗的時候，看過的步驟可以直接點回去
       const jumpable = canJump && (status === 'past' || (state.walked && status !== 'current'));
       li.replaceChildren(

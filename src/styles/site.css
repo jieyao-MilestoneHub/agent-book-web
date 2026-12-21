@@ -370,6 +370,10 @@ h3 {
 .nobr {
   white-space: nowrap;
 }
+/* 英文標題比中文長：字小一點，第一行「One map to understand」不會在平板寬度斷開 */
+.hero h1:lang(en) {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+}
 .hero h1 > span {
   display: block;
 }
@@ -1663,6 +1667,11 @@ button.line:disabled {
   text-align: left;
 }
 .pipeline__go {
+  /* 按鈕預設把內容垂直置中；改成靠上，跟不能點的步驟對齊 */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1876,6 +1885,37 @@ button.line:hover .line__pick {
   }
   .pipeline li {
     font-size: var(--text-xs);
+    /* 五格很窄：英文長字（framework）在格子裡斷字，不擠進隔壁 */
+    hyphens: auto;
+  }
+  /* 很窄的手機上，英文步驟名放不進五格：只留目前這一步的名字，其他只留編號（名字仍給螢幕閱讀器） */
+  @media (max-width: 24rem) {
+    .pipeline:lang(en) {
+      position: relative;
+      padding-bottom: 1.6em;
+    }
+    .pipeline:lang(en) li:not([data-step='current']) .pipeline__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* 目前這一步的名字放到五格下面，整行寬 */
+    .pipeline:lang(en) li[data-step='current'] .pipeline__label {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+  }
+  /* 手機：長的按鈕文字換行，不跑出畫面 */
+  .btn {
+    white-space: normal;
+    text-wrap: balance;
+    padding-block: var(--space-2xs);
+    text-align: center;
   }
   .line {
     grid-template-columns: minmax(0, 1fr);
@@ -2176,6 +2216,13 @@ button.line:hover .line__pick {
   flex-wrap: wrap;
   gap: var(--space-xs);
   margin-top: var(--space-sm);
+}
+/* 選項是一整句話：在任何寬度都換行，靠左排，讀起來像句子 */
+.practice__options .btn {
+  white-space: normal;
+  justify-content: flex-start;
+  padding-block: var(--space-xs);
+  text-align: left;
 }
 /* 你選的那一個只加粗框，不填滿，免得看起來像正確答案 */
 .practice__options .btn[aria-pressed='true'] {
