@@ -1,0 +1,132 @@
+# 「問小晴」的後端（Cloudflare Worker）
+
+網站是純靜態的。沒有這個 Worker，「問小晴」照樣能用：瀏覽器裡跑的是同一份程式，只是不呼叫模型，回答只有文件原文和工具回傳。
+部署這個 Worker 之後，才會真的呼叫模型（gpt-5.5），每天最多花 1 美元，超過就自動退回沒接模型的版本。
+
+這個資料夾沒有被根專案安裝或建置。部署由網站的擁有者手動做。
+
+## 檔案
+
+| 檔案              | 做什麼                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `src/entry.ts`    | 部署的進入點：接上 OpenAI 和帳本                                                      |
+| `src/index.ts`    | 路由：`POST /chat`、`GET /admin/faq`、CORS、限流、輸入檢查                            |
+| `src/pipeline.ts` | 一輪對話：查額度 → 跑 `src/lib/assistant/graph.ts`（跟瀏覽器同一份）→ 整理記憶 → 記錄 |
+| `src/ledger.ts`   | 帳本的邏輯：預留與結算、台北換日、限流、常見問題的候選清單                            |
+| `src/do.ts`       | 帳本的 Durable Object（SQLite），只是把 `ledger.ts` 接到儲存                          |
+| `src/openai.ts`   | Chat Completions，原生 `fetch`                                                        |
+| `src/faq.ts`      | 記錄之前遮掉信箱、電話、長數字                                                        |
+| `src/config.ts`   | 讀 `wrangler.toml` 的設定；各種上限也在這裡                                           |
+| `src/cf.d.ts`     | 用到的 Cloudflare 型別，照文件手寫（不安裝型別套件）                                  |
+
+## 部署
+
+需要一個 Cloudflare 帳號（免費方案就可以）和一把 OpenAI 的 API 金鑰。以下指令都在 `worker/` 這個資料夾裡跑。
+
+```bash
+cd worker
+npm install            # 只裝 wrangler
+npx wrangler login     # 開瀏覽器登入 Cloudflare
+```
+
+1. 打開 `wrangler.toml`，把 `ALLOWED_ORIGIN` 改成網站正式的網址（只有網址的來源部分，結尾不加斜線，例如 `https://example.com`）。要讓本機也能連，用逗號加上 `http://localhost:4321`。
+
+2. 第一次部署：
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+   結束時會印出 Worker 的網址，長得像 `https://agentmap-assistant.<你的子網域>.workers.dev`。
+
+3. 設定兩把金鑰（會提示你貼上，不會寫進任何檔案）：
+
+   ```bash
+   npx wrangler secret put OPENAI_API_KEY
+   npx wrangler secret put ADMIN_TOKEN
+   ```
+
+   `ADMIN_TOKEN` 自己產生一串夠長的亂數，例如 `openssl rand -hex 32`。沒有設定 `OPENAI_API_KEY` 時，Worker 不會呼叫模型，網站自動用沒接模型的版本。
+
+4. 讓網站連到它：建置網站時設定環境變數 `PUBLIC_ASSISTANT_API` 為第 2 步的網址，重新建置、部署網站。
+
+5. 確認：
+
+   ```bash
+   # 應該回 401
+   curl -i https://<worker 的網址>/admin/faq
+   # 應該回 {"items":[...]}
+   curl -H "Authorization: Bearer <ADMIN_TOKEN>" https://<worker 的網址>/admin/faq
+   # 別的來源應該回 403
+   curl -i -X POST -H "Origin: https://evil.example" https://<worker 的網址>/chat
+   ```
+
+   然後在網站上問一句「運費多少？」，回答下面那一行應該寫著模型的名稱和這一輪花的錢。
+
+## 設定（`wrangler.toml` 的 `[vars]`）
+
+| 名稱                       | 預設                 | 意思                                          |
+| -------------------------- | -------------------- | --------------------------------------------- |
+| `DAILY_BUDGET_USD`         | `1`                  | 每天最多花幾美元，台北時間午夜換日            |
+| `OPENAI_MODEL`             | `gpt-5.5-2026-04-23` | 模型                                          |
+| `OPENAI_REASONING_EFFORT`  | `low`                | 推理的力道；調高會多花輸出 token              |
+| `PRICE_INPUT_PER_M`        | `5`                  | 每一百萬輸入 token 的美元單價                 |
+| `PRICE_CACHED_INPUT_PER_M` | `0.5`                | 每一百萬快取輸入 token 的美元單價             |
+| `PRICE_OUTPUT_PER_M`       | `30`                 | 每一百萬輸出 token 的美元單價（含推理 token） |
+| `ALLOWED_ORIGIN`           | 要改                 | 允許呼叫的網站來源，逗號分開                  |
+| `RATE_PER_MINUTE`          | `10`                 | 同一個 IP 一分鐘最多幾次                      |
+
+換模型時，單價要一起改：帳是照這裡的單價算的，不是照 OpenAI 的帳單。
+
+寫在程式裡的上限（`src/config.ts`）：一則訊息 500 個字、一輪最多呼叫 6 次模型、對話歷史估計超過 6,000 個 token 就整理記憶並留下最近 4 個回合。
+
+## 額度怎麼算
+
+每一次呼叫模型之前，先向帳本預留「這一次最壞會花多少」（估計的輸入 token 多抓五成、輸出用滿上限）。
+已經花的、別的請求預留的、加上這一次的，超過每日上限就不呼叫，這一輪退回沒接模型的版本。
+呼叫回來以後，照 API 回報的 token 數結算，把預留放掉。所以實際花的錢不會超過上限，但上限附近會提早停。
+
+帳本是一個 Durable Object，一次只處理一個操作，所以同時進來的請求不會一起超支。
+
+## 常見問題的候選清單
+
+讀者問的問題如果跟晴衣選物或這本書有關、也沒被入口擋下，Worker 會記下**去掉個資的問法**（模型改寫一次，程式再遮一次信箱、電話、訂單編號以外的長數字），
+加上角色、語系、次數、第一次和最後一次的日期。不記 IP、不記回答、不記對話內容。
+
+要把候選清單變成網站的內容：
+
+```bash
+# 在專案根目錄
+ASSISTANT_API=https://<worker 的網址> ADMIN_TOKEN=<管理金鑰> npm run faq:pull
+```
+
+候選會寫進 `src/content/zh-hant/faq.json` 的 `draft`。看過之後，把要收的搬進 `reviewed`，補上 `answer`：
+
+```json
+{
+  "reviewed": [{ "question": "這個網站要錢嗎？", "answer": "不用，九站都可以直接玩。" }],
+  "draft": []
+}
+```
+
+清空 `draft`，跑 `npm run gen:zh-hans` 產生簡體版，英文版手寫在 `src/content/en/faq.json`，然後照一般的流程提交。
+回答要照貢獻指南的真實性規則寫：只寫網站和書裡查得到的事。
+
+## 還沒驗證過的事
+
+這個 Worker 的邏輯有單元測試（`tests/unit/worker/`，模型和帳本的儲存都是假的），但下面這些沒有實際跑過：
+
+- 沒有用 `wrangler` 建置或部署過。`wrangler.toml` 的 `[exports.BudgetLedger]` 是 Cloudflare 文件目前的寫法；
+  如果你裝到的 wrangler 不認得它，改用舊的寫法（兩者只能擇一）：
+
+  ```toml
+  [[migrations]]
+  tag = "v1"
+  new_sqlite_classes = ["BudgetLedger"]
+  ```
+
+- 沒有真的呼叫過 OpenAI。請求與回應的欄位是照文件寫的（頁面列在 `src/openai.ts` 開頭）。
+- `src/do.ts` 的 SQLite 語法沒有在真的 Durable Object 上跑過。
+- Worker 從資料夾外面 import 網站的程式和 JSON（`../../src/...`），預期 wrangler 內建的打包會處理，沒有實測。
+
+第一次部署後，建議先把 `DAILY_BUDGET_USD` 設成 `0.1`，問幾句、用 `npx wrangler tail` 看有沒有錯，再調回 `1`。
