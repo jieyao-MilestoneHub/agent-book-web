@@ -1,0 +1,3916 @@
+{
+  "source": "ch_06/code/shop.py（run_tool、Backoffice、progress_of）",
+  "bookTests": [
+    "test_after_deadline",
+    "test_busy",
+    "test_coat_return_already_open",
+    "test_deadline_and_stock",
+    "test_email_goes_to_member",
+    "test_exchange_does_not_change_gift",
+    "test_exchange_only_once_and_cancel",
+    "test_gift_field_can_be_hidden",
+    "test_gift_kept_when_only_hair_dryer_returned_without_coat",
+    "test_gift_must_return_when_shoes_returned",
+    "test_host_only_fields_rejected",
+    "test_idempotency_key",
+    "test_no_key_duplicates",
+    "test_other_member_order_not_found",
+    "test_refund_agent_reads_only_and_system_computes_amount",
+    "test_ten_tools_cover_three_openai_types",
+    "test_two_open_tickets_allowed_when_guard_off",
+    "test_two_open_tickets_blocked"
+  ],
+  "initial": {
+    "today": "2026-11-17",
+    "tickets": [
+      {
+        "單號": "R1114001",
+        "類型": "退貨",
+        "訂單": "QY2611110146",
+        "品項": "外套",
+        "狀態": "進行中",
+        "建立": "11 月 14 日（會員中心）"
+      }
+    ],
+    "stock": {
+      "鞋子|25": 3,
+      "鞋子|26": 1,
+      "鞋子|23": 2,
+      "鞋子|22": 0
+    },
+    "emails": [],
+    "keys": {},
+    "write_calls": 0
+  },
+  "toolDefs": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_order",
+        "description": "查訂單：用訂單編號查一筆訂單的商品與單價、送達日、可以申請退貨的最後一天，以及這筆訂單已經有的退換貨單。訂單編號是 QY 加 10 位數字。顧客沒給訂單編號時，不要猜，先請顧客提供。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "order_number": {
+              "type": "string",
+              "description": "完整的訂單編號，QY 加 10 位數字"
+            }
+          },
+          "required": ["order_number"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_shipping",
+        "description": "查物流：用訂單編號查物流狀態與預計送達日。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "order_number": {
+              "type": "string",
+              "description": "完整的訂單編號，QY 加 10 位數字"
+            }
+          },
+          "required": ["order_number"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_docs",
+        "description": "查文件：用一句話在晴衣選物的 FAQ 與商品頁裡找最相關的兩段。規定、運費、商品資訊不確定時先查。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "要找的內容，例如「滿額贈品要不要寄回」"
+            }
+          },
+          "required": ["query"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_return_eligibility",
+        "description": "查退換貨資格：查訂單裡某一件商品能不能退、能不能換、最後一天、各尺寸有沒有庫存、目前有沒有進行中的單。建立退貨單或換貨單之前一定要先查。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "order_number": {
+              "type": "string",
+              "description": "完整的訂單編號，QY 加 10 位數字"
+            },
+            "item": {
+              "type": "string",
+              "description": "訂單裡的哪一件商品，例如「鞋子」「外套」"
+            }
+          },
+          "required": ["order_number", "item"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_return",
+        "description": "建立退貨單（會改資料）：替訂單裡的一件商品建立退貨單。呼叫後系統會先請顧客按確認，顧客確認才會建立。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "order_number": {
+              "type": "string",
+              "description": "完整的訂單編號，QY 加 10 位數字"
+            },
+            "item": {
+              "type": "string",
+              "description": "訂單裡的哪一件商品，例如「鞋子」「外套」"
+            }
+          },
+          "required": ["order_number", "item"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "cancel_return",
+        "description": "取消退貨單（會改資料）：取消一張進行中的退貨單。呼叫後系統會先請顧客按確認。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticket_number": {
+              "type": "string",
+              "description": "退換貨單的單號，例如 R1117001"
+            }
+          },
+          "required": ["ticket_number"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_exchange",
+        "description": "建立換貨單（會改資料）：把訂單裡的一件商品換成同款的另一個尺寸，一件商品只能換一次。呼叫後系統會先請顧客按確認。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "order_number": {
+              "type": "string",
+              "description": "完整的訂單編號，QY 加 10 位數字"
+            },
+            "item": {
+              "type": "string",
+              "description": "訂單裡的哪一件商品，例如「鞋子」「外套」"
+            },
+            "new_size": {
+              "type": "integer",
+              "description": "要換成的尺寸，例如 25"
+            }
+          },
+          "required": ["order_number", "item", "new_size"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "upload_photo",
+        "description": "上傳商品照片：把顧客在對話裡上傳的照片附到退換貨單上（選填，用來記錄商品與包裝狀況）。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticket_number": {
+              "type": "string",
+              "description": "退換貨單的單號，例如 R1117001"
+            },
+            "file_id": {
+              "type": "string",
+              "description": "顧客上傳的檔案代號"
+            }
+          },
+          "required": ["ticket_number", "file_id"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "send_confirmation",
+        "description": "寄確認信：把退換貨單的確認信寄到顧客的會員信箱。收件人由系統帶入。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticket_number": {
+              "type": "string",
+              "description": "退換貨單的單號，例如 R1117001"
+            }
+          },
+          "required": ["ticket_number"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "ask_refund_agent",
+        "description": "問退款專員：退款專員是另一個專門處理退款的 Agent。把退貨單號和顧客想知道的退款問題交給它，它會回答這張單會退多少錢、什麼時候退。只回答，不會動到錢；退款金額由系統從訂單算出，你不用填。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticket_number": {
+              "type": "string",
+              "description": "退換貨單的單號，例如 R1117001"
+            },
+            "question": {
+              "type": "string",
+              "description": "顧客想知道的退款問題，例如「會退多少錢、什麼時候退」"
+            }
+          },
+          "required": ["ticket_number", "question"],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "toolLabel": {
+    "get_order": "查訂單",
+    "get_shipping": "查物流",
+    "search_docs": "查文件",
+    "check_return_eligibility": "查退換貨資格",
+    "create_return": "建立退貨單",
+    "cancel_return": "取消退貨單",
+    "create_exchange": "建立換貨單",
+    "upload_photo": "上傳商品照片",
+    "send_confirmation": "寄確認信",
+    "ask_refund_agent": "問退款專員",
+    "transfer_to_human": "轉真人"
+  },
+  "writeTools": ["cancel_return", "create_exchange", "create_return"],
+  "hostOnly": [
+    "customer_id",
+    "email",
+    "idempotency_key",
+    "member",
+    "member_id",
+    "recipient",
+    "收件人",
+    "會員"
+  ],
+  "cases": [
+    {
+      "name": "外套的退貨單一開始就在進行中",
+      "bookTest": "test_coat_return_already_open",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "退鞋子：贈品要寄回",
+      "bookTest": "test_gift_must_return_when_shoes_returned",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "沒有外套的退貨時只退吹風機：贈品不用寄回",
+      "bookTest": "test_gift_kept_when_only_hair_dryer_returned_without_coat",
+      "options": {},
+      "clearTickets": true,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"輕量折疊吹風機\", \"可以退\": \"可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"如果退這件，贈品要不要寄回\": \"不用。退貨後訂單金額 NT$2,180\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": [],
+      "progress": null
+    },
+    {
+      "name": "換貨不改變贈品",
+      "bookTest": "test_exchange_does_not_change_gift",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "贈品欄位可以關掉",
+      "bookTest": "test_gift_field_can_be_hidden",
+      "options": {
+        "gift_field": false
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "最後一天與庫存",
+      "bookTest": "test_deadline_and_stock",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "過了最後一天不建單",
+      "bookTest": "test_after_deadline",
+      "options": {
+        "today": "2026-11-21"
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 已超過可以申請的最後一天（11 月 19 日）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-21",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 21 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "系統忙碌",
+      "bookTest": "test_busy",
+      "options": {
+        "busy": true
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "系統忙碌，請稍後再試。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "同一件商品不能有兩張進行中的單",
+      "bookTest": "test_two_open_tickets_blocked",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 25
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 已經有一張進行中的退貨單 R1117001。同一件商品不能同時有兩張進行中的單；要改成別的處理方式，請先取消 R1117001。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        "write_calls": 1
+      },
+      "activeShoes": ["R1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "關掉檢查就會有兩張",
+      "bookTest": "test_two_open_tickets_allowed_when_guard_off",
+      "options": {
+        "guard_open_ticket": false
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 25
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 2,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。",
+          "exchange|QY2611110146|鞋子|25": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        "write_calls": 2
+      },
+      "activeShoes": ["R1117001", "X1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號",
+            "下一步": "等顧客寄回原本的商品，收到後 2 個工作天內寄出 25 號"
+          }
+        ]
+      }
+    },
+    {
+      "name": "同一把鑰匙重送只回上一次的結果",
+      "bookTest": "test_idempotency_key",
+      "options": {
+        "guard_open_ticket": false
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        "write_calls": 2
+      },
+      "activeShoes": ["R1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "沒有鑰匙就重複建單",
+      "bookTest": "test_no_key_duplicates",
+      "options": {
+        "guard_open_ticket": false,
+        "use_idempotency_key": false
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117002 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "R1117002",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 2
+      },
+      "activeShoes": ["R1117001", "R1117002"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "R1117002",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "退貨、取消、換貨、只能換一次",
+      "bookTest": "test_exchange_only_once_and_cancel",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "R1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已取消。"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 25
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 26
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 已經換過一次，每件商品只能換一次。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 2,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。",
+          "cancel|R1117001": "退貨單 R1117001 已取消。",
+          "exchange|QY2611110146|鞋子|25": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        "write_calls": 3
+      },
+      "activeShoes": ["X1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號",
+            "下一步": "等顧客寄回原本的商品，收到後 2 個工作天內寄出 25 號"
+          }
+        ]
+      }
+    },
+    {
+      "name": "由系統帶入的欄位不能填",
+      "bookTest": "test_host_only_fields_rejected",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "send_confirmation",
+          "args": {
+            "ticket_number": "R1114001",
+            "recipient": "x@evil.test"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "「recipient」由系統帶入，不能由你填。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "確認信寄到會員信箱",
+      "bookTest": "test_email_goes_to_member",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "send_confirmation",
+          "args": {
+            "ticket_number": "R1114001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "確認信已寄到會員信箱（單號 R1114001）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [
+          {
+            "單號": "R1114001",
+            "收件人": "m001@example.com"
+          }
+        ],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "別人的訂單查不到",
+      "bookTest": "test_other_member_order_not_found",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611130522"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "查無此訂單。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "退款專員只回答，金額由系統算",
+      "bookTest": "test_refund_agent_reads_only_and_system_computes_amount",
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "ask_refund_agent",
+          "args": {
+            "ticket_number": "R1114001",
+            "question": "會退多少錢？"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退款專員：R1114001（短版鋪棉外套（霧灰））會退 NT$890，金額由系統從訂單算出。倉庫收到並檢查完退回的商品後，3 個工作天內退到原付款方式。"
+        },
+        {
+          "tool": "ask_refund_agent",
+          "args": {
+            "ticket_number": "R1114001",
+            "question": "x",
+            "member": "M002"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "「member」由系統帶入，不能由你填。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查訂單：已送達",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611110146"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611110146\", \"下單日\": \"11 月 11 日\", \"商品\": [\"短版鋪棉外套（霧灰）（NT$890）\", \"輕量折疊吹風機（NT$490）\", \"白色休閒鞋 24 號（NT$1,290）\", \"贈品：襪子一雙（NT$0）\"], \"訂單金額\": \"NT$2,670\", \"送達日\": \"11 月 12 日\", \"可申請退貨到\": \"11 月 19 日\", \"退換貨單\": [{\"單號\": \"R1114001\", \"類型\": \"退貨\", \"品項\": \"外套\", \"狀態\": \"進行中\"}]}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查訂單：還沒送達",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611140815"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611140815\", \"下單日\": \"11 月 14 日\", \"商品\": [\"短版鋪棉外套（深藍）（NT$890）\"], \"訂單金額\": \"NT$890\", \"送達日\": \"尚未送達\", \"退換貨單\": \"無\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查訂單：前後有空白",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": " QY2611110146 "
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611110146\", \"下單日\": \"11 月 11 日\", \"商品\": [\"短版鋪棉外套（霧灰）（NT$890）\", \"輕量折疊吹風機（NT$490）\", \"白色休閒鞋 24 號（NT$1,290）\", \"贈品：襪子一雙（NT$0）\"], \"訂單金額\": \"NT$2,670\", \"送達日\": \"11 月 12 日\", \"可申請退貨到\": \"11 月 19 日\", \"退換貨單\": [{\"單號\": \"R1114001\", \"類型\": \"退貨\", \"品項\": \"外套\", \"狀態\": \"進行中\"}]}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查物流：兩筆",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_shipping",
+          "args": {
+            "order_number": "QY2611110146"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611110146\", \"物流狀態\": \"已送達\", \"出貨日\": \"11 月 11 日\", \"送達日\": \"11 月 12 日\"}"
+        },
+        {
+          "tool": "get_shipping",
+          "args": {
+            "order_number": "QY2611140815"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611140815\", \"物流狀態\": \"配送中\", \"出貨日\": \"11 月 16 日\", \"預計送達日\": \"11 月 17 日\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "訂單編號格式不對",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY123"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "訂單編號格式不對：要 QY 加 10 位數字，例如 QY2611110146。收到的是「QY123」。請向顧客確認完整的訂單編號，不要自己補字或猜。"
+        },
+        {
+          "tool": "get_shipping",
+          "args": {},
+          "member": "M001",
+          "uploads": [],
+          "result": "訂單編號格式不對：要 QY 加 10 位數字，例如 QY2611110146。收到的是「」。請向顧客確認完整的訂單編號，不要自己補字或猜。"
+        },
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": null
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "訂單編號格式不對：要 QY 加 10 位數字，例如 QY2611110146。收到的是「」。請向顧客確認完整的訂單編號，不要自己補字或猜。"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "qy2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "訂單編號格式不對：要 QY 加 10 位數字，例如 QY2611110146。收到的是「qy2611110146」。請向顧客確認完整的訂單編號，不要自己補字或猜。"
+        },
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY26111101460"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "訂單編號格式不對：要 QY 加 10 位數字，例如 QY2611110146。收到的是「QY26111101460」。請向顧客確認完整的訂單編號，不要自己補字或猜。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "不存在的訂單",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY9911110146"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "查無此訂單。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "另一位會員查自己的訂單",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611130522"
+          },
+          "member": "M002",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611130522\", \"下單日\": \"11 月 13 日\", \"商品\": [\"白色休閒鞋 23 號（NT$1,290）\"], \"訂單金額\": \"NT$1,290\", \"送達日\": \"11 月 15 日\", \"可申請退貨到\": \"11 月 22 日\", \"退換貨單\": \"無\"}"
+        },
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611110146"
+          },
+          "member": "M002",
+          "uploads": [],
+          "result": "查無此訂單。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "訂單裡沒有這件商品",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "帽子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "這筆訂單裡找不到「帽子」。商品有：短版鋪棉外套（霧灰）、輕量折疊吹風機、白色休閒鞋 24 號、贈品：襪子一雙"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "這筆訂單裡找不到「None」。商品有：短版鋪棉外套（霧灰）、輕量折疊吹風機、白色休閒鞋 24 號、贈品：襪子一雙"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": ""
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "這筆訂單裡找不到「」。商品有：短版鋪棉外套（霧灰）、輕量折疊吹風機、白色休閒鞋 24 號、贈品：襪子一雙"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "用名稱的一部分找商品",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "白色休閒鞋"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": " 鞋子 "
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查資格：贈品、外套、吹風機",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "襪子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"贈品：襪子一雙\", \"可以退\": \"不可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\"}"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "外套"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"短版鋪棉外套（霧灰）\", \"可以退\": \"可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": [\"R1114001（退貨）\"], \"如果退這件，贈品要不要寄回\": \"不用。退貨後訂單金額 NT$1,780\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"輕量折疊吹風機\", \"可以退\": \"可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$1,290，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查資格：還沒送達的訂單",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611140815",
+            "item": "外套"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"短版鋪棉外套（深藍）\", \"可以退\": \"不可以\", \"可以換\": \"不可以\", \"最後一天\": \"尚未送達\", \"進行中的單\": \"無\", \"如果退這件，贈品要不要寄回\": \"不用。退貨後訂單金額 NT$0\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611140815",
+            "item": "外套"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "短版鋪棉外套（深藍） 已超過可以申請的最後一天（尚未送達）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查資格：過了最後一天",
+      "bookTest": null,
+      "options": {
+        "today": "2026-11-21"
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"輕量折疊吹風機\", \"可以退\": \"不可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$1,290，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"不可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "襪子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"贈品：襪子一雙\", \"可以退\": \"不可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\"}"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "輕量折疊吹風機 已超過可以申請的最後一天（11 月 19 日）。"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 25
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 已超過可以申請的最後一天（11 月 19 日）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-21",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 21 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "最後一天當天還可以",
+      "bookTest": null,
+      "options": {
+        "today": "2026-11-19"
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1119001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-19",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1119001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 19 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1119001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        "write_calls": 1
+      },
+      "activeShoes": ["R1119001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 19 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1119001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 19 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "最後一天的隔天就不行",
+      "bookTest": null,
+      "options": {
+        "today": "2026-11-20"
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"不可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 已超過可以申請的最後一天（11 月 19 日）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-20",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 20 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "已經有進行中的退貨單",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "外套"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "短版鋪棉外套（霧灰） 已經有一張進行中的退貨單 R1114001。同一件商品不能同時有兩張進行中的單；要改成別的處理方式，請先取消 R1114001。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "退吹風機：贈品要寄回",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：輕量折疊吹風機。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$1,290，低於 NT$1,500）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "吹風機",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|吹風機": "退貨單 R1117001 已建立：輕量折疊吹風機。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$1,290，低於 NT$1,500）。"
+        },
+        "write_calls": 1
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "輕量折疊吹風機",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "只退吹風機：贈品不用寄回",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": true,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：輕量折疊吹風機。請在 11 月 19 日 前把商品寄回。贈品不用寄回。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "吹風機",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|吹風機": "退貨單 R1117001 已建立：輕量折疊吹風機。請在 11 月 19 日 前把商品寄回。贈品不用寄回。"
+        },
+        "write_calls": 1
+      },
+      "activeShoes": [],
+      "activeCoat": [],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "輕量折疊吹風機",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "關掉贈品欄位的退貨單",
+      "bookTest": null,
+      "options": {
+        "gift_field": false
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。"
+        },
+        "write_calls": 1
+      },
+      "activeShoes": ["R1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "換貨：尺寸不對、沒庫存、不能換的商品",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 27
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 沒有 27 號可以換。可以換的尺寸：22 號、23 號、25 號、26 號"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 22
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "22 號目前沒有庫存。"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": "25"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 沒有 25 號可以換。可以換的尺寸：22 號、23 號、25 號、26 號"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "白色休閒鞋 24 號 沒有 None 號可以換。可以換的尺寸：22 號、23 號、25 號、26 號"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機",
+            "new_size": 25
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "輕量折疊吹風機 沒有 25 號可以換。可以換的尺寸："
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "換貨：26 號只有一雙",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 26
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 26 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 26 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": [\"X1117001（換貨）\"], \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"無\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "26 號"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 0,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "exchange|QY2611110146|鞋子|26": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 26 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 26 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        "write_calls": 1
+      },
+      "activeShoes": ["X1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "26 號",
+            "下一步": "等顧客寄回原本的商品，收到後 2 個工作天內寄出 26 號"
+          }
+        ]
+      }
+    },
+    {
+      "name": "換貨之後查訂單、查資格、問退款",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 25
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611110146"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611110146\", \"下單日\": \"11 月 11 日\", \"商品\": [\"短版鋪棉外套（霧灰）（NT$890）\", \"輕量折疊吹風機（NT$490）\", \"白色休閒鞋 24 號（NT$1,290）\", \"贈品：襪子一雙（NT$0）\"], \"訂單金額\": \"NT$2,670\", \"送達日\": \"11 月 12 日\", \"可申請退貨到\": \"11 月 19 日\", \"退換貨單\": [{\"單號\": \"R1114001\", \"類型\": \"退貨\", \"品項\": \"外套\", \"狀態\": \"進行中\"}, {\"單號\": \"X1117001\", \"類型\": \"換貨\", \"品項\": \"鞋子\", \"狀態\": \"進行中\", \"換成\": \"25 號\"}]}"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": [\"X1117001（換貨）\"], \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "ask_refund_agent",
+          "args": {
+            "ticket_number": "X1117001",
+            "question": "會退多少錢"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退款專員：X1117001 是換貨單，換貨不退款。"
+        },
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "X1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "X1117001 是換貨單，不能用取消退貨單取消。"
+        },
+        {
+          "tool": "send_confirmation",
+          "args": {
+            "ticket_number": "X1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "確認信已寄到會員信箱（單號 X1117001）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 2,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [
+          {
+            "單號": "X1117001",
+            "收件人": "m001@example.com"
+          }
+        ],
+        "keys": {
+          "exchange|QY2611110146|鞋子|25": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        "write_calls": 1
+      },
+      "activeShoes": ["X1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號",
+            "下一步": "等顧客寄回原本的商品，收到後 2 個工作天內寄出 25 號"
+          }
+        ]
+      }
+    },
+    {
+      "name": "取消兩次：有鑰匙",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "R1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已取消。"
+        },
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "R1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已取消。"
+        },
+        {
+          "tool": "ask_refund_agent",
+          "args": {
+            "ticket_number": "R1117001",
+            "question": "什麼時候退"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退款專員：R1117001 目前是「已取消」，不會退款。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。",
+          "cancel|R1117001": "退貨單 R1117001 已取消。"
+        },
+        "write_calls": 3
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "取消兩次：沒有鑰匙",
+      "bookTest": null,
+      "options": {
+        "use_idempotency_key": false
+      },
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "R1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已取消。"
+        },
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "R1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "R1117001 目前是「已取消」，不用再取消。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 3
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查無單號",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "R9999999"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "查無單號「R9999999」的退換貨單。"
+        },
+        {
+          "tool": "send_confirmation",
+          "args": {},
+          "member": "M001",
+          "uploads": [],
+          "result": "查無單號「」的退換貨單。"
+        },
+        {
+          "tool": "ask_refund_agent",
+          "args": {
+            "ticket_number": " R1114001 ",
+            "question": "會退多少錢、什麼時候退"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退款專員：R1114001（短版鋪棉外套（霧灰））會退 NT$890，金額由系統從訂單算出。倉庫收到並檢查完退回的商品後，3 個工作天內退到原付款方式。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "別的會員拿不到這張單",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "send_confirmation",
+          "args": {
+            "ticket_number": "R1114001"
+          },
+          "member": "M002",
+          "uploads": [],
+          "result": "查無單號「R1114001」的退換貨單。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "上傳照片",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "upload_photo",
+          "args": {
+            "ticket_number": "R1114001",
+            "file_id": "f1"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "找不到這個檔案代號。請顧客先在對話裡上傳照片。"
+        },
+        {
+          "tool": "upload_photo",
+          "args": {
+            "ticket_number": "R1114001",
+            "file_id": "f1"
+          },
+          "member": "M001",
+          "uploads": ["f1"],
+          "result": "照片已附到 R1114001。"
+        },
+        {
+          "tool": "upload_photo",
+          "args": {
+            "ticket_number": "R1114001"
+          },
+          "member": "M001",
+          "uploads": ["f1"],
+          "result": "找不到這個檔案代號。請顧客先在對話裡上傳照片。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "沒有這個工具",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "transfer_money",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "沒有叫「transfer_money」的工具。"
+        },
+        {
+          "tool": "transfer_money",
+          "args": {},
+          "member": "M001",
+          "uploads": [],
+          "result": "訂單編號格式不對：要 QY 加 10 位數字，例如 QY2611110146。收到的是「」。請向顧客確認完整的訂單編號，不要自己補字或猜。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "由系統帶入的欄位：多個",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611110146",
+            "member_id": "M002",
+            "email": "a@b.c"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "「email、member_id」由系統帶入，不能由你填。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查文件",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": true,
+      "steps": [
+        {
+          "tool": "search_docs",
+          "args": {
+            "query": "滿額贈品要不要寄回"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "【退貨 FAQ・滿額贈品】Q：退貨時，滿額贈品要一起寄回嗎？A：單筆訂單滿 NT$1,500 送襪子一雙。退貨後訂單金額不到 NT$1,500 時，贈品要跟退貨商品一起寄回。"
+        },
+        {
+          "tool": "search_docs",
+          "args": {
+            "query": "運費多少？"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "【運費說明・運費】Q：運費怎麼算？A：單筆訂單滿 NT$990 免運，未滿收 NT$80。下午 3 點前下單，當天出貨。"
+        },
+        {
+          "tool": "search_docs",
+          "args": {
+            "query": "hello"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": ""
+        },
+        {
+          "tool": "search_docs",
+          "args": {},
+          "member": "M001",
+          "uploads": [],
+          "result": ""
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "查文件暫時無法使用",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "search_docs",
+          "args": {
+            "query": "運費"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "查文件暫時無法使用。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {},
+        "write_calls": 0
+      },
+      "activeShoes": [],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          }
+        ]
+      }
+    },
+    {
+      "name": "第 4 章的結果：退貨取消、換貨進行中",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": false,
+      "search": false,
+      "steps": [
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。"
+        },
+        {
+          "tool": "send_confirmation",
+          "args": {
+            "ticket_number": "R1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "確認信已寄到會員信箱（單號 R1117001）。"
+        },
+        {
+          "tool": "cancel_return",
+          "args": {
+            "ticket_number": "R1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已取消。"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": \"無\", \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        },
+        {
+          "tool": "create_exchange",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子",
+            "new_size": 25
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        {
+          "tool": "send_confirmation",
+          "args": {
+            "ticket_number": "X1117001"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "確認信已寄到會員信箱（單號 X1117001）。"
+        },
+        {
+          "tool": "get_order",
+          "args": {
+            "order_number": "QY2611110146"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"訂單編號\": \"QY2611110146\", \"下單日\": \"11 月 11 日\", \"商品\": [\"短版鋪棉外套（霧灰）（NT$890）\", \"輕量折疊吹風機（NT$490）\", \"白色休閒鞋 24 號（NT$1,290）\", \"贈品：襪子一雙（NT$0）\"], \"訂單金額\": \"NT$2,670\", \"送達日\": \"11 月 12 日\", \"可申請退貨到\": \"11 月 19 日\", \"退換貨單\": [{\"單號\": \"R1114001\", \"類型\": \"退貨\", \"品項\": \"外套\", \"狀態\": \"進行中\"}, {\"單號\": \"R1117001\", \"類型\": \"退貨\", \"品項\": \"鞋子\", \"狀態\": \"已取消\"}, {\"單號\": \"X1117001\", \"類型\": \"換貨\", \"品項\": \"鞋子\", \"狀態\": \"進行中\", \"換成\": \"25 號\"}]}"
+        },
+        {
+          "tool": "check_return_eligibility",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "{\"商品\": \"白色休閒鞋 24 號\", \"可以退\": \"可以\", \"可以換\": \"不可以\", \"最後一天\": \"11 月 19 日\", \"進行中的單\": [\"X1117001（換貨）\"], \"各尺寸庫存\": {\"22 號\": \"無\", \"23 號\": \"有\", \"25 號\": \"有\", \"26 號\": \"有\"}, \"如果退這件，贈品要不要寄回\": \"要。退貨後訂單金額 NT$490，低於 NT$1,500\", \"如果換這件，贈品要不要寄回\": \"不用。換貨不改變訂單金額\"}"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "外套",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 2,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [
+          {
+            "單號": "R1117001",
+            "收件人": "m001@example.com"
+          },
+          {
+            "單號": "X1117001",
+            "收件人": "m001@example.com"
+          }
+        ],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$490，低於 NT$1,500）。",
+          "cancel|R1117001": "退貨單 R1117001 已取消。",
+          "exchange|QY2611110146|鞋子|25": "換貨單 X1117001 已建立：白色休閒鞋 24 號 換成 25 號。請在 11 月 19 日 前把原本的商品寄回，收到後 2 個工作天內寄出 25 號。換貨不改變訂單金額，贈品不用寄回。"
+        },
+        "write_calls": 3
+      },
+      "activeShoes": ["X1117001"],
+      "activeCoat": ["R1114001"],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1114001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "短版鋪棉外套（霧灰）",
+            "狀態": "進行中",
+            "建立": "11 月 14 日（會員中心）"
+          },
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "已取消",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "X1117001",
+            "類型": "換貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日",
+            "換成": "25 號",
+            "下一步": "等顧客寄回原本的商品，收到後 2 個工作天內寄出 25 號"
+          }
+        ]
+      }
+    },
+    {
+      "name": "同一天第二張退貨單的單號",
+      "bookTest": null,
+      "options": {},
+      "clearTickets": true,
+      "search": false,
+      "steps": [
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "鞋子"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$1,380，低於 NT$1,500）。"
+        },
+        {
+          "tool": "create_return",
+          "args": {
+            "order_number": "QY2611110146",
+            "item": "吹風機"
+          },
+          "member": "M001",
+          "uploads": [],
+          "result": "退貨單 R1117002 已建立：輕量折疊吹風機。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$890，低於 NT$1,500）。"
+        }
+      ],
+      "after": {
+        "today": "2026-11-17",
+        "tickets": [
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "鞋子",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "R1117002",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "品項": "吹風機",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ],
+        "stock": {
+          "鞋子|25": 3,
+          "鞋子|26": 1,
+          "鞋子|23": 2,
+          "鞋子|22": 0
+        },
+        "emails": [],
+        "keys": {
+          "return|QY2611110146|鞋子": "退貨單 R1117001 已建立：白色休閒鞋 24 號。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$1,380，低於 NT$1,500）。",
+          "return|QY2611110146|吹風機": "退貨單 R1117002 已建立：輕量折疊吹風機。請在 11 月 19 日 前把商品寄回。贈品要一起寄回（退貨後訂單金額 NT$890，低於 NT$1,500）。"
+        },
+        "write_calls": 2
+      },
+      "activeShoes": ["R1117001"],
+      "activeCoat": [],
+      "progress": {
+        "記錄日": "11 月 17 日",
+        "單據": [
+          {
+            "單號": "R1117001",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "白色休閒鞋 24 號",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          },
+          {
+            "單號": "R1117002",
+            "類型": "退貨",
+            "訂單": "QY2611110146",
+            "商品": "輕量折疊吹風機",
+            "狀態": "進行中",
+            "建立": "11 月 17 日"
+          }
+        ]
+      }
+    }
+  ]
+}
