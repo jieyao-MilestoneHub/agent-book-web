@@ -1,8 +1,8 @@
 /**
- * 視窗裡每一塊的 DOM：角色標籤、來源標籤、回答、紙、前往某一站的按鈕、確認框。
+ * 視窗裡每一塊的 DOM：來源說明、回答、紙、前往某一站的按鈕、確認框。
  * 一律用 h()（textContent），不拼 HTML。泡泡、紙、按鈕沿用 site.css 現有的 class。
  */
-import type { AssistantLocale, Answer, Paper, Role, ToolCall } from '../../lib/assistant/types';
+import type { AssistantLocale, Answer, Paper, ToolCall } from '../../lib/assistant/types';
 import { h } from '../dom';
 import { fill, stationHref, type Strings } from './strings';
 
@@ -48,22 +48,9 @@ export interface RenderContext {
 const langOf = (ctx: RenderContext, text: string, lang?: string): string | undefined =>
   lang ?? (ctx.locale === 'en' && /[\u3400-\u9fff]/.test(text) ? 'zh-Hant' : undefined);
 
-/** 角色標籤：圖示加文字。 */
-export const roleTag = (ctx: RenderContext, role: Role): HTMLElement =>
-  h('span', { class: 'aq-role', 'data-role': role }, icon(role), ctx.s.roles[role]);
-
-const sourceTag = (ctx: RenderContext, answer: Answer): HTMLElement =>
-  h(
-    'span',
-    { class: 'aq-source', 'data-source': answer.source },
-    answer.source === 'live' && answer.model
-      ? fill(ctx.s.source.liveModel, { model: answer.model })
-      : ctx.s.source[answer.source],
-  );
-
-/** 回答上方那一行：誰回答的、這段文字從哪裡來。 */
-export const metaLine = (ctx: RenderContext, role: Role, source: HTMLElement): HTMLElement =>
-  h('p', { class: 'aq-meta' }, roleTag(ctx, role), source);
+/** 這段文字從哪裡來：不加框的小字，跟在它說明的那一塊後面。三種來源用文字分。 */
+export const sourceNote = (source: string, text: string): HTMLElement =>
+  h('p', { class: 'aq-source', 'data-source': source }, text);
 
 /** 一張紙：跟站內透視窗那張紙同一個樣式，一段文件或一次工具回傳各一行。 */
 const paper = (ctx: RenderContext, papers: Paper[]): HTMLElement =>
@@ -89,21 +76,32 @@ const paper = (ctx: RenderContext, papers: Paper[]): HTMLElement =>
     ),
   );
 
-/** 回答的內容：標籤、泡泡（有話才畫）、紙、前往某一站的按鈕。 */
+/** 回答的內容：泡泡（有話才畫）、紙、來源說明、前往某一站的按鈕。誰在回答寫在標題列，這裡不重複。 */
 export function answerNodes(ctx: RenderContext, answer: Answer): HTMLElement[] {
-  const out = [metaLine(ctx, answer.role, sourceTag(ctx, answer))];
+  // 沒接模型，這一句又跟店裡和這本書都對不上：不替小晴編話，只放一行介面自己的說明
+  if (!answer.text && !answer.papers.length && !answer.actions.length)
+    return [h('p', { class: 'aq-note', 'data-assistant-empty': '' }, ctx.s.emptyAnswer)];
+  const out: HTMLElement[] = [];
   if (answer.text)
     out.push(
       h('p', { class: 'bubble bubble--out', lang: langOf(ctx, answer.text, answer.lang) }, answer.text),
     );
   if (answer.papers.length) out.push(paper(ctx, answer.papers));
+  out.push(
+    sourceNote(
+      answer.source,
+      answer.source === 'live' && answer.model
+        ? fill(ctx.s.source.liveModel, { model: answer.model })
+        : ctx.s.source[answer.source],
+    ),
+  );
   const actions = answer.actions.map((a) => {
     const station = ctx.stations.get(a.num);
     const values = { n: a.num, name: station?.name ?? '' };
     return station?.playable
       ? h(
           'a',
-          { class: 'btn btn--small aq-go', href: stationHref(ctx.locale, a.num) },
+          { class: 'btn btn--quiet btn--small aq-go', href: stationHref(ctx.locale, a.num) },
           fill(ctx.s.station.open, values),
         )
       : h('p', { class: 'aq-note' }, fill(ctx.s.station.closed, values));
