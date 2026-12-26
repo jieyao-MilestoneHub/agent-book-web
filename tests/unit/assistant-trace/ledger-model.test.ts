@@ -31,8 +31,8 @@ describe('整段對話的花費列', () => {
       ...asTurn(FIXTURES.blocked.flat(), 3),
     ];
     const ledger = ledgerOf(events);
-    expect(ledger.costUsd).toBeCloseTo(0.0031 + 0.0016 + 0.0005, 9);
-    expect(ledger.ms).toBe(4204 + 2842 + 1034);
+    expect(ledger.costUsd).toBeCloseTo(0.0031 + 0.0025 + 0.0005, 9);
+    expect(ledger.ms).toBe(4204 + 3946 + 1034);
     expect(ledger.budget?.spentUsd).toBe(0.5205);
     expect(ledger.fallback).toBeUndefined();
   });
@@ -43,7 +43,7 @@ describe('整段對話的花費列', () => {
     expect(waiting.costUsd).toBeCloseTo(0.0038, 9);
     expect(waiting.ms).toBe(8 + 880 + 2 + 1610 + 1 + 1480);
     expect(waiting.budget).toBeUndefined();
-    expect(ledgerOf([...first, ...second])).toMatchObject({ costUsd: 0.0072, ms: 12995 });
+    expect(ledgerOf([...first, ...second])).toMatchObject({ costUsd: 0.0072, ms: 12998 });
   });
 
   it('額度用完：帶著退回的原因，花費是 0', () => {

@@ -501,7 +501,8 @@ const returnShoes: AssistantEvent[][] = [
     {
       type: 'turn-end',
       turn: 1,
-      totals: { modelCalls: 5, inputTokens: 6046, outputTokens: 230, costUsd: 0.0072, ms: 13006 },
+      // 故意比各步驟加起來（13,006 毫秒）少 8 毫秒：用來測「合計對不上時照實寫出來」
+      totals: { modelCalls: 5, inputTokens: 6046, outputTokens: 230, costUsd: 0.0072, ms: 12998 },
     },
   ],
 ];

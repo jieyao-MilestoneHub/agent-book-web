@@ -51,7 +51,7 @@ describe('一輪的事件整理成時間線', () => {
   });
 
   it('核對：兩段範例的秒數對不上，照實列出差多少', () => {
-    expect(reconcile(turnOf(all('return-shoes')))).toEqual([{ field: 'ms', sum: 13003, total: 12995 }]);
+    expect(reconcile(turnOf(all('return-shoes')))).toEqual([{ field: 'ms', sum: 13006, total: 12998 }]);
     expect(reconcile(turnOf(all('blocked')))).toEqual([{ field: 'ms', sum: 1029, total: 1034 }]);
   });
 
@@ -97,7 +97,7 @@ describe('進行中、等確認、接下去', () => {
     const confirm = resumed.steps.find((s) => s.id === '1-7');
     expect(confirm).toMatchObject({ kind: 'confirm', status: 'ok', ms: 6200 });
     const done = second.reduce(reduceTurn, waiting);
-    expect(done.steps).toHaveLength(11);
+    expect(done.steps).toHaveLength(12);
     expect(done.phase).toBe('done');
   });
 

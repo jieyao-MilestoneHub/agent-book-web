@@ -22,8 +22,11 @@ describe('這一輪參考了什麼', () => {
   it('被擋下：什麼都沒查', () => {
     expect(refs('blocked')).toEqual([]);
   });
-  it('本書導覽的知識也是一顆標籤', () => {
-    expect(refs('guide')).toMatchObject([{ type: 'doc', passage: { kb: 'site', rank: 1 } }]);
+  it('本書導覽的知識也是一顆標籤，後面跟著附上按鈕的那個工具', () => {
+    expect(refs('guide')).toMatchObject([
+      { type: 'doc', passage: { kb: 'site', rank: 1 } },
+      { type: 'tool' },
+    ]);
   });
   it('同一段文件、同一個工具只出現一顆；工具記下用了幾次', () => {
     const steps = turnOf(FIXTURES['return-shoes'].flat()).steps;

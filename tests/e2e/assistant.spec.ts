@@ -158,7 +158,7 @@ test.describe('接了模型：後端回假串流', () => {
     await expect(answer.locator('a[href$="/stations/02/"]')).toBeVisible();
     await expect(page.locator(SEL.trace)).toContainText('US$0.0025');
     await expect(page.locator(SEL.ledger)).toContainText('US$0.0025');
-    await expect(page.locator(SEL.ledger)).toContainText('0.1225');
+    await expect(page.locator(SEL.ledger)).toContainText('US$0.12／1.00');
     // 送到後端的只有這一句、對話狀態和語系
     expect(posted).toHaveLength(1);
     expect(posted[0]).toMatchObject({ locale: 'zh-hant', message: '哪一站在講 RAG？' });
@@ -178,7 +178,7 @@ test.describe('接了模型：後端回假串流', () => {
     expect(['verbatim', 'recorded']).toContain(await answer.getAttribute('data-source'));
     await expect(answer).toContainText('NT$990');
     await expect(page.locator(SEL.ledger)).toContainText('額度用完了');
-    await expect(page.locator(SEL.ledger)).toContainText('0.9912');
+    await expect(page.locator(SEL.ledger)).toContainText('US$0.99／1.00');
   });
 
   test('後端連不上：照樣回答，只是沒接模型', async ({ page }) => {

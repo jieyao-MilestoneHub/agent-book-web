@@ -261,7 +261,7 @@ test.describe('第 0 層：收據列', () => {
 
     await expect(trace).toHaveAttribute('data-at-state', 'done', { timeout: 20_000 });
     await expect(status).toBeHidden();
-    await expect(trace.locator('[data-at-step]')).toHaveCount(11);
+    await expect(trace.locator('[data-at-step]')).toHaveCount(12);
     await expect(trace.locator('[data-at-step="1-7"]')).toContainText('你按了確認：「建立退貨單」');
     await expect(trace.locator('[data-at-step="1-7"] .at-step__mark')).toHaveCount(0);
     await expect(trace.locator('.at__row [data-at-total="cost"]')).toHaveText('US$0.0072');
