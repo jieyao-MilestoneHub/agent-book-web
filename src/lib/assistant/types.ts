@@ -157,7 +157,11 @@ export interface CompactStep extends StepBase {
   kind: 'compact';
   data: { turnsBefore: number; turnsKept: number; tokensBefore: number; tokensAfter: number };
 }
-/** 記錄：跟本書有關的問題記進候選清單；無關的不記。 */
+/**
+ * 記錄：跟本書有關的問題記進候選清單；無關的不記。
+ * 只有接了模型時才有這一步。每個問題記一次，放在發出 turn-end 的那一次 runTurn 裡、回答之前；
+ * 走確認流程的問題也要記，所以這一步出現在讀者按了「確認」或「先不要」之後的那一段。
+ */
 export interface LogStep extends StepBase {
   kind: 'log';
   data: { recorded: boolean; question?: string };
@@ -197,7 +201,11 @@ export type AnswerAction = { type: 'open-station'; num: number };
 export interface Answer {
   role: Role;
   source: AnswerSource;
-  /** 泡泡裡的話。verbatim 而且沒有話可說時是空字串，只放 papers。 */
+  /**
+   * 泡泡裡的話。verbatim 而且沒有話可說時是空字串，只放 papers。
+   * text、papers、actions 都是空的：沒接模型，這一句又跟店裡和這本書都對不上，沒有東西可以給。
+   * 這時視窗不放泡泡（不替小晴編話），改放一行介面自己的說明。
+   */
   text: string;
   papers: Paper[];
   actions: AnswerAction[];
@@ -245,9 +253,13 @@ export interface ConversationState {
   v: 1;
   role: Role;
   messages: ChatMessage[];
-  /** 較早的回合壓成的摘要。 */
+  /**
+   * 較早的回合壓成的摘要。整理記憶之後，較早的訊息會從 messages 拿掉；
+   * 畫面要還原整段對話，得自己留一份收到的事件，不能靠 messages。
+   */
   summary?: string;
   backoffice: BackofficeState;
+  /** 有 pending 時，視窗要先讓讀者按「確認」或「先不要」，不能送新的一句。 */
   pending?: PendingConfirm;
   /** 已經轉給真人的原因；空的就是沒轉。 */
   handoff?: string;
@@ -273,7 +285,13 @@ export interface TurnTotals {
   ms: number;
 }
 
-/** 一輪對話裡依序發出的事件。Worker 用 NDJSON 一行一個傳回來。 */
+/**
+ * 一輪對話裡依序發出的事件。Worker 用 NDJSON 一行一個傳回來。
+ *
+ * 一輪只有一個 turn-start（回覆確認的那一段不再發）。跑到一半才退回沒接模型的版本時，
+ * 只發 fallback，不再發第二個 turn-start：fallback 之後，這一輪剩下的步驟都是 offline，
+ * 步驟編號接著往下，先前接模型跑過的步驟照樣留在過程裡。
+ */
 export type AssistantEvent =
   | { type: 'turn-start'; turn: number; mode: Mode; model?: string }
   /** 換成沒接模型的版本，以及為什麼。 */
