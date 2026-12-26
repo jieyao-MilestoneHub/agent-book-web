@@ -17,6 +17,8 @@
 - 建置流程或 GitHub Actions 的供應鏈風險
 - 智能客服：繞過每日花費上限或限流、讓客服說出金鑰或其他讀者的內容、把內容寫進常見問答、讓回答帶出外部連結或圖片
 
+智能客服要守住什麼、怎麼守、由哪個測試盯著，寫在 [docs/assistant-security.md](docs/assistant-security.md)。
+
 ## 已有的防護
 
 - 每頁都有 Content Security Policy（`default-src 'self'`，腳本與樣式以雜湊放行，`object-src 'none'`）
