@@ -305,7 +305,12 @@ export interface TurnTotals {
  * 步驟編號接著往下，先前接模型跑過的步驟照樣留在過程裡。
  */
 export type AssistantEvent =
-  | { type: 'turn-start'; turn: number; mode: Mode; model?: string }
+  /**
+   * restarted：只有後端會發。瀏覽器送來的狀態裡有先前的對話，但沒有有效的簽章（先前有一輪沒接模型），
+   * 後端把這一句當成新對話的第一句：先前的對話、摘要和後台資料都沒有帶給模型（docs/assistant-security.md 的 R5）。
+   * 視窗要在這一輪上方用固定文字照實說明，不讓模型自己解釋。全新的對話不帶這個欄位。
+   */
+  | { type: 'turn-start'; turn: number; mode: Mode; model?: string; restarted?: true }
   /** 換成沒接模型的版本，以及為什麼。 */
   | { type: 'fallback'; reason: FallbackReason }
   /** 一步開始了：收據列用來顯示「現在走到哪一步」。 */

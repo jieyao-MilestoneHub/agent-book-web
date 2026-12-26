@@ -29,6 +29,7 @@
       "unsigned": "one turn of this conversation ran without a model, so fixed rules carry on from here",
       "error": "the backend returned an error"
     },
+    "restarted": "A model is connected from this message on. It cannot see what was looked up or filed earlier, while no model was connected.",
     "source": {
       "live": "Generated live, not a record from the book",
       "liveModel": "Generated live by {model}, not from the book",
