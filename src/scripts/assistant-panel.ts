@@ -334,7 +334,10 @@ export const createPanel: CreatePanel = async (host, deps) => {
       input.focus();
     },
     close() {
-      if (dialog.open) dialog.close();
+      if (!dialog.open) return;
+      dialog.close();
+      // close 事件晚一拍才到：頁面讓出的位置現在就還回去，不留一格「視窗不見了、頁面還是窄的」
+      document.documentElement.toggleAttribute('data-aq-open', false);
     },
     get isOpen() {
       return dialog.open;
