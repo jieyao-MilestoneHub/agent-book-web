@@ -45,3 +45,13 @@ export function share(part: number, whole: number): number {
   if (!(whole > 0) || !(part > 0)) return 0;
   return Math.min(1, part / whole);
 }
+
+/** 花費列上的額度：只寫到分（US$0.37），細到小數四位的數字在額度檢查那一步。 */
+export const usdCents = (value: number): string => `US$${value.toFixed(2)}`;
+
+/** 兩個毫秒數的差，用秒寫到小數三位（0.008）。 */
+export const secsDiff = (S: Strings, ms: number): string =>
+  fill(S.unit.secs, { n: (Math.abs(ms) / 1000).toFixed(3) });
+
+/** 百分比，四捨五入到整數。 */
+export const percent = (part: number): string => String(Math.round(part * 100));

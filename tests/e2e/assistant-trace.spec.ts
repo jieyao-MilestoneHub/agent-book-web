@@ -1,7 +1,7 @@
 /**
  * 透視窗（trace 線）：收據列、走過的路、每一步的細節、視窗底部的花費列。
  * 用 e2e 建置才有的範例串流（網址帶 ?af=<名稱>），不會呼叫任何模型。
- * 視窗外殼是佔位版本，這裡只檢查透視窗自己容器裡的東西。
+ * 在真的視窗裡跑：桌機是 400px 的側欄，手機是底部抽屜（展開一步時細節整片滑出）。
  */
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
@@ -10,6 +10,7 @@ import { SEL } from '../../src/lib/assistant/contract';
 import { FIXTURES, type FixtureName } from '../../src/lib/assistant/fixtures';
 import type { AssistantEvent, TraceStep, TurnTotals } from '../../src/lib/assistant/types';
 import { count, secsNumber, usd } from '../../src/scripts/assistant-trace/format';
+import { waterfall } from '../../src/scripts/assistant-trace/model';
 
 test.use({ reducedMotion: 'reduce' });
 // 每個測試都要等視窗第一次載入，全部展開後還要跑 axe；幾條線同時跑測試時 30 秒不夠
@@ -87,6 +88,12 @@ interface Seen {
   time: string[];
 }
 
+/** 手機的抽屜（寬 40rem 以下）：展開一步時細節整片滑出，同時只開一步。 */
+const isSheet = (page: Page): boolean => (page.viewportSize()?.width ?? 1280) <= 640;
+
+/** 有透視窗的那個容器（每則回答下面各有一個）。 */
+const slot = (page: Page): Locator => page.locator(SEL.trace).filter({ has: page.locator('.at') });
+
 /** 跑完一段範例（要確認的那一段會按下確認），回傳那一張透視窗。 */
 async function run(page: Page, name: FixtureName, options: { prefix?: string } = {}): Promise<Locator> {
   await ask(page, name, options);
@@ -96,13 +103,32 @@ async function run(page: Page, name: FixtureName, options: { prefix?: string } =
   return trace;
 }
 
-/** 把視窗裡每一層都打開：看過程、每一步、花費列，再點第一顆標籤。 */
+/** 時間線上的一列，以及展開它。 */
+const rowOf = (trace: Locator, id: string): Locator => trace.locator(`[data-at-step="${id}"]`);
+async function openStep(trace: Locator, id: string): Promise<Locator> {
+  const row = rowOf(trace, id);
+  await row.locator('> details > summary').click();
+  await expect(row.locator('.at-step__body')).toBeVisible();
+  return row;
+}
+
+/**
+ * 把每一層都打開：點第一顆標籤、看過程、花費列、每一步和它裡面收起的段落。
+ * 手機一次只能開一步，開「想下一步／寫回答」那一步（段落最多）。
+ */
 async function expandAll(page: Page) {
-  await page.locator(SEL.panel).evaluate((panel) => {
-    for (const d of panel.querySelectorAll('details')) d.open = true;
-  });
+  const sheet = isSheet(page);
   const chip = page.locator('.at__chips [data-at-chip]:not([data-at-chip="more"])').first();
   if (await chip.count()) await chip.click();
+  await page.locator(SEL.panel).evaluate((panel, all) => {
+    for (const d of panel.querySelectorAll('details')) if (all || !d.closest('.at-step')) d.open = true;
+  }, !sheet);
+  if (!sheet) return;
+  const row = page.locator('[data-at-step][data-kind="think"], [data-at-step]').first();
+  await row.locator('> details > summary').click();
+  await row.evaluate((li) => {
+    for (const d of li.querySelectorAll<HTMLDetailsElement>('details.at-sec')) d.open = true;
+  });
 }
 
 const overflow = (page: Page) =>
@@ -116,12 +142,21 @@ test.describe('第 0 層：收據列', () => {
     await expect(trace.locator('[data-at-chip="doc"]').first()).toHaveText('運費說明・運費');
     await expect(trace.locator('.at__row [data-at-total="cost"]')).toHaveText('US$0.0031');
     await expect(trace.locator('.at__row [data-at-total="time"]')).toHaveText('4.2 秒');
-    await expect(trace.locator('.at__toggle')).toHaveText('看過程');
+    // 「看過程」只露一個箭頭，名稱留給螢幕閱讀器；點擊範圍 44px
+    const toggle = trace.locator('.at__toggle');
+    await expect(toggle).toHaveText('看過程');
+    await expect(toggle).toHaveAttribute('title', '看過程');
+    const hit = (await toggle.boundingBox())!;
+    expect(Math.round(hit.width)).toBe(44);
+    expect(Math.round(hit.height)).toBe(44);
+    // 第一顆文件標籤讀得到完整名稱，沒有被截掉
+    const pill = trace.locator('[data-at-chip="doc"] .at-chip__pill').first();
+    expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(trace.locator('.at__path')).not.toHaveAttribute('open', /.*/);
     await expect(trace.locator('.at__steps')).toBeHidden();
 
     // 一行：整個容器就是 44px 高，行裡每一樣東西都在這 44px 裡
-    const box = (await page.locator(SEL.trace).boundingBox())!;
+    const box = (await slot(page).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeLessThan(46);
     for (const part of ['[data-at-chip]:visible', '.at__nums', '.at__toggle']) {
@@ -139,7 +174,11 @@ test.describe('第 0 層：收據列', () => {
     const more = trace.locator('[data-at-chip="more"]');
     await expect(more).toBeVisible();
     await expect(more).toHaveText(/^\+[1-3]$/);
-    expect((await page.locator(SEL.trace).last().boundingBox())!.height).toBeLessThan(46);
+    expect((await slot(page).boundingBox())!.height).toBeLessThan(46);
+    // 窄到 360px，第一顆標籤還是完整的
+    const pill = trace.locator('.at__chips [data-at-chip="doc"] .at-chip__pill').first();
+    await expect(pill).toHaveText('退貨 FAQ・退貨');
+    expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
     // 點「+N」列出全部四項：兩段文件、兩個工具（工具名稱是頁面的語言）
     await more.click();
@@ -152,7 +191,8 @@ test.describe('第 0 層：收據列', () => {
     ]);
     // 點工具：程式送進去的參數和拿回來的原文
     await trace.locator('.at__all [data-at-chip="tool"]').last().click();
-    await expect(trace.locator('.at__ref .at-paper').last()).toHaveText(
+    await expect(trace.locator('.at__ref .line__tag')).toHaveText(['參數', '回傳']);
+    expect(await trace.locator('.at__ref .line__body').last().textContent()).toBe(
       sectionText('return-shoes', '1-8', 'result'),
     );
     expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -167,10 +207,16 @@ test.describe('第 0 層：收據列', () => {
     await expect(chip).toHaveAttribute('aria-expanded', 'true');
     const ref = trace.locator('.at__ref');
     await expect(ref).toBeVisible();
-    expect(await ref.locator('.at-paper').textContent()).toBe(passage.text);
-    await expect(ref.locator('.at-ref__meta')).toHaveText(
-      'BM25 第 1 名，分數 4.21 · 出自運費說明 · 晴衣選物的店內文件',
-    );
+    // 跟全站那張紙同一種樣子：.paper 裡一行 .line，名稱加原文
+    await expect(ref.locator('ol.paper > li > .line')).toHaveCount(1);
+    await expect(ref.locator('.line__tag')).toHaveText('店內文件');
+    await expect(ref.locator('.line__name')).toHaveText(passage.name);
+    expect(await ref.locator('.line__body').textContent()).toBe(passage.name + passage.text);
+    // 名次與出處：一行小字
+    const meta = ref.locator('[data-at-meta]');
+    await expect(meta).toHaveText('BM25 第 1 名，分數 4.21，出自運費說明');
+    expect((await meta.boundingBox())!.height).toBeLessThan(26);
+    await expect(ref).toBeInViewport();
     // 展開的是標籤下面那一段，過程還是收著
     await expect(trace.locator('.at__steps')).toBeHidden();
     await chip.click();
@@ -182,7 +228,7 @@ test.describe('第 0 層：收據列', () => {
     await expect(trace.locator('.at__lead')).toHaveText('這一輪沒有查資料');
     await expect(trace.locator('[data-at-chip]')).toHaveCount(0);
     await expect(trace.locator('.at__row [data-at-total="cost"]')).toHaveText('US$0.0005');
-    expect((await page.locator(SEL.trace).boundingBox())!.height).toBeLessThan(46);
+    expect((await slot(page).boundingBox())!.height).toBeLessThan(46);
   });
 
   test('進行中看得到現在走到哪一步和已經過了幾秒；等確認與接下去在同一個畫面；結束後定住', async ({
@@ -196,7 +242,7 @@ test.describe('第 0 層：收據列', () => {
 
     await expect(trace).toHaveAttribute('data-at-state', 'running');
     await expect(time).toHaveText(/^\d+\.\d 秒$/);
-    expect((await page.locator(SEL.trace).first().boundingBox())!.height).toBeLessThan(46);
+    expect((await slot(page).boundingBox())!.height).toBeLessThan(46);
 
     // 停下來等確認：寫明在等讀者，計時不再跳
     await expect(trace).toHaveAttribute('data-at-state', 'waiting');
@@ -204,7 +250,8 @@ test.describe('第 0 層：收據列', () => {
     await expect(time).toBeHidden();
     await trace.locator('.at__toggle').click();
     await expect(trace.locator('[data-at-step]')).toHaveCount(7);
-    await expect(trace.locator('[data-at-step="1-7"]')).toContainText('… 等你確認');
+    await expect(trace.locator('[data-at-step="1-7"] .at-step__mark')).toHaveText('等你確認');
+    await expect(trace.locator('[data-at-step="1-7"]')).toHaveAttribute('data-node', 'pause');
     await expect(trace.locator('.at-total strong')).toHaveText('到目前為止');
 
     // 按下確認：同一張透視窗接著跑，過程還開著，等確認那一列換成結果
@@ -216,7 +263,7 @@ test.describe('第 0 層：收據列', () => {
     await expect(status).toBeHidden();
     await expect(trace.locator('[data-at-step]')).toHaveCount(11);
     await expect(trace.locator('[data-at-step="1-7"]')).toContainText('你按了確認：「建立退貨單」');
-    await expect(trace.locator('[data-at-step="1-7"]')).not.toContainText('等你確認');
+    await expect(trace.locator('[data-at-step="1-7"] .at-step__mark')).toHaveCount(0);
     await expect(trace.locator('.at__row [data-at-total="cost"]')).toHaveText('US$0.0072');
     await expect(time).toHaveText('13.0 秒');
     await page.waitForTimeout(400);
@@ -253,17 +300,23 @@ test.describe('第 1 層：走過的路', () => {
       expect(await rows.evaluateAll((list) => list.map((li) => li.getAttribute('data-at-step')))).toEqual(
         steps.map((s) => s.id),
       );
-      await expect(rows.locator('.at-who__text')).toHaveText(
+      await expect(rows.locator('.at-step__sum .at-who')).toHaveText(
         steps.map((s) => (s.actor === 'model' ? '模型' : '程式')),
       );
       // 每一列的秒數，以及模型那幾步的花費
-      await expect(rows.locator('[data-at-num="t"] .at-num__v')).toHaveText(
-        steps.map((s) => `${secsNumber(s.ms)} 秒`),
-      );
+      await expect(rows.locator('[data-at-num="t"]')).toHaveText(steps.map((s) => `${secsNumber(s.ms)} 秒`));
       for (const s of steps.filter((x) => x.costUsd !== undefined))
-        await expect(trace.locator(`[data-at-step="${s.id}"] [data-at-num="c"] .at-num__v`)).toHaveText(
-          usd(s.costUsd!),
-        );
+        await expect(trace.locator(`[data-at-step="${s.id}"] [data-at-num="c"]`)).toHaveText(usd(s.costUsd!));
+      // 節點的形狀：程式和模型不一樣，旁邊有文字
+      expect(await rows.evaluateAll((list) => list.map((li) => li.getAttribute('data-node')))).toEqual(
+        steps.map((s) =>
+          s.status === 'blocked' || s.status === 'failed'
+            ? 'cross'
+            : s.kind === 'confirm'
+              ? 'pause'
+              : s.actor,
+        ),
+      );
 
       const totals = totalsOf(name);
       const total = trace.locator('.at__totals');
@@ -285,35 +338,129 @@ test.describe('第 1 層：走過的路', () => {
     });
   }
 
-  test('問運費：合計寫出確切的數字，並跟各步驟加起來核對', async ({ page }) => {
+  test('問運費：合計對齊每一列的欄位，並跟各步驟加起來核對', async ({ page }) => {
     const trace = await run(page, 'shipping');
     await trace.locator('.at__toggle').click();
-    await expect(trace.locator('.at-total')).toHaveText(
-      '合計模型呼叫 3 次 · 輸入 2,737 token · 輸出 158 token · US$0.0031 · 4.2 秒',
+    await expect(trace.locator('.at-total')).toHaveText('合計4.2 秒US$0.0031');
+    await expect(trace.locator('.at-total__usage')).toHaveText(
+      '模型呼叫 3 次，輸入 2,737 token，輸出 158 token',
     );
-    await expect(trace.locator('.at-total__check')).toHaveText('這幾個數字跟各步驟加起來一致。');
-    // 橫條的長度是這一步佔這一輪的比例
-    const share = await trace
-      .locator('[data-at-step="1-4"]')
-      .evaluate((li) => Number((li as HTMLElement).style.getPropertyValue('--at-t')));
-    expect(share).toBeCloseTo(2740 / 4204, 4);
+    await expect(trace.locator('[data-at-check]')).toHaveText('這幾個數字跟各步驟加起來一致。');
+    await expect(trace.locator('[data-at-check]')).toHaveAttribute('data-at-check', 'match');
+    // 合計的秒數和花費，跟上面每一列的同一欄對齊
+    for (const kind of ['time', 'cost']) {
+      const total = (await trace.locator(`.at-total [data-at-total="${kind}"]`).boundingBox())!;
+      const cell = (await rowOf(trace, '1-4')
+        .locator(`[data-at-num="${kind === 'time' ? 't' : 'c'}"]`)
+        .boundingBox())!;
+      expect(Math.abs(total.x + total.width - (cell.x + cell.width)), kind).toBeLessThan(1);
+    }
   });
 
-  test('合計跟各步驟加起來對不上時，照實寫出來', async ({ page }) => {
+  test('瀑布圖：所有步驟共用一條時間軸，起點是它開始的時間，長度是它花的時間', async ({ page }) => {
     const trace = await run(page, 'return-shoes');
     await trace.locator('.at__toggle').click();
-    await expect(trace.locator('.at-total__check')).toHaveText(
-      '時間：各步驟加起來是 13,003 毫秒，這一輪回傳的合計是 12,995 毫秒。',
+    const steps = stepsOf('return-shoes');
+    const want = waterfall(steps, totalsOf('return-shoes').ms, 0.008);
+    const got = await trace.locator('[data-at-step]').evaluateAll((list) =>
+      list.map((li) => {
+        const track = li.querySelector('.at-wf')!.getBoundingClientRect();
+        const bar = li.querySelector('.at-wf__bar')!.getBoundingClientRect();
+        return {
+          id: li.getAttribute('data-at-step'),
+          start: Number((li as HTMLElement).style.getPropertyValue('--at-start')),
+          len: Number((li as HTMLElement).style.getPropertyValue('--at-len')),
+          trackX: track.x,
+          trackW: track.width,
+          barX: bar.x,
+          barW: bar.width,
+        };
+      }),
     );
+    expect(got.map((g) => g.id)).toEqual(steps.map((s) => s.id));
+    got.forEach((g, i) => {
+      // 自訂屬性是算出來的比例
+      expect(g.start, g.id!).toBeCloseTo(want[i]!.start, 3);
+      expect(g.len, g.id!).toBeCloseTo(want[i]!.len, 3);
+      // 每一列的軸在同一個位置、同一個寬度
+      expect(Math.abs(g.trackX - got[0]!.trackX), g.id!).toBeLessThan(0.5);
+      expect(Math.abs(g.trackW - got[0]!.trackW), g.id!).toBeLessThan(0.5);
+      // 畫出來的橫條就在那個位置，沒有超出軸
+      expect(Math.abs(g.barX - (g.trackX + g.start * g.trackW)), g.id!).toBeLessThan(1);
+      expect(Math.abs(g.barW - g.len * g.trackW), g.id!).toBeLessThan(1);
+      expect(g.barX + g.barW, g.id!).toBeLessThanOrEqual(g.trackX + g.trackW + 0.5);
+    });
+    // 一步接一步：後一步的起點不早於前一步
+    for (let i = 1; i < got.length; i += 1)
+      expect(got[i]!.barX).toBeGreaterThanOrEqual(got[i - 1]!.barX - 0.5);
+    // 最久的是等讀者按確認的那 6.2 秒；軸的兩端標著 0 和整輪的秒數
+    const longest = got.reduce((a, b) => (b.barW > a.barW ? b : a));
+    expect(longest.id).toBe('1-7');
+    await expect(trace.locator('.at-axis span')).toHaveText(['0', '13.0 秒']);
+    expect(got[0]!.trackW).toBeGreaterThan(250);
+  });
+
+  test('花費：每一列寫數字，合計列用一條依比例分段的橫條', async ({ page }) => {
+    const trace = await run(page, 'return-shoes');
+    await trace.locator('.at__toggle').click();
+    const paid = stepsOf('return-shoes').filter((s) => (s.costUsd ?? 0) > 0);
+    const segs = trace.locator('.at-split__seg');
+    await expect(segs).toHaveCount(paid.length);
+    const widths = await segs.evaluateAll((list) => list.map((el) => el.getBoundingClientRect().width));
+    const sum = paid.reduce((a, s) => a + s.costUsd!, 0);
+    const whole = widths.reduce((a, b) => a + b, 0);
+    paid.forEach((s, i) => expect(widths[i]! / whole, s.id).toBeCloseTo(s.costUsd! / sum, 1));
+    await expect(trace.locator('[data-at-split]')).toHaveText(
+      '花費分給 5 次模型呼叫，最多的是「寫回答」，佔 33%。',
+    );
+    await expect(trace.locator('.at-split')).toHaveAttribute('aria-label', '每次模型呼叫佔這一輪花費的比例');
+    // 每一列沒有花費的橫條了
+    await expect(trace.locator('.at-step__sum .at-bar')).toHaveCount(0);
+  });
+
+  test('數字用內文字體和等寬數字；時間一律用秒，毫秒只在單步細節出現一次', async ({ page }) => {
+    const trace = await run(page, 'return-shoes');
+    await trace.locator('.at__toggle').click();
+    for (const sel of [
+      '.at__row [data-at-total="cost"]',
+      '[data-at-num="t"]',
+      '.at-total [data-at-total="time"]',
+    ]) {
+      const font = await trace
+        .locator(sel)
+        .first()
+        .evaluate((el) => {
+          const cs = getComputedStyle(el);
+          return { family: cs.fontFamily, nums: cs.fontVariantNumeric };
+        });
+      expect(font.family, sel).not.toContain('Mono');
+      expect(font.nums, sel).toContain('tabular-nums');
+    }
+    // 合計對不上：只說差多少，用秒，不把兩個毫秒數並排
+    await expect(trace.locator('[data-at-check]')).toHaveText(
+      '時間：各步驟加起來比這一輪回傳的合計多 0.008 秒。',
+    );
+    await expect(trace.locator('[data-at-check]')).toHaveAttribute('data-at-check', 'mismatch');
+    const outside = await trace.evaluate((root) => {
+      const copy = root.cloneNode(true) as HTMLElement;
+      for (const body of copy.querySelectorAll('.at-step__body')) body.remove();
+      return copy.textContent ?? '';
+    });
+    expect(outside).not.toContain('毫秒');
+    const row = await openStep(trace, '1-9');
+    expect((await row.locator('.at-step__body').textContent())!.match(/毫秒/g)).toHaveLength(1);
+    await expect(row.locator('.at-kv')).toContainText('2.2 秒（2,210 毫秒）');
   });
 
   test('被擋下：那一列寫明擋下，花費照算', async ({ page }) => {
     const trace = await run(page, 'blocked');
     await trace.locator('.at__toggle').click();
     const entry = trace.locator('[data-at-step="1-2"]');
-    await expect(entry.locator('.at-step__title')).toHaveText('入口檢查與分流✗ 擋下');
+    await expect(entry.locator('.at-step__title')).toHaveText('入口檢查與分流');
+    await expect(entry.locator('.at-step__mark')).toHaveText('擋下');
+    await expect(entry).toHaveAttribute('data-node', 'cross');
     await expect(entry.locator('.at-step__out')).toHaveText('擋下這句話，不往下走');
-    await expect(entry.locator('[data-at-num="c"] .at-num__v')).toHaveText('US$0.0005');
+    await expect(entry.locator('[data-at-num="c"]')).toHaveText('US$0.0005');
     await expect(trace.locator('[data-at-step="1-3"] .at-step__out')).toHaveText('沒有記錄這句話');
   });
 
@@ -321,71 +468,107 @@ test.describe('第 1 層：走過的路', () => {
     const trace = await run(page, 'over-budget');
     await expect(trace.locator('.at__row [data-at-total="cost"]')).toHaveText('US$0');
     await trace.locator('.at__toggle').click();
-    await expect(trace.locator('[data-at-step="1-1"] .at-step__title')).toContainText('✗ 擋下');
+    await expect(trace.locator('[data-at-step="1-1"] .at-step__mark')).toHaveText('擋下');
     await expect(trace.locator('[data-at-step="1-1"] .at-step__out')).toContainText('這一輪不呼叫模型');
     for (const id of ['1-2', '1-4']) {
       const row = trace.locator(`[data-at-step="${id}"]`);
-      await expect(row.locator('.at-who__text')).toHaveText('程式');
-      await expect(row.locator('.at-step__rules')).toHaveText('這一步由固定規則決定，沒有呼叫模型。');
-      await expect(row.locator('[data-at-num="c"] .at-num__v')).toHaveText('US$0');
+      await expect(row.locator('.at-step__sum .at-who')).toHaveText('程式');
+      await expect(row.locator('[data-at-tag="rules"]')).toHaveText('固定規則');
+      await expect(row.locator('[data-at-num="c"]')).toHaveText('US$0');
     }
-    await trace.locator('[data-at-step="1-4"] summary').click();
-    const facts = trace.locator('[data-at-step="1-4"] .at-facts').first();
+    // 沒有花費的那一輪不畫佔比
+    await expect(trace.locator('.at-split')).toHaveCount(0);
+    await expect(trace.locator('.at-total__usage')).toContainText('模型呼叫 0 次');
+    const facts = (await openStep(trace, '1-4')).locator('.at-kv');
     await expect(facts).toContainText('固定規則，沒有呼叫模型');
-    await expect(facts).toContainText('US$0');
-    await expect(trace.locator('.at-total')).toContainText('模型呼叫 0 次');
+    await expect(facts).toContainText('由固定規則決定，沒有呼叫模型，花費 US$0');
     await expect(trace.locator('.at-total [data-at-total="cost"]')).toHaveText('US$0');
   });
 });
 
 test.describe('第 2 層：這一步的全部細節', () => {
-  test('模型的步驟：系統提示、原始輸出、token、花費、延遲、模型版本、書裡的程式', async ({ page }) => {
+  test('模型的步驟：兩欄的重點數字、一行算式、收起的原文段落', async ({ page }) => {
     const trace = await run(page, 'shipping');
     await trace.locator('.at__toggle').click();
-    const row = trace.locator('[data-at-step="1-4"]');
-    await expect(row.locator('.at-step__body')).toBeHidden();
-    await row.locator('summary').click();
+    await expect(rowOf(trace, '1-4').locator('.at-step__body')).toBeHidden();
+    const row = await openStep(trace, '1-4');
 
-    // 點兩下就看得到：每一段照順序，原文一字不差
-    await expect(row.locator('.at-sec .at-sec__h > span:first-child')).toHaveText([
+    await expect(row.locator('.at-sec .at-sec__t')).toHaveText([
       '系統提示',
       '放進 context 的文件',
       '對話紀錄',
       '工具定義',
       '原始輸出',
     ]);
+    // 送進模型的四段預設收起，標題列帶 token 數；這一步的結果預設打開
+    for (const key of ['system', 'passages', 'history', 'tools']) {
+      const sec = row.locator(`details[data-at-section="${key}"]`);
+      await expect(sec, key).not.toHaveAttribute('open', /.*/);
+      await expect(sec.locator('.at-paper'), key).toBeHidden();
+    }
+    await expect(row.locator('[data-at-section="system"] .at-sec__tok')).toHaveText('約 74 token');
+    await expect(row.locator('[data-at-section="tools"] .at-sec__tok')).toHaveText('約 944 token');
+    await expect(row.locator('[data-at-section="output"] .at-sec__tok')).toHaveCount(0);
+    await expect(row.locator('[data-at-section="output"] .at-paper')).toBeVisible();
+    // 點標題展開：原文一字不差，放在透視窗那張紙上，沒有框
+    await row.locator('[data-at-section="system"] > summary').click();
+    const system = row.locator('[data-at-section="system"] .at-paper');
+    await expect(system).toBeVisible();
     for (const key of ['system', 'passages', 'history', 'tools', 'output'])
       expect(await row.locator(`[data-at-section="${key}"] .at-paper`).textContent(), key).toBe(
         sectionText('shipping', '1-4', key),
       );
-    await expect(row.locator('[data-at-section="system"] .at-sec__tok')).toHaveText('約 74 token');
-    await expect(row.locator('[data-at-section="output"] .at-sec__tok')).toHaveCount(0);
+    const look = await system.evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.setProperty('background-color', 'var(--color-paper-2)');
+      el.append(probe);
+      const want = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const cs = getComputedStyle(el);
+      return { same: cs.backgroundColor === want, border: cs.borderTopWidth, overflow: cs.overflowY };
+    });
+    expect(look).toEqual({ same: true, border: '0px', overflow: 'auto' });
 
-    const facts = row.locator('.at-facts').first();
+    const facts = row.locator('.at-kv');
     await expect(facts.locator('dt')).toHaveText([
       '誰做的',
       '狀態',
       '模型版本',
-      '輸入 token',
-      '輸出 token',
+      '延遲',
       '其中的推理 token',
       '花費',
-      '延遲',
       '書裡的程式',
+      '決定',
+      '要呼叫的工具',
     ]);
     await expect(facts.locator('dd')).toContainText([
       '模型',
       '完成',
       'gpt-5.5-2026-04-23',
-      '1,220',
-      '96',
+      '2.7 秒（2,740 毫秒）',
       '32',
-      'US$0.0019',
-      '2,740 毫秒',
-      'ch_06/code/xiaoqing.py · agent',
+      '輸入 1,220 + 輸出 96 token，花費 US$0.0019',
+      'ch_06/code/xiaoqing.py',
+      '直接回答',
+      '沒有',
     ]);
     await expect(facts).toContainText('事件沒有帶單價');
+    // 兩欄：短的值並排，算式佔整列而且只有一行
+    const cells = await facts.locator('> div').evaluateAll((list) =>
+      list.map((el) => {
+        const box = el.getBoundingClientRect();
+        return { x: box.x, y: box.y, wide: el.hasAttribute('data-wide') };
+      }),
+    );
+    expect(cells[0]!.y).toBeCloseTo(cells[1]!.y, 0);
+    expect(cells[1]!.x).toBeGreaterThan(cells[0]!.x + 100);
+    expect(cells.filter((c) => !c.wide).every((c) => c.x === cells[0]!.x || c.x === cells[1]!.x)).toBe(true);
+    const formula = facts.locator('dd .at-n', { hasText: '花費 US$0.0019' });
+    expect((await formula.boundingBox())!.height).toBeLessThan(26);
+    // 等寬字只給模型版本、檔案路徑這類識別名稱
     const link = facts.locator('a');
+    await expect(link).toHaveClass(/mono/);
+    await expect(link).toHaveText('ch_06/code/xiaoqing.py');
     await expect(link).toHaveAttribute(
       'href',
       'https://github.com/jieyao-MilestoneHub/agent-book/blob/main/ch_06/code/xiaoqing.py',
@@ -393,11 +576,58 @@ test.describe('第 2 層：這一步的全部細節', () => {
     await expect(link).toHaveAttribute('rel', 'noopener');
   });
 
+  test('手機：展開一步，細節整片滑出；「回到過程」和 Esc 收起，視窗不關', async ({ page }) => {
+    test.skip(!isSheet(page), '桌機的側欄就地展開');
+    const trace = await run(page, 'shipping');
+    await trace.locator('.at__toggle').click();
+    const row = await openStep(trace, '1-4');
+    const body = row.locator('.at-step__body');
+    const back = row.locator('[data-at-back]');
+    // 蓋住整個視窗
+    const sheet = (await body.boundingBox())!;
+    const panel = (await page.locator(SEL.panel).boundingBox())!;
+    expect(Math.abs(sheet.x - panel.x)).toBeLessThan(1);
+    expect(Math.abs(sheet.width - panel.width)).toBeLessThan(1);
+    expect(sheet.y - panel.y).toBeLessThan(4);
+    expect(Math.abs(sheet.y + sheet.height - (panel.y + panel.height))).toBeLessThan(1);
+    await expect(back).toHaveText('回到過程');
+    await expect(back).toBeFocused();
+    await expect(row.locator('.at-sheet__title')).toHaveText('模型寫回答');
+    // 用鍵盤：Esc 只收這一層
+    await page.keyboard.press('Escape');
+    await expect(body).toBeHidden();
+    await expect(page.locator(SEL.panel)).toHaveAttribute('data-open', 'true');
+    await expect(row.locator('> details > summary')).toBeFocused();
+    // 再開另一步，用按鈕回來
+    const other = await openStep(trace, '1-3');
+    await expect(body).toBeHidden();
+    await other.locator('[data-at-back]').click();
+    await expect(other.locator('.at-step__body')).toBeHidden();
+    await expect(other.locator('> details > summary')).toBeFocused();
+    await expect(trace.locator('.at__steps')).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('桌機：側欄裡就地展開，沒有「回到過程」', async ({ page }) => {
+    test.skip(isSheet(page), '手機是整片滑出');
+    const trace = await run(page, 'shipping');
+    await trace.locator('.at__toggle').click();
+    const a = await openStep(trace, '1-3');
+    const b = await openStep(trace, '1-4');
+    await expect(a.locator('.at-step__body')).toBeVisible();
+    await expect(b.locator('[data-at-back]')).toBeHidden();
+    // 細節跟每一列的內容對齊，留在側欄裡
+    const panel = (await page.locator(SEL.panel).boundingBox())!;
+    const body = (await b.locator('.at-step__body').boundingBox())!;
+    const title = (await b.locator('.at-step__head').boundingBox())!;
+    expect(Math.abs(body.x - title.x)).toBeLessThan(1);
+    expect(body.x + body.width).toBeLessThanOrEqual(panel.x + panel.width);
+  });
+
   test('找資料的步驟：問句切出的詞、放進 context 的原文、全部片段的排名', async ({ page }) => {
     const trace = await run(page, 'shipping');
     await trace.locator('.at__toggle').click();
-    const row = trace.locator('[data-at-step="1-3"]');
-    await row.locator('summary').click();
+    const row = await openStep(trace, '1-3');
     await expect(row.locator('.at-toks li')).toHaveText(['運費', '費多', '多少']);
     await expect(row.locator('.at-rank caption')).toHaveText('全部 3 段的排名');
     const lines = row.locator('.at-rank tbody tr');
@@ -419,14 +649,15 @@ test.describe('第 2 層：這一步的全部細節', () => {
   test('程式的步驟：工具的參數和回傳原文', async ({ page }) => {
     const trace = await run(page, 'return-shoes');
     await trace.locator('.at__toggle').click();
-    const row = trace.locator('[data-at-step="1-5"]');
-    await row.locator('summary').click();
+    const row = await openStep(trace, '1-5');
     for (const key of ['args', 'result'])
       expect(await row.locator(`[data-at-section="${key}"] .at-paper`).textContent()).toBe(
         sectionText('return-shoes', '1-5', key),
       );
-    await expect(row.locator('.at-facts').first()).toContainText('ch_06/code/shop.py · run_tool');
-    await expect(row.locator('.at-facts').first()).toContainText('程式執行，沒有呼叫模型');
+    await expect(row.locator('.at-kv a')).toHaveText('ch_06/code/shop.py');
+    await expect(row.locator('.at-kv')).toContainText('run_tool');
+    await expect(row.locator('.at-kv')).toContainText('程式執行，沒有呼叫模型');
+    await expect(row.locator('.at-kv')).toContainText('沒有呼叫模型，花費 US$0');
   });
 });
 
@@ -434,23 +665,32 @@ test.describe('整段對話：視窗底部的花費列', () => {
   test('合計、今天全站的額度和進度條', async ({ page }) => {
     await run(page, 'shipping');
     const ledger = page.locator(SEL.ledger);
-    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0.0031 · 4.2 秒');
-    await expect(ledger.locator('[data-al="budget"]')).toHaveText('今天全站已用 US$0.3731／1.00');
+    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0.0031，4.2 秒');
+    await expect(ledger.locator('[data-al="budget"]')).toHaveText('今天全站已用 US$0.37／1.00');
     const bar = ledger.locator('progress');
     await expect(bar).toHaveAttribute('aria-label', '今天全站的額度用了多少');
     expect(await bar.evaluate((p: HTMLProgressElement) => [p.value, p.max])).toEqual([0.3731, 1]);
     await expect(ledger.locator('[data-al="fallback"]')).toBeHidden();
+    // 額度是一條跟整列一樣寬的細量表；左邊這段對話，右邊今天全站
+    const sum = (await ledger.locator('.al__sum').boundingBox())!;
+    const meter = (await bar.boundingBox())!;
+    expect(meter.width).toBeGreaterThan(sum.width - 2);
+    expect(meter.height).toBeLessThanOrEqual(6);
+    const left = (await ledger.locator('[data-al="conversation"]').boundingBox())!;
+    const right = (await ledger.locator('[data-al="budget"]').boundingBox())!;
+    expect(left.x).toBeLessThan(right.x);
+    expect(Math.abs(left.y - right.y)).toBeLessThan(2);
   });
 
   test('停在等確認時，合計是到目前為止的步驟；按下確認後換成整輪的合計', async ({ page }) => {
     await ask(page, 'return-shoes');
     const ledger = page.locator(SEL.ledger);
     await expect(page.locator('.at')).toHaveAttribute('data-at-state', 'waiting');
-    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0.0038 · 4.0 秒');
+    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0.0038，4.0 秒');
     await expect(ledger.locator('[data-al="budget"]')).toHaveText('還沒有今天的額度資料');
     await page.locator(SEL.confirmYes).click();
-    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0.0072 · 13.0 秒');
-    await expect(ledger.locator('[data-al="budget"]')).toHaveText('今天全站已用 US$0.4172／1.00');
+    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0.0072，13.0 秒');
+    await expect(ledger.locator('[data-al="budget"]')).toHaveText('今天全站已用 US$0.42／1.00');
   });
 
   test('額度用完：直接說明為什麼現在沒有接模型', async ({ page }) => {
@@ -459,8 +699,9 @@ test.describe('整段對話：視窗底部的花費列', () => {
     await expect(ledger.locator('[data-al="fallback"]')).toHaveText(
       '今天全站的額度用完了。現在沒有接模型，每一步由固定規則決定。',
     );
-    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0 · 0.01 秒');
-    await expect(ledger.locator('[data-al="budget"]')).toHaveText('今天全站已用 US$0.9912／1.00');
+    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('這段對話 US$0，0.01 秒');
+    await expect(ledger.locator('[data-al="budget"]')).toHaveText('今天全站已用 US$0.99／1.00');
+    await expect(ledger.locator('[data-al="fallback"]')).toBeVisible();
     expect(await ledger.locator('progress').evaluate((p: HTMLProgressElement) => p.value)).toBe(0.9912);
   });
 
@@ -468,7 +709,7 @@ test.describe('整段對話：視窗底部的花費列', () => {
     test(`${name}：下載的 JSON 等於餵進來的事件`, async ({ page }) => {
       await run(page, name);
       const ledger = page.locator(SEL.ledger);
-      await ledger.locator('summary').click();
+      await ledger.locator('.al__sum').click();
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         ledger.locator('[data-al="download"]').click(),
@@ -501,6 +742,7 @@ test.describe('全部展開', () => {
         await page.setViewportSize({ width, height: 780 });
         await run(page, name);
         await expandAll(page);
+        await expect(page.locator('.at-step__body:visible').first()).toBeVisible();
         expect(await overflow(page)).toBeLessThanOrEqual(0);
         const outside = await page.evaluate((limit) => {
           const out: string[] = [];
@@ -527,10 +769,33 @@ test.describe('全部展開', () => {
     await page.keyboard.press('Enter');
     await expect(trace.locator('.at__steps')).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(trace.locator('[data-at-step="1-1"] summary')).toBeFocused();
+    await expect(trace.locator('[data-at-step="1-1"] > details > summary')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(trace.locator('[data-at-step="1-1"] .at-step__body')).toBeVisible();
   });
+
+  for (const name of ['shipping', 'return-shoes', 'over-budget'] as const) {
+    test(`${name}：在視窗裡全部展開，沒有東西跑出視窗、沒有重疊到輸入框`, async ({ page }) => {
+      await run(page, name);
+      await expandAll(page);
+      await expect(page.locator('.at-step__body:visible').first()).toBeVisible();
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      const outside = await page.locator(SEL.panel).evaluate((panel) => {
+        const frame = panel.getBoundingClientRect();
+        const out: string[] = [];
+        for (const el of panel.querySelectorAll('.at *, .al *')) {
+          const box = el.getBoundingClientRect();
+          if (box.width && (box.right > frame.right + 0.5 || box.left < frame.left - 0.5))
+            out.push(`${el.className || el.tagName} ${Math.round(box.left)}–${Math.round(box.right)}`);
+        }
+        return out;
+      });
+      expect(outside).toEqual([]);
+      // 對話區自己不能橫向捲動
+      const log = page.locator(SEL.panel).locator('[role="log"]');
+      expect(await log.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    });
+  }
 
   test('可以點的元素點擊範圍至少 44px 高', async ({ page }) => {
     await run(page, 'return-shoes');
@@ -550,13 +815,13 @@ test.describe('/en/：透視窗自己的標籤沒有中文', () => {
     test(name, async ({ page }) => {
       const trace = await run(page, name, { prefix: '/en' });
       await expandAll(page);
-      // 原文（文件、提示、模型輸出、工具回傳）標了 data-at-raw 或 lang，不算；其餘都是這條線寫的字
+      // 原文（文件、提示、模型輸出、工具回傳）是中文的都標了 lang，不算；其餘都是這條線寫的字
       const leaks = await page.evaluate(() => {
         const out: string[] = [];
         for (const root of document.querySelectorAll('.at, .al')) {
           const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            if (n.parentElement?.closest('[data-at-raw], [lang]:not(html)')) continue;
+            if (n.parentElement?.closest('[lang]:not(html)')) continue;
             if (/[㐀-鿿，。、：；「」（）／]/.test(n.textContent ?? '')) out.push(n.textContent!.trim());
           }
           for (const el of root.querySelectorAll('[aria-label]:not([data-at-raw])'))
@@ -565,9 +830,9 @@ test.describe('/en/：透視窗自己的標籤沒有中文', () => {
         return out;
       });
       expect(leaks).toEqual([]);
-      await expect(trace.locator('.at__toggle')).toHaveText('Steps');
+      await expect(trace.locator('.at__toggle')).toHaveText('Show the steps');
       await expect(trace.locator('.at-total strong')).toHaveText('Total');
-      await expect(trace.locator('.at-who__text').first()).toHaveText('Program');
+      await expect(trace.locator('.at-step__sum .at-who').first()).toHaveText('Program');
     });
   }
 
@@ -575,12 +840,10 @@ test.describe('/en/：透視窗自己的標籤沒有中文', () => {
     const trace = await run(page, 'over-budget', { prefix: '/en' });
     await expect(trace.locator('.at__row [data-at-total="time"]')).toHaveText('0.01 s');
     await trace.locator('.at__toggle').click();
-    await expect(trace.locator('[data-at-step="1-4"] .at-step__rules')).toHaveText(
-      'A fixed rule decided this step. No model was called.',
-    );
+    await expect(trace.locator('[data-at-step="1-4"] [data-at-tag="rules"]')).toHaveText('Fixed rules');
     const ledger = page.locator(SEL.ledger);
-    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('This conversation US$0 · 0.01 s');
-    await expect(ledger.locator('[data-al="budget"]')).toHaveText('Site-wide today US$0.9912 of 1.00');
+    await expect(ledger.locator('[data-al="conversation"]')).toHaveText('This conversation US$0, 0.01 s');
+    await expect(ledger.locator('[data-al="budget"]')).toHaveText('Site-wide today US$0.99 of 1.00');
     await expect(ledger.locator('[data-al="fallback"]')).toHaveText(
       'Today’s site-wide budget is spent. No model is connected now, and fixed rules decide each step.',
     );

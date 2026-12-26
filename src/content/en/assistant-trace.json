@@ -4,9 +4,9 @@
     "ms": "{n} ms",
     "about": "about {n} tokens",
     "listSep": ", ",
-    "sep": " · ",
     "quoteOpen": "“",
-    "quoteClose": "”"
+    "quoteClose": "”",
+    "comma": ", "
   },
   "actor": {
     "program": "Program",
@@ -22,7 +22,7 @@
     "more": "+{n}",
     "moreLabel": "List all {n} things this turn used",
     "allTitle": "Everything this turn used",
-    "toggle": "Steps",
+    "toggle": "Show the steps",
     "running": "Xiao Qing is working on this turn",
     "waiting": "The program has stopped and is waiting for you to confirm",
     "stopped": "This turn did not finish",
@@ -44,22 +44,29 @@
   },
   "ref": {
     "rank": "BM25 rank {rank}, score {score}",
-    "from": "From {doc}",
+    "from": "from {doc}",
     "kb": {
       "shop": "the shop’s own documents",
       "site": "the book guide’s notes"
     },
     "inContext": "The program put this passage into the context word for word.",
-    "toolBy": "The program ran this tool. Below are the arguments it sent and the text it got back."
+    "toolBy": "The program ran this tool. Below are the arguments it sent and the text it got back.",
+    "kbTag": {
+      "shop": "Shop document",
+      "site": "Book guide"
+    },
+    "args": "Arguments",
+    "result": "Result"
   },
   "path": {
     "label": "The steps of this turn"
   },
   "status": {
-    "blocked": "✗ Blocked",
-    "failed": "✗ Failed",
-    "waiting": "… Waiting for you",
-    "declined": "Not now"
+    "blocked": "Blocked",
+    "failed": "Failed",
+    "waiting": "Waiting for you",
+    "declined": "Not now",
+    "retry": "Retry"
   },
   "title": {
     "budget": "Budget check",
@@ -111,14 +118,19 @@
     "input": "{n} tokens in",
     "output": "{n} tokens out",
     "match": "These figures match the sum of the steps.",
-    "mismatch": "{field}: the steps add up to {sum}, and the turn reported {total}.",
+    "mismatch": "{field}: the steps add up to {diff} {dir} than the total this turn reported.",
     "field": {
       "modelCalls": "Model calls",
       "inputTokens": "Tokens in",
       "outputTokens": "Tokens out",
       "costUsd": "Cost",
       "ms": "Time"
-    }
+    },
+    "more": "more",
+    "less": "less",
+    "split": "The cost is split across {n} model calls. The largest is {title}, at {pct}%.",
+    "splitOne": "All of the cost is in {title}.",
+    "splitLabel": "Each model call’s share of this turn’s cost"
   },
   "fact": {
     "actor": "Done by",
@@ -127,14 +139,16 @@
     "model": "Model version",
     "rules": "Fixed rules, no model call",
     "noModel": "Run by the program, no model call",
-    "inputTokens": "Tokens in",
-    "outputTokens": "Tokens out",
     "reasoningTokens": "Of which reasoning tokens",
     "cachedInputTokens": "Of which input tokens read from cache",
     "cost": "Cost",
-    "costNote": "The program worked out this cost from the token counts the API reported. The event carries no unit price, so no sum is shown here.",
     "latency": "Latency",
-    "source": "Code in the book"
+    "source": "Code in the book",
+    "latencyExact": "{secs} ({ms})",
+    "formula": "{input} tokens in + {output} out, cost {cost}",
+    "formulaNote": "The program prices the token counts the API reported. The event carries no unit price.",
+    "formulaNone": "No model call, cost {cost}",
+    "formulaRules": "Decided by fixed rules, no model call, cost {cost}"
   },
   "data": {
     "spentUsd": "Spent today, whole site",
@@ -218,7 +232,7 @@
     "open_station": "add a button to a station"
   },
   "ledger": {
-    "conversation": "This conversation {cost} · {secs}",
+    "conversation": "This conversation {cost}, {secs}",
     "budget": "Site-wide today {spent} of {cap}",
     "noBudget": "No budget figure for today yet",
     "progress": "How much of today’s site-wide budget is spent",
@@ -232,5 +246,14 @@
       "rate-limited": "The backend is getting too many requests and is limiting them. No model is connected now, and fixed rules decide each step.",
       "error": "The backend hit an error. No model is connected now, and fixed rules decide each step."
     }
+  },
+  "tag": {
+    "rules": "Fixed rules"
+  },
+  "axis": {
+    "zero": "0"
+  },
+  "sheet": {
+    "back": "Back to the steps"
   }
 }

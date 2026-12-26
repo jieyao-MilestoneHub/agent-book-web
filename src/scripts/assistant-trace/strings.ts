@@ -30,3 +30,10 @@ export function fillParts(template: string, values: Record<string, string | numb
 
 export const plain = (parts: readonly Part[]): string =>
   parts.map((p) => (typeof p === 'string' ? p : p.raw)).join('');
+
+/**
+ * 原文的語言：事件有帶就用它的。沒帶、而英文頁上出現中文，就標成繁體中文（書的原文），
+ * 螢幕閱讀器才會用對的語言唸。跟視窗（assistant-ui/render.ts）同一條規則。
+ */
+export const langFor = (locale: string, text: string, lang?: string): string | undefined =>
+  lang ?? (locale === 'en' && /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(text) ? 'zh-Hant' : undefined);

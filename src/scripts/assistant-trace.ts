@@ -13,5 +13,5 @@ import { createMountTrace } from './assistant-trace/view-trace';
 
 export const createTraceKit: CreateTraceKit = async (locale) => {
   const strings = await loadStrings(locale);
-  return { mountTrace: createMountTrace(strings), mountLedger: createMountLedger(strings) };
+  return { mountTrace: createMountTrace(strings, locale), mountLedger: createMountLedger(strings) };
 };

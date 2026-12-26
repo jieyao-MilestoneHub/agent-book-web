@@ -8,7 +8,7 @@ import hans from '../../../src/content/zh-hans/assistant-trace.json';
 import zh from '../../../src/content/zh-hant/assistant-trace.json';
 import type { FallbackReason, SectionKey, StepKind, StepStatus } from '../../../src/lib/assistant/types';
 import { loadStrings } from '../../../src/scripts/assistant-trace/load';
-import { fill, fillParts, plain } from '../../../src/scripts/assistant-trace/strings';
+import { fill, fillParts, langFor, plain } from '../../../src/scripts/assistant-trace/strings';
 
 function strings(value: unknown, path = ''): { path: string; text: string }[] {
   if (typeof value === 'string') return [{ path, text: value }];
@@ -147,5 +147,18 @@ describe('填字', () => {
     });
     expect(parts).toEqual(['前 2 段：', { raw: 'A' }, '、', { raw: 'B', lang: 'en' }, '。']);
     expect(plain(parts)).toBe('前 2 段：A、B。');
+  });
+});
+
+describe('原文的語言', () => {
+  it('事件有帶就用它的；英文頁上沒標的中文標成繁體中文；其餘不標', () => {
+    expect(langFor('en', '運費說明・運費')).toBe('zh-Hant');
+    expect(langFor('en', '運費說明', 'ja')).toBe('ja');
+    // 只有全形標點的原文（工具清單用頓號隔開）也算中文
+    expect(langFor('en', 'get_order、get_shipping')).toBe('zh-Hant');
+    expect(langFor('en', '{"order":"QY2611110146"}')).toBeUndefined();
+    expect(langFor('zh-hant', '運費說明・運費')).toBeUndefined();
+    expect(langFor('zh-hans', '運費說明・運費')).toBeUndefined();
+    expect(langFor('zh-hant', 'shipping', 'en')).toBe('en');
   });
 });

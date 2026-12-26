@@ -2,7 +2,7 @@
 import type { MountLedger } from '../../lib/assistant/contract';
 import type { AssistantEvent } from '../../lib/assistant/types';
 import { h } from '../dom';
-import { secs, usd, usdCap } from './format';
+import { secs, usd, usdCap, usdCents } from './format';
 import { ledgerOf } from './ledger-model';
 import { fill, type Strings } from './strings';
 
@@ -13,8 +13,8 @@ export function createMountLedger(S: Strings): MountLedger {
   return (container) => {
     let events: AssistantEvent[] = [];
     const why = h('p', { class: 'al__why', 'data-al': 'fallback', hidden: true });
-    const conversation = h('span', { class: 'al__conv', 'data-al': 'conversation' });
-    const budget = h('span', { 'data-al': 'budget' });
+    const conversation = h('span', { class: 'al__conv at-n', 'data-al': 'conversation' });
+    const budget = h('span', { class: 'al__day at-n', 'data-al': 'budget' });
     const bar = h('progress', { class: 'al__bar', max: '1', value: '0', 'aria-label': L.progress });
     const download = h('button', { type: 'button', class: 'linkbtn', 'data-al': 'download' }, L.download);
     container.replaceChildren(
@@ -28,9 +28,9 @@ export function createMountLedger(S: Strings): MountLedger {
           h(
             'summary',
             { class: 'al__sum' },
-            conversation,
-            h('span', { class: 'al__day' }, budget, bar),
+            h('span', { class: 'al__line' }, conversation, budget),
             h('span', { class: 'at-chev', 'aria-hidden': 'true' }),
+            bar,
           ),
           h(
             'div',
@@ -57,9 +57,15 @@ export function createMountLedger(S: Strings): MountLedger {
 
     const render = () => {
       const model = ledgerOf(events);
-      conversation.textContent = fill(L.conversation, { cost: usd(model.costUsd), secs: secs(S, model.ms) });
+      // 只有花費用粗體：整句照字串的順序，金額那一段另外包起來
+      const [before = '', after = ''] = L.conversation.split('{cost}');
+      conversation.replaceChildren(
+        before,
+        h('strong', {}, usd(model.costUsd)),
+        fill(after, { secs: secs(S, model.ms) }),
+      );
       budget.textContent = model.budget
-        ? fill(L.budget, { spent: usd(model.budget.spentUsd), cap: usdCap(model.budget.capUsd) })
+        ? fill(L.budget, { spent: usdCents(model.budget.spentUsd), cap: usdCap(model.budget.capUsd) })
         : L.noBudget;
       bar.hidden = !model.budget;
       if (model.budget) {

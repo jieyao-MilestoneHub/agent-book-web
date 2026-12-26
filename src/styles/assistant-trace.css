@@ -1,15 +1,27 @@
+/* Hallmark · redesign: full · scope: component · system: the project's tokens.css (locked) · built: the project · signature: one time axis shared by every step */
+/* critique: the receipt gives its room to the document name; the steps hang on one rail; time is the only chart */
+/* answered 23 · .at-wf__bar is a 6px-high mark on the time axis, not a viewport-scale fill */
+/* waive scaffold · tokens.css and base.css are shared files this line may not write, so the project's own tokens stand in */
+
 /* 透視窗（收據列、過程、花費列）的樣式：trace 線負責。
- * 收起來只有一行（44px）；紙的畫法跟站頁「送進模型的那張紙」（site.css 的 .paper）一樣。 */
+ * 收起來只有一行（44px）。間距、髮絲線、標籤、次要文字色跟外殼（assistant.css）用同一組 token：
+ * 髮絲線 --rule-hair + --color-rule，標籤是髮絲墨色框 + --radius-card，小字 --text-xs，次要色 --color-muted。 */
 
 .at,
 .al {
+  /* 軌道那一欄的寬度，以及軌道和內容之間的距離 */
+  --at-rail: var(--space-md);
+  --at-gap: var(--space-xs);
+  --at-indent: calc(var(--at-rail) + var(--at-gap));
+  /* 秒數、花費、箭頭三欄的寬度：每一列和合計列共用，數字才對得齊 */
+  --at-col-t: 4em;
+  --at-col-c: 5.4em;
+  --at-col-chev: 0.6em;
   color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  line-height: 1.5;
+  font: 400 var(--text-xs) / 1.5 var(--font-body);
 }
 .at {
   position: relative;
-  container-type: inline-size;
 }
 .at [hidden],
 .al [hidden] {
@@ -17,7 +29,23 @@
 }
 .at p,
 .al p {
+  max-width: none;
   margin: 0;
+}
+/* 數字：內文字體，等寬數字。等寬字（.mono）只給程式碼、JSON 和檔案路徑 */
+.at-n {
+  font-variant-numeric: tabular-nums;
+}
+.at-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.at .mono {
+  font-size: 0.92em;
 }
 
 /* ---------- 第 0 層：收據列 ---------- */
@@ -27,8 +55,8 @@
   align-items: center;
   gap: var(--space-xs);
   min-height: 44px;
-  /* 「看過程」疊在這一行的右端，寬度由腳本量好寫進來 */
-  padding-inline-end: calc(var(--at-toggle-w, 5em) + var(--space-xs));
+  /* 右端 44px 留給「看過程」的箭頭 */
+  padding-inline-end: 44px;
   white-space: nowrap;
 }
 .at__lead {
@@ -40,6 +68,15 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* 「參考了」只在標籤全部放得下、還有位置時才擺出來；其餘時候留給螢幕閱讀器 */
+.at:not([data-at-lead='show']) .at__lead[data-none='false'],
+.at:is([data-at-state='running'], [data-at-state='waiting']) .at__lead[data-none='false'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .at__chips,
 .at__all,
@@ -84,17 +121,21 @@
 .at-chip--more {
   min-width: 44px;
 }
+/* 標籤的樣子跟外殼的來源標籤（.aq-source）一樣：髮絲墨色框、小圓角 */
+.at-chip__pill,
+.at-tag {
+  border: var(--rule-hair) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  white-space: nowrap;
+}
 .at-chip__pill {
   display: block;
   max-width: 100%;
   overflow: hidden;
   padding: var(--space-3xs) var(--space-xs);
-  border: var(--rule-hair) solid var(--color-note);
-  border-radius: var(--radius-card);
   background: var(--color-paper);
   color: var(--color-ink);
   text-overflow: ellipsis;
-  white-space: nowrap;
   transition: background-color var(--dur-short) var(--ease-out);
 }
 /* 工具的標籤用虛線框，跟文件的標籤分開，不只靠顏色 */
@@ -106,35 +147,53 @@
   background: var(--color-paper-3);
 }
 .at-chip[aria-expanded='true'] .at-chip__pill {
-  border-color: var(--color-ink);
   border-style: solid;
   box-shadow: inset 0 calc(-1 * var(--rule-line)) 0 var(--color-ink);
 }
 .at-chip:focus-visible,
 .at__toggle:focus-visible,
 .at-step__sum:focus-visible,
+.at-sec__h:focus-visible,
 .at-paper:focus-visible,
-.at-facts a:focus-visible,
+.at-back:focus-visible,
+.at-kv a:focus-visible,
 .al__sum:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: -3px;
 }
+/* 按下去的那一下：往下一點，跟全站的按鈕一樣 */
+.at-chip:active .at-chip__pill,
+.at__toggle:active > .at-chev,
+.at-back:active,
+.at-step__sum:active .at-step__title,
+.at-sec__h:active > .at-sec__t,
+.al__sum:active > .al__line {
+  translate: 0 1px;
+}
 .at__nums {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: baseline;
   gap: var(--space-xs);
-  min-width: 0;
   margin-inline-start: auto;
   color: var(--color-ink);
+}
+.at__cost {
+  font-weight: 700;
+}
+/* 進行中：這一行讓給「現在走到哪一步」，標籤縮到剩第一顆 */
+.at:is([data-at-state='running'], [data-at-state='waiting']) .at__nums {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.at:is([data-at-state='running'], [data-at-state='waiting']) .at__chips {
+  flex: 0 1 auto;
 }
 .at__status {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.at__cost:not([hidden]) + .at__time::before {
-  content: '· ';
 }
 .at__toggle {
   position: absolute;
@@ -142,17 +201,21 @@
   inset-inline-end: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  min-height: 44px;
-  padding-inline: var(--space-2xs);
+  justify-content: flex-end;
+  width: 44px;
+  height: 44px;
+  padding-inline-end: var(--space-2xs);
+  border-radius: var(--radius-card);
   color: var(--color-accent);
-  font-weight: 700;
-  white-space: nowrap;
   cursor: pointer;
   list-style: none;
 }
+.at__toggle:hover {
+  color: var(--color-accent-2);
+}
 .at__toggle::-webkit-details-marker,
 .at-step__sum::-webkit-details-marker,
+.at-sec__h::-webkit-details-marker,
 .al__sum::-webkit-details-marker {
   display: none;
 }
@@ -170,229 +233,366 @@ details[open] > summary > .at-chev {
   margin-block: 0.2em 0;
   transform: rotate(-135deg);
 }
+.at__toggle > .at-chev {
+  width: 0.6em;
+  height: 0.6em;
+}
 
-/* 點標籤後就地展開的那一段 */
+/* 點標籤後就地展開的那一段：用全站那張紙（.paper、.line） */
 .at__ref {
-  padding-block: var(--space-xs) var(--space-sm);
-  border-top: var(--rule-hair) solid var(--color-rule);
+  padding-block-end: var(--space-sm);
+}
+.at__ref .paper {
+  margin: 0;
+}
+.at__ref .line {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  white-space: pre-wrap;
 }
 .at-ref__name {
+  padding-block-end: var(--space-2xs);
   color: var(--color-ink);
-  font-size: var(--text-sm);
   font-weight: 700;
 }
 .at-ref__code {
   font-weight: 400;
 }
-.at-ref__note,
 .at-ref__meta {
-  color: var(--color-muted);
+  margin-top: var(--space-2xs);
+  color: var(--color-ink-2);
 }
 .at-ref__note {
-  margin-top: var(--space-2xs);
+  color: var(--color-muted);
 }
-
-/* 一張紙：原文一字不差，長的在紙裡面捲動 */
-.at-paper {
-  max-height: 16em;
+.at__all {
   margin-top: var(--space-2xs);
-  padding: var(--space-xs) var(--space-sm);
-  overflow: auto;
-  border: 1.5px solid var(--color-ink);
-  border-radius: var(--radius-card);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font: 400 var(--text-sm) / 1.6 var(--font-body);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
 }
 
 /* ---------- 第 1 層：走過的路 ---------- */
 
+.at__road {
+  padding-block: var(--space-2xs) var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+/* 時間軸的兩端：所有步驟的橫條都畫在這條軸上 */
+.at-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-inline-start: var(--at-indent);
+  color: var(--color-muted);
+}
 .at__steps {
   margin: 0;
   padding: 0;
-  border-top: var(--rule-hair) solid var(--color-rule);
   list-style: none;
 }
 .at__steps > li {
-  border-bottom: var(--rule-hair) solid var(--color-rule);
+  --at-node-y: calc(var(--space-xs) + 0.75em);
+  position: relative;
+}
+/* 軌道：每一步的節點上面一段、下面一段，第一步和最後一步各少一段 */
+.at__steps > li::before,
+.at__steps > li::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--at-rail) / 2 - var(--rule-line) / 2);
+  border-inline-start: var(--rule-line) solid var(--color-rule);
+}
+.at__steps > li::before {
+  inset-block-start: 0;
+  height: var(--at-node-y);
+}
+.at__steps > li::after {
+  inset-block: var(--at-node-y) 0;
+}
+.at__steps > li:first-child::before,
+.at__steps > li:last-child::after {
+  display: none;
+}
+/* 被擋下的那一步之後，路是斷的 */
+.at__steps > li:is([data-status='blocked'], [data-status='failed'])::after,
+.at__steps > li:is([data-status='blocked'], [data-status='failed']) + li::before {
+  border-inline-start-style: dotted;
 }
 .at-step__sum {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: var(--at-rail) minmax(0, 1fr) var(--at-col-t) var(--at-col-c) var(--at-col-chev);
   align-items: start;
-  gap: 0 var(--space-xs);
+  gap: 0 var(--at-gap);
   min-height: 44px;
-  /* 左右留一點：旋轉的菱形和箭頭不會貼到邊 */
-  padding: var(--space-xs) var(--space-2xs);
+  padding-block: var(--space-xs);
   cursor: pointer;
   list-style: none;
 }
-.at-step__sum:hover {
-  background: var(--color-paper-2);
+.at-step__sum:hover .at-step__title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
-.at-who {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  color: var(--color-ink);
-  font-weight: 700;
-}
-/* 程式是空心圓，模型是實心菱形 */
-.at-who__shape {
-  flex: none;
-  width: 0.6em;
-  height: 0.6em;
+/* 節點：程式是空心圓，模型是實心菱形（跟視窗標題列的 ●、◆ 同一套） */
+.at-node {
+  --at-node-h: 0.8em;
+  z-index: var(--z-base);
+  /* 節點的中心對齊第一行字的中線；標題折成兩行時也不會跑掉 */
+  align-self: start;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 0.8em;
+  height: var(--at-node-h);
+  margin-block-start: calc(0.75em - var(--at-node-h) / 2);
   border: var(--rule-line) solid var(--color-ink);
   border-radius: 50%;
+  background: var(--color-paper);
+  /* 節點周圍留一圈底色，軌道不會貼著它 */
+  box-shadow: 0 0 0 var(--space-3xs) var(--color-paper);
 }
-[data-actor='model'] .at-who__shape {
+[data-node='model'] > .at-step > .at-step__sum > .at-node {
+  --at-node-h: 0.7em;
+  width: 0.7em;
   border-color: var(--color-accent);
   border-radius: 0;
   background: var(--color-accent);
   transform: rotate(45deg);
 }
+/* 請你確認：暫停的兩條直線 */
+[data-node='pause'] > .at-step > .at-step__sum > .at-node {
+  width: 0.75em;
+  border-width: 0 0.25em;
+  border-radius: 0;
+}
+/* 轉真人：實心方塊 */
+[data-node='square'] > .at-step > .at-step__sum > .at-node {
+  border-radius: 0;
+  background: var(--color-ink);
+}
+/* 擋下、失敗、停下來：叉 */
+[data-node='cross'] > .at-step > .at-step__sum > .at-node {
+  --at-node-h: 1em;
+  width: 1em;
+  border: 0;
+  border-radius: 0;
+  color: var(--color-error);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+}
+[data-node='cross'] > .at-step > .at-step__sum > .at-node::before {
+  content: '✕';
+}
+.at-step__head {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.at-who {
+  margin-inline-end: var(--space-xs);
+  color: var(--color-ink-2);
+}
 .at-step__title {
   color: var(--color-ink);
   font-weight: 700;
-  overflow-wrap: anywhere;
 }
-.at-step__mark {
+.at-tag {
+  display: inline-block;
   margin-inline-start: var(--space-xs);
+  padding: 0 var(--space-2xs);
+  color: var(--color-ink-2);
+  font-weight: 400;
+}
+.at-tag[data-tone='stop'] {
+  border-color: var(--color-error);
   color: var(--color-error);
+}
+.at-tag[data-at-tag='rules'] {
+  border-style: dashed;
+}
+.at-step__t,
+.at-step__c {
+  color: var(--color-ink);
+  text-align: end;
   white-space: nowrap;
-}
-.at-step__out {
-  grid-column: 2 / -1;
-  overflow-wrap: anywhere;
-}
-.at-step__rules {
-  display: block;
-  color: var(--color-muted);
 }
 .at-step__sum > .at-chev {
   margin-block-start: 0.35em;
   color: var(--color-muted);
 }
-.at-num {
-  display: grid;
-  justify-items: end;
-  gap: var(--space-3xs);
-  min-width: 4em;
-  color: var(--color-ink);
+.at-step__out,
+.at-wf {
+  grid-column: 2 / -1;
 }
-.at-num[data-at-num='c'] {
-  min-width: 5.4em;
+.at-step__out {
+  overflow-wrap: anywhere;
 }
-/* 細橫條：這一步佔這一輪的比例。時間在秒數下面，花費在金額下面 */
-.at-bar {
-  width: 100%;
-  height: var(--space-2xs);
-  overflow: hidden;
-  background: var(--color-paper-3);
+/* 瀑布圖的一列：一條髮絲線當軸，上面一段橫條。起點和長度由腳本寫進 --at-start、--at-len */
+.at-wf {
+  position: relative;
+  height: calc(var(--space-2xs) + var(--space-3xs));
+  margin-block-start: var(--space-2xs);
+  background: linear-gradient(var(--color-rule), var(--color-rule)) center / 100% var(--rule-hair) no-repeat;
 }
-.at-bar__fill {
-  display: block;
-  height: 100%;
-  background: var(--color-ink);
-  transform: scaleX(var(--at-t, 0));
-  transform-origin: left;
+.at-wf__bar {
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  transform: translateX(calc(var(--at-start, 0) * 100%)) scaleX(var(--at-len, 0));
+  transform-origin: left center;
   transition: transform var(--dur-long) var(--ease-out);
 }
-[data-at-num='c'] .at-bar__fill {
-  background: var(--color-accent);
-  transform: scaleX(var(--at-c, 0));
+/* 等讀者按確認的那一段不是程式或模型在跑：用斜線，不用實心 */
+[data-kind='confirm'] > .at-step > .at-step__sum .at-wf__bar {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-note) 0 var(--space-3xs),
+    transparent var(--space-3xs) var(--space-2xs)
+  );
 }
+
+/* 合計：秒數和花費對齊上面每一列 */
 .at__totals {
-  padding-block: var(--space-xs);
+  display: grid;
+  gap: var(--space-2xs);
+  margin-inline-start: var(--at-indent);
+  padding-block-start: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
 }
 .at-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--at-col-t) var(--at-col-c) var(--at-col-chev);
+  gap: 0 var(--at-gap);
   color: var(--color-ink);
+  font-weight: 700;
 }
-.at-total strong {
-  margin-inline-end: var(--space-xs);
-}
-.at-total__check {
+.at-total__note {
   color: var(--color-muted);
+}
+/* 花費的佔比：一條依比例分段的橫條，段與段之間留底色的縫 */
+.at-split {
+  display: flex;
+  gap: var(--space-3xs);
+  height: calc(var(--space-2xs) + var(--space-3xs));
+  margin-block-start: var(--space-2xs);
+}
+.at-split__seg {
+  flex: var(--at-share, 0) 1 0;
+  min-width: var(--space-3xs);
+  background: var(--color-accent);
 }
 
 /* ---------- 第 2 層：這一步的全部細節 ---------- */
 
 .at-step__body {
   display: grid;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   min-width: 0;
+  margin-inline-start: var(--at-indent);
   padding-block: var(--space-2xs) var(--space-md);
 }
-.at-facts {
+.at-sheet__head {
+  display: none;
+}
+/* 重點數字：緊湊的兩欄，小標在上、值在下；長的值佔整列 */
+.at-kv {
   display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  gap: var(--space-3xs) var(--space-sm);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2xs) var(--space-sm);
   margin: 0;
 }
-.at-facts dt {
+.at-kv > div {
+  min-width: 0;
+}
+.at-kv > [data-wide] {
+  grid-column: 1 / -1;
+}
+.at-kv dt {
   color: var(--color-muted);
 }
-.at-facts dd {
-  min-width: 0;
+.at-kv dd {
   margin: 0;
   color: var(--color-ink);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.at-facts__note {
+.at-kv__note {
   display: block;
   color: var(--color-muted);
 }
-.at-facts a {
+.at-kv a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  /* 點擊範圍 44px，但不把上下兩列推開 */
+  margin-block: calc(-1 * var(--space-sm));
 }
 .at-sec {
   min-width: 0;
 }
 .at-sec__h {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-sm);
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
   color: var(--color-ink);
   font-weight: 700;
-  text-align: start;
+  cursor: pointer;
+  list-style: none;
+}
+.at-sec__t {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .at-sec__tok {
   flex: none;
   color: var(--color-muted);
   font-weight: 400;
 }
+.at-sec__h > .at-chev {
+  color: var(--color-muted);
+}
+.at-sec__label,
+.at-rank caption {
+  padding-block: var(--space-xs) var(--space-2xs);
+  color: var(--color-ink);
+  font-weight: 700;
+  text-align: start;
+}
+/* 原文：放在透視窗那張紙上，不加框；太長就在紙裡面捲動 */
+.at-paper {
+  max-height: 14em;
+  padding: var(--space-xs) var(--space-sm);
+  overflow: auto;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font: 400 var(--text-sm) / 1.6 var(--font-body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.at-paper.mono {
+  font-family: var(--font-outlier);
+}
 .at-toks {
   flex-wrap: wrap;
-  margin-top: var(--space-2xs);
 }
 .at-toks li {
-  padding: var(--space-3xs) var(--space-xs);
-  border: var(--rule-hair) solid var(--color-rule);
+  padding: 0 var(--space-xs);
   border-radius: var(--radius-card);
+  background: var(--color-paper-2);
   color: var(--color-ink);
 }
 .at-rank {
   width: 100%;
   border-collapse: collapse;
 }
-.at-rank caption {
-  display: table-caption;
-  padding-block-end: var(--space-2xs);
-}
 .at-rank th,
 .at-rank td {
   padding: var(--space-2xs) var(--space-xs) var(--space-2xs) 0;
-  border-bottom: var(--rule-hair) solid var(--color-rule);
   text-align: start;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 .at-rank th {
+  border-bottom: var(--rule-hair) solid var(--color-rule);
   color: var(--color-muted);
   font-weight: 400;
 }
@@ -404,84 +604,138 @@ details[open] > summary > .at-chev {
   color: var(--color-ink);
   font-weight: 700;
 }
-.at-rank__in {
-  display: inline-block;
-  margin-inline-start: var(--space-xs);
-  padding-inline: var(--space-2xs);
-  border: var(--rule-hair) solid var(--color-ink);
-  border-radius: var(--radius-card);
-  font-weight: 400;
-  white-space: nowrap;
+
+/* 手機的抽屜：展開一步，細節整片滑出，蓋住整個視窗；上緣由腳本量好寫進 --at-sheet-top */
+@media (max-width: 40rem) {
+  .at-step[open] > .at-step__body {
+    position: fixed;
+    inset: var(--at-sheet-top, 0px) 0 0;
+    z-index: var(--z-modal);
+    align-content: start;
+    margin: 0;
+    padding: 0 var(--space-md) var(--space-lg);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: var(--rule-line) solid var(--color-ink);
+    background: var(--color-paper);
+    animation: at-sheet var(--dur-short) var(--ease-out);
+  }
+  .at-sheet__head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-raised);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-sm);
+    margin-inline: calc(-1 * var(--space-md));
+    padding-inline: var(--space-md);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    background: var(--color-paper);
+  }
+  .at-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 44px;
+    padding: 0 var(--space-xs) 0 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: 700 var(--text-sm) / 1.4 var(--font-body);
+    cursor: pointer;
+  }
+  .at-back > .at-chev {
+    margin-block-end: 0;
+    margin-inline-start: 0.2em;
+    transform: rotate(135deg);
+  }
+  .at-sheet__title {
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+  }
+}
+@keyframes at-sheet {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-xl));
+  }
 }
 
 /* ---------- 視窗底部的花費列 ---------- */
 
+.al {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
 .al__why {
-  padding-block: var(--space-xs);
+  padding-block-start: var(--space-xs);
   color: var(--color-ink);
-  font-weight: 700;
 }
 .al__sum {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 var(--space-sm);
+  gap: 0 var(--space-2xs);
   min-height: 44px;
-  padding-inline-end: var(--space-2xs);
+  padding-block: var(--space-2xs) var(--space-xs);
   cursor: pointer;
   list-style: none;
 }
-.al__conv {
+/* 左邊這段對話，右邊今天全站；放不下就各佔一行 */
+.al__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2xs);
+}
+.al__conv strong {
   color: var(--color-ink);
-  font-weight: 700;
 }
-.al__day {
-  display: inline-flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: var(--space-xs);
-}
+/* 額度：跟整列一樣寬的細量表 */
 .al__bar {
-  width: 4em;
-  height: var(--space-xs);
-  accent-color: var(--color-accent);
+  grid-column: 1 / -1;
+  width: 100%;
+  height: var(--space-2xs);
+  margin-block-start: var(--space-2xs);
+  border: 0;
+  background: var(--color-paper-3);
+  color: var(--color-accent);
+  appearance: none;
+}
+.al__bar::-webkit-progress-bar {
+  background: var(--color-paper-3);
+}
+.al__bar::-webkit-progress-value {
+  background: var(--color-accent);
+}
+.al__bar::-moz-progress-bar {
+  background: var(--color-accent);
 }
 .al__sum > .at-chev {
   color: var(--color-accent);
 }
 .al__more {
-  padding-block: var(--space-2xs) var(--space-sm);
+  padding-block-end: var(--space-xs);
 }
 .al__note {
   color: var(--color-muted);
 }
 
-/* 「參考了」只留給螢幕閱讀器的兩種情況：進行中（位置讓給現在走到哪一步），以及窄的容器（手機抽屜） */
-.at:is([data-at-state='running'], [data-at-state='waiting']) .at__lead[data-none='false'] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-@container (max-width: 24rem) {
-  .at__lead[data-none='false'] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  /* 結果那一句用整列的寬度 */
-  .at-step__out {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .at-chev,
-  .at-bar__fill,
+  .at-wf__bar,
   .at-chip__pill {
     transition: none;
+  }
+  .at-step[open] > .at-step__body {
+    animation: none;
+  }
+  .at-chip:active .at-chip__pill,
+  .at__toggle:active > .at-chev,
+  .at-back:active,
+  .at-step__sum:active .at-step__title,
+  .at-sec__h:active > .at-sec__t,
+  .al__sum:active > .al__line {
+    translate: none;
   }
 }

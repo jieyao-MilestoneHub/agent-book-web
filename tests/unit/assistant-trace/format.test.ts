@@ -4,11 +4,14 @@ import zh from '../../../src/content/zh-hant/assistant-trace.json';
 import {
   count,
   millis,
+  percent,
   secs,
+  secsDiff,
   secsNumber,
   share,
   usd,
   usdCap,
+  usdCents,
 } from '../../../src/scripts/assistant-trace/format';
 
 describe('金額', () => {
@@ -48,6 +51,23 @@ describe('秒數', () => {
     expect(secs(en, 4204)).toBe('4.2 s');
     expect(millis(zh, 2740)).toBe('2,740 毫秒');
     expect(millis(en, 2740)).toBe('2,740 ms');
+  });
+});
+
+describe('花費列和合計用的寫法', () => {
+  it('額度只寫到分', () => {
+    expect(usdCents(0.3731)).toBe('US$0.37');
+    expect(usdCents(0.9912)).toBe('US$0.99');
+    expect(usdCents(0)).toBe('US$0.00');
+  });
+  it('兩個時間的差用秒寫到小數三位，不並排兩個毫秒數', () => {
+    expect(secsDiff(zh, 8)).toBe('0.008 秒');
+    expect(secsDiff(zh, -5)).toBe('0.005 秒');
+    expect(secsDiff(en, 8)).toBe('0.008 s');
+  });
+  it('百分比四捨五入到整數', () => {
+    expect(percent(0.0024 / 0.0072)).toBe('33');
+    expect(percent(1)).toBe('100');
   });
 });
 

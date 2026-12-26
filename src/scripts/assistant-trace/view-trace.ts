@@ -7,45 +7,73 @@ import {
   costText,
   dataFacts,
   describeStep,
+  nodeOf,
   nowPhrase,
   statusMark,
   stepFacts,
   toolLabel,
   type Fact,
 } from './describe';
-import { count, millis, score, secs, share, usd } from './format';
+import { count, percent, score, secs, secsDiff, usd } from './format';
 import {
+  costSegments,
   emptyTurn,
+  isRetry,
   reconcile,
   reduceTurn,
   shownTotals,
   stopTurn,
+  sumSteps,
+  waterfall,
   type Mismatch,
   type TurnModel,
 } from './model';
-import { fill, fillParts, type Part, type Strings } from './strings';
+import { fill, fillParts, langFor, type Part, type Strings } from './strings';
 
 let serial = 0;
+/** 這一頁的語言：決定沒標語言的原文要不要標成中文。 */
+let pageLocale = 'zh-hant';
+const langOf = (text: string, lang?: string): string | undefined => langFor(pageLocale, text, lang);
+
+/** 手機的抽屜：這個寬度以下，第 2 層整片滑出。跟 assistant.css 的斷點一致。 */
+const SHEET_QUERY = '(max-width: 40rem)';
+/** 瀑布圖上最短的橫條：極短的步驟也看得到一個刻度。 */
+const MIN_BAR = 0.008;
+/** 這幾段是送進模型的整包內容，長，預設收起；其餘是這一步的結果，預設打開。 */
+const FOLDED = new Set<DetailSection['key']>(['system', 'passages', 'history', 'tools']);
 
 /** 事件帶來的原文：標上 data-at-raw，有 lang 就寫上去。 */
 const raw = (text: string, lang?: string, cls?: string): HTMLElement =>
-  h('span', { 'data-at-raw': '', lang, class: cls }, text);
+  h('span', { 'data-at-raw': '', lang: langOf(text, lang), class: cls }, text);
 
 const renderParts = (parts: readonly Part[]): (Node | string)[] =>
   parts.map((p) => (typeof p === 'string' ? p : raw(p.raw, p.lang)));
 
-/** 一張紙：原文一字不差，長的在紙裡面捲動。 */
-const paper = (text: string, label: string, lang?: string): HTMLElement =>
+const chev = (): HTMLElement => h('span', { class: 'at-chev', 'aria-hidden': 'true' });
+
+/** 原文：一字不差，放在透視窗那張紙上；長的在紙裡面捲動。 */
+const paper = (text: string, label: string, lang?: string, code = false): HTMLElement =>
   h(
     'div',
-    { class: 'at-paper', tabindex: '0', role: 'group', 'aria-label': label, 'data-at-raw': '', lang },
+    {
+      class: code ? 'at-paper mono' : 'at-paper',
+      tabindex: '0',
+      role: 'group',
+      'aria-label': label,
+      'data-at-raw': '',
+      lang: langOf(text, lang),
+    },
     text,
   );
 
-function factList(facts: readonly Fact[]): HTMLElement {
-  const dl = h('dl', { class: 'at-facts' });
+const isWide = (fact: Fact): boolean =>
+  fact.wide === true || fact.as === 'verbatim' || fact.value.length > 20 || fact.value.includes('\n');
+
+/** 重點數字：緊湊的兩欄，長的值佔整列。 */
+function factGrid(facts: readonly Fact[]): HTMLElement {
+  const dl = h('dl', { class: 'at-kv' });
   for (const fact of facts) {
-    const cls = fact.as === 'code' ? 'at-facts__v mono' : 'at-facts__v';
+    const cls = fact.as === 'code' ? 'mono' : 'at-n';
     const value = fact.href
       ? h(
           'a',
@@ -56,29 +84,55 @@ function factList(facts: readonly Fact[]): HTMLElement {
         ? raw(fact.value, undefined, cls)
         : h('span', { class: cls }, fact.value);
     dl.append(
-      h('dt', {}, fact.label),
-      h('dd', {}, value, fact.note ? h('span', { class: 'at-facts__note' }, fact.note) : null),
+      h(
+        'div',
+        { 'data-wide': isWide(fact) ? '' : null },
+        // 轉真人摘要的欄位名稱是事件帶來的字，不是這一頁的語言時要標出來
+        h('dt', { lang: langOf(fact.label) }, fact.label),
+        h(
+          'dd',
+          {},
+          value,
+          fact.tail ? ' ' : null,
+          fact.tail ? raw(fact.tail, undefined, 'mono') : null,
+          fact.note ? h('span', { class: 'at-kv__note' }, fact.note) : null,
+        ),
+      ),
     );
   }
   return dl;
 }
 
-function section(S: Strings, sec: DetailSection): HTMLElement {
-  const label = S.section[sec.key];
+/** 一段原文：標題列帶 token 數，點標題收合。 */
+function fold(
+  key: string,
+  title: (Node | string)[],
+  side: string | null,
+  body: HTMLElement,
+  open: boolean,
+): HTMLElement {
   return h(
-    'section',
-    { class: 'at-sec', 'data-at-section': sec.key },
+    'details',
+    { class: 'at-sec', 'data-at-section': key, open },
     h(
-      'p',
+      'summary',
       { class: 'at-sec__h' },
-      h('span', {}, label),
-      sec.tokens === undefined
-        ? null
-        : h('span', { class: 'at-sec__tok' }, fill(S.unit.about, { n: count(sec.tokens) })),
+      h('span', { class: 'at-sec__t' }, title),
+      side ? h('span', { class: 'at-sec__tok at-n' }, side) : null,
+      chev(),
     ),
-    paper(sec.text, label, sec.lang),
+    body,
   );
 }
+
+const section = (S: Strings, sec: DetailSection): HTMLElement =>
+  fold(
+    sec.key,
+    [S.section[sec.key]],
+    sec.tokens === undefined ? null : fill(S.unit.about, { n: count(sec.tokens) }),
+    paper(sec.text, S.section[sec.key], sec.lang),
+    !FOLDED.has(sec.key),
+  );
 
 function rankingTable(S: Strings, step: RetrieveStep): HTMLElement {
   const top = new Set(step.data.top.map((p) => p.name));
@@ -89,7 +143,7 @@ function rankingTable(S: Strings, step: RetrieveStep): HTMLElement {
     h(
       'table',
       { class: 'at-rank' },
-      h('caption', { class: 'at-sec__h' }, fill(R.ranking, { n: step.data.ranking.length })),
+      h('caption', {}, fill(R.ranking, { n: step.data.ranking.length })),
       h(
         'thead',
         {},
@@ -108,14 +162,14 @@ function rankingTable(S: Strings, step: RetrieveStep): HTMLElement {
           h(
             'tr',
             { 'data-top': top.has(row.name) ? 'true' : null },
-            h('td', { class: 'mono' }, String(i + 1)),
+            h('td', { class: 'at-n' }, String(i + 1)),
             h(
               'td',
               {},
               raw(row.name),
-              top.has(row.name) ? h('span', { class: 'at-rank__in' }, R.inContext) : null,
+              top.has(row.name) ? h('span', { class: 'at-tag' }, R.inContext) : null,
             ),
-            h('td', { class: 'mono' }, score(row.score)),
+            h('td', { class: 'at-n' }, score(row.score)),
           ),
         ),
       ),
@@ -129,35 +183,47 @@ function retrieveExtras(S: Strings, step: RetrieveStep): HTMLElement[] {
     h(
       'section',
       { class: 'at-sec', 'data-at-section': 'tokens' },
-      h('p', { class: 'at-sec__h' }, R.tokens),
+      h('p', { class: 'at-sec__label' }, R.tokens),
       h(
         'ul',
         { class: 'at-toks' },
-        step.data.tokens.map((t) => h('li', { class: 'mono', 'data-at-raw': '' }, t)),
+        step.data.tokens.map((t) => h('li', { 'data-at-raw': '', lang: langOf(t) }, t)),
       ),
     ),
     ...step.data.top.map((p) =>
-      h(
-        'section',
-        { class: 'at-sec', 'data-at-section': 'passage' },
-        h(
-          'p',
-          { class: 'at-sec__h' },
-          h('span', {}, renderParts(fillParts(R.passage, { rank: p.rank, name: [{ raw: p.name }] }))),
-          h('span', { class: 'at-sec__tok' }, R.inContext),
-        ),
+      fold(
+        'passage',
+        renderParts(fillParts(R.passage, { rank: p.rank, name: [{ raw: p.name }] })),
+        R.inContext,
         paper(p.text, p.name, p.lang),
+        false,
       ),
     ),
   ];
 }
 
-function stepBody(S: Strings, step: TraceStep): HTMLElement {
+function stepBody(S: Strings, step: TraceStep, title: string): HTMLElement {
   const body = h(
     'div',
     { class: 'at-step__body' },
-    factList(stepFacts(S, step)),
-    factList(dataFacts(S, step)),
+    // 只有手機整片滑出時才看得到的那一列
+    h(
+      'div',
+      { class: 'at-sheet__head' },
+      h(
+        'button',
+        { type: 'button', class: 'at-back', 'data-at-back': '' },
+        h('span', { class: 'at-chev', 'aria-hidden': 'true' }),
+        S.sheet.back,
+      ),
+      h(
+        'p',
+        { class: 'at-sheet__title' },
+        h('span', { class: 'at-who' }, S.actor[step.actor]),
+        h('strong', {}, title),
+      ),
+    ),
+    factGrid([...stepFacts(S, step), ...dataFacts(S, step)]),
   );
   if (step.kind !== 'retrieve') {
     body.append(...step.sections.map((sec) => section(S, sec)));
@@ -177,52 +243,51 @@ function stepBody(S: Strings, step: TraceStep): HTMLElement {
   return body;
 }
 
-const numCell = (text: string, kind: 't' | 'c'): HTMLElement =>
-  h(
-    'span',
-    { class: 'at-num', 'data-at-num': kind },
-    h('span', { class: 'at-num__v mono' }, text),
-    text ? h('span', { class: 'at-bar', 'aria-hidden': 'true' }, h('span', { class: 'at-bar__fill' })) : null,
-  );
-
-function stepRow(S: Strings, step: TraceStep, open: boolean): HTMLLIElement {
+function stepRow(S: Strings, step: TraceStep, open: boolean, retry: boolean): HTMLLIElement {
   const text = describeStep(S, step);
   const mark = statusMark(S, step);
+  const stopped = step.status === 'blocked' || step.status === 'failed';
   const summary = h(
     'summary',
     { class: 'at-step__sum' },
+    h('span', { class: 'at-node', 'aria-hidden': 'true' }),
     h(
       'span',
-      { class: 'at-who' },
-      h('span', { class: 'at-who__shape', 'aria-hidden': 'true' }),
-      h('span', { class: 'at-who__text' }, S.actor[step.actor]),
+      { class: 'at-step__head' },
+      h('span', { class: 'at-who' }, S.actor[step.actor]),
+      h('span', { class: 'at-step__title' }, text.title),
+      mark ? h('span', { class: 'at-tag at-step__mark', 'data-tone': stopped ? 'stop' : null }, mark) : null,
+      retry ? h('span', { class: 'at-tag', 'data-at-tag': 'retry' }, S.status.retry) : null,
+      text.rules ? h('span', { class: 'at-tag', 'data-at-tag': 'rules' }, S.tag.rules) : null,
     ),
-    h(
-      'span',
-      { class: 'at-step__title' },
-      text.title,
-      mark ? h('span', { class: 'at-step__mark' }, mark) : null,
-    ),
-    numCell(secs(S, step.ms), 't'),
-    numCell(costText(step), 'c'),
-    h('span', { class: 'at-chev', 'aria-hidden': 'true' }),
-    h(
-      'span',
-      { class: 'at-step__out' },
-      renderParts(text.outcome),
-      text.rules ? h('span', { class: 'at-step__rules' }, S.outcome.rules) : null,
-    ),
+    h('span', { class: 'at-n at-step__t', 'data-at-num': 't' }, secs(S, step.ms)),
+    h('span', { class: 'at-n at-step__c', 'data-at-num': 'c' }, costText(step)),
+    chev(),
+    h('span', { class: 'at-step__out' }, renderParts(text.outcome)),
+    h('span', { class: 'at-wf', 'aria-hidden': 'true' }, h('span', { class: 'at-wf__bar' })),
   );
   return h(
     'li',
-    { 'data-at-step': step.id, 'data-actor': step.actor, 'data-kind': step.kind, 'data-status': step.status },
-    h('details', { class: 'at-step', open }, summary, stepBody(S, step)),
+    {
+      'data-at-step': step.id,
+      'data-actor': step.actor,
+      'data-kind': step.kind,
+      'data-status': step.status,
+      'data-node': nodeOf(step),
+    },
+    h('details', { class: 'at-step', open }, summary, stepBody(S, step, text.title)),
   );
 }
 
+/** 合計對不上時只說差多少：時間用秒，其餘用各自的單位。 */
 const mismatchText = (S: Strings, m: Mismatch): string => {
-  const show = (n: number) => (m.field === 'ms' ? millis(S, n) : m.field === 'costUsd' ? usd(n) : count(n));
-  return fill(S.totals.mismatch, { field: S.totals.field[m.field], sum: show(m.sum), total: show(m.total) });
+  const gap = Math.abs(m.sum - m.total);
+  const diff = m.field === 'ms' ? secsDiff(S, gap) : m.field === 'costUsd' ? usd(gap) : count(gap);
+  return fill(S.totals.mismatch, {
+    field: S.totals.field[m.field],
+    dir: m.sum > m.total ? S.totals.more : S.totals.less,
+    diff,
+  });
 };
 
 class Controller {
@@ -231,10 +296,11 @@ class Controller {
   private readonly lead = h('span', { class: 'at__lead' });
   private readonly chips = h('ul', { class: 'at__chips' });
   private readonly status = h('span', { class: 'at__status', role: 'status' });
-  private readonly cost = h('span', { class: 'at__cost mono', 'data-at-total': 'cost' });
-  private readonly time = h('span', { class: 'at__time mono', 'data-at-total': 'time' });
+  private readonly cost = h('span', { class: 'at__cost at-n', 'data-at-total': 'cost' });
+  private readonly time = h('span', { class: 'at__time at-n', 'data-at-total': 'time' });
   private readonly ref = h('div', { class: 'at__ref', id: `${this.id}-ref`, hidden: true });
   private readonly toggle = h('summary', { class: 'at__toggle' });
+  private readonly axisEnd = h('span', { class: 'at-n' });
   private readonly list = h('ol', { class: 'at__steps' });
   private readonly totals = h('div', { class: 'at__totals' });
   private readonly root: HTMLElement;
@@ -250,10 +316,9 @@ class Controller {
 
   constructor(S: Strings, container: HTMLElement) {
     this.S = S;
-    this.toggle.append(
-      h('span', {}, S.receipt.toggle),
-      h('span', { class: 'at-chev', 'aria-hidden': 'true' }),
-    );
+    // 收起時只露一個箭頭；文字留給螢幕閱讀器和滑鼠停留時的提示
+    this.toggle.title = S.receipt.toggle;
+    this.toggle.append(h('span', { class: 'at-sr' }, S.receipt.toggle), chev());
     this.list.setAttribute('aria-label', S.path.label);
     this.root = h(
       'div',
@@ -266,16 +331,72 @@ class Controller {
         h('span', { class: 'at__nums' }, this.status, this.cost, this.time),
       ),
       this.ref,
-      h('details', { class: 'at__path' }, this.toggle, this.list, this.totals),
+      h(
+        'details',
+        { class: 'at__path' },
+        this.toggle,
+        h(
+          'div',
+          { class: 'at__road' },
+          h(
+            'p',
+            { class: 'at-axis', 'aria-hidden': 'true' },
+            h('span', { class: 'at-n' }, S.axis.zero),
+            this.axisEnd,
+          ),
+          this.list,
+          this.totals,
+        ),
+      ),
     );
     container.replaceChildren(this.root);
-    if (typeof ResizeObserver !== 'undefined') {
-      // 「看過程」疊在第一行右端：把它的寬度告訴那一行，留出位置
-      new ResizeObserver(() =>
-        this.root.style.setProperty('--at-toggle-w', `${this.toggle.offsetWidth}px`),
-      ).observe(this.toggle);
-      new ResizeObserver(() => this.fit()).observe(this.chips);
-    }
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fit()).observe(this.chips);
+
+    // 手機：展開一步就整片滑出，同時只開一步
+    this.list.addEventListener(
+      'toggle',
+      (event) => {
+        const details = event.target;
+        if (!(details instanceof HTMLDetailsElement) || !details.classList.contains('at-step')) return;
+        if (!details.open || !this.sheet()) return;
+        for (const other of this.list.querySelectorAll<HTMLDetailsElement>('details.at-step[open]'))
+          if (other !== details) other.open = false;
+        this.placeSheet();
+        details.querySelector<HTMLElement>('[data-at-back]')?.focus();
+      },
+      true,
+    );
+    this.list.addEventListener('click', (event) => {
+      const back = (event.target as Element).closest('[data-at-back]');
+      if (back) this.closeStep(back.closest<HTMLDetailsElement>('details.at-step'));
+    });
+    // Esc 只收這一層，不關整個視窗（視窗的程式看到 defaultPrevented 就不動）
+    this.list.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.isComposing || !this.sheet()) return;
+      const open = (event.target as Element).closest<HTMLDetailsElement>('details.at-step[open]');
+      if (!open || !(event.target as Element).closest('.at-step__body')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeStep(open);
+    });
+    if (typeof window !== 'undefined') window.addEventListener('resize', () => this.placeSheet());
+  }
+
+  private sheet(): boolean {
+    return typeof matchMedia !== 'undefined' && matchMedia(SHEET_QUERY).matches;
+  }
+
+  /** 整片滑出的那一層要蓋住視窗：量視窗的上緣寫進自訂屬性，不寫死高度。 */
+  private placeSheet(): void {
+    const dialog = this.root.closest('dialog');
+    const top = dialog ? dialog.getBoundingClientRect().top + dialog.clientTop : 0;
+    this.root.style.setProperty('--at-sheet-top', `${Math.max(0, top)}px`);
+  }
+
+  private closeStep(details: HTMLDetailsElement | null): void {
+    if (!details) return;
+    details.open = false;
+    details.querySelector<HTMLElement>('summary')?.focus();
   }
 
   /** 按下確認後視窗另開了一個容器：整張透視窗搬過去，接著同一輪往下畫。 */
@@ -296,7 +417,13 @@ class Controller {
 
   private upsert(step: TraceStep): void {
     const old = this.rows.get(step.id);
-    const row = stepRow(this.S, step, old?.querySelector('details')?.open ?? false);
+    const index = this.model.steps.findIndex((s) => s.id === step.id);
+    const row = stepRow(
+      this.S,
+      step,
+      old?.querySelector('details')?.open ?? false,
+      isRetry(this.model.steps, index),
+    );
     if (old) old.replaceWith(row);
     else this.list.append(row);
     this.rows.set(step.id, row);
@@ -306,7 +433,7 @@ class Controller {
     const { S, model } = this;
     const { phase } = model;
     this.root.dataset['atState'] = phase;
-    const { totals, partial } = shownTotals(model);
+    const { totals } = shownTotals(model);
 
     // 標籤
     this.refs = collectRefs(model.steps);
@@ -336,39 +463,76 @@ class Controller {
     this.time.hidden = phase === 'waiting' || phase === 'idle';
     if (final) this.time.textContent = secs(S, totals.ms);
     this.clock(running);
+    this.fit();
 
-    // 每一列的橫條：這一步佔這一輪的比例
-    for (const step of model.steps) {
-      const row = this.rows.get(step.id);
-      row?.style.setProperty('--at-t', String(share(step.ms, totals.ms)));
-      row?.style.setProperty('--at-c', String(share(step.costUsd ?? 0, totals.costUsd)));
+    // 瀑布圖：每一步的橫條在同一條時間軸上，起點是它開始的時間
+    for (const span of waterfall(model.steps, totals.ms, MIN_BAR)) {
+      const row = this.rows.get(span.id);
+      row?.style.setProperty('--at-start', span.start.toFixed(4));
+      row?.style.setProperty('--at-len', span.len.toFixed(4));
     }
+    this.axisEnd.textContent = secs(S, Math.max(totals.ms, sumSteps(model.steps).ms));
+    this.renderTotals();
+  }
 
-    // 合計與核對
-    const sep = S.unit.sep;
+  /** 合計：秒數和花費對齊上面每一列的欄位，下面是模型呼叫與 token，再來是花費的佔比和核對。 */
+  private renderTotals(): void {
+    const { S, model } = this;
+    const { totals, partial } = shownTotals(model);
     const line = h(
       'p',
       { class: 'at-total' },
-      h('strong', {}, partial ? S.totals.partial : S.totals.label),
-      h('span', { 'data-at-total': 'calls' }, fill(S.totals.calls, { n: count(totals.modelCalls) })),
-      sep,
-      h('span', { 'data-at-total': 'input' }, fill(S.totals.input, { n: count(totals.inputTokens) })),
-      sep,
-      h('span', { 'data-at-total': 'output' }, fill(S.totals.output, { n: count(totals.outputTokens) })),
-      sep,
-      h('span', { class: 'mono', 'data-at-total': 'cost' }, usd(totals.costUsd)),
-      sep,
-      h('span', { class: 'mono', 'data-at-total': 'time' }, secs(S, totals.ms)),
+      h('strong', { class: 'at-total__label' }, partial ? S.totals.partial : S.totals.label),
+      h('span', { class: 'at-n at-step__t', 'data-at-total': 'time' }, secs(S, totals.ms)),
+      h('span', { class: 'at-n at-step__c', 'data-at-total': 'cost' }, usd(totals.costUsd)),
     );
-    const diffs = reconcile(model);
-    const check = partial
-      ? null
-      : h(
+    const usage = h(
+      'p',
+      { class: 'at-total__usage' },
+      h('span', { 'data-at-total': 'calls' }, fill(S.totals.calls, { n: count(totals.modelCalls) })),
+      S.unit.comma,
+      h('span', { 'data-at-total': 'input' }, fill(S.totals.input, { n: count(totals.inputTokens) })),
+      S.unit.comma,
+      h('span', { 'data-at-total': 'output' }, fill(S.totals.output, { n: count(totals.outputTokens) })),
+    );
+    const out: HTMLElement[] = [line, usage];
+
+    // 花費的佔比：一條依比例分段的橫條，每一段是一次有花費的步驟
+    const segments = costSegments(model.steps);
+    if (segments.length) {
+      const bar = h('div', { class: 'at-split', role: 'img', 'aria-label': S.totals.splitLabel });
+      let top = segments[0];
+      for (const seg of segments) {
+        const el = h('span', { class: 'at-split__seg', 'data-at-seg': seg.id });
+        el.style.setProperty('--at-share', seg.share.toFixed(4));
+        bar.append(el);
+        if (top && seg.share > top.share) top = seg;
+      }
+      const step = model.steps.find((s) => s.id === top?.id);
+      const title = step ? `${S.unit.quoteOpen}${describeStep(S, step).title}${S.unit.quoteClose}` : '';
+      out.push(
+        bar,
+        h(
           'p',
-          { class: 'at-total__check', 'data-at-check': diffs.length ? 'mismatch' : 'match' },
+          { class: 'at-total__note', 'data-at-split': String(segments.length) },
+          segments.length === 1
+            ? fill(S.totals.splitOne, { title })
+            : fill(S.totals.split, { n: segments.length, title, pct: percent(top?.share ?? 0) }),
+        ),
+      );
+    }
+
+    if (!partial) {
+      const diffs = reconcile(model);
+      out.push(
+        h(
+          'p',
+          { class: 'at-total__note', 'data-at-check': diffs.length ? 'mismatch' : 'match' },
           diffs.length ? diffs.map((m) => mismatchText(S, m)).join(' ') : S.totals.match,
-        );
-    this.totals.replaceChildren(line, ...(check ? [check] : []));
+        ),
+      );
+    }
+    this.totals.replaceChildren(...out);
   }
 
   private clock(running: boolean): void {
@@ -431,7 +595,7 @@ class Controller {
         'aria-controls': this.ref.id,
         'aria-label': fill(this.S.receipt.moreLabel, { n: this.refs.length }),
       },
-      h('span', { class: 'at-chip__pill mono' }, fill(this.S.receipt.more, { n: 9 })),
+      h('span', { class: 'at-chip__pill at-n' }, fill(this.S.receipt.more, { n: 9 })),
     );
     more.addEventListener('click', () => this.select(this.selected === 'all' ? null : 'all'));
     this.chips.replaceChildren(
@@ -444,20 +608,33 @@ class Controller {
     this.fit();
   }
 
-  /** 一行放不下時，後面的標籤收成「+N」。 */
-  private fit(): void {
-    const items = [...this.chips.children] as HTMLElement[];
-    const more = items.pop();
-    if (!more || items.length === 0) return;
+  /** 這一行現在放得下幾顆標籤。 */
+  private measure(items: HTMLElement[], more: HTMLElement): number {
     for (const li of [...items, more]) li.hidden = false;
     const available = this.chips.clientWidth;
-    if (available === 0) return;
+    if (available === 0) return items.length;
     const widths = items.map((li) => {
       const pill = li.querySelector<HTMLElement>('.at-chip__pill');
       return pill ? pill.scrollWidth + (pill.offsetWidth - pill.clientWidth) : li.offsetWidth;
     });
     const gap = parseFloat(getComputedStyle(this.chips).columnGap) || 0;
-    const shown = fitCount(widths, available, more.offsetWidth, gap);
+    return fitCount(widths, available, more.offsetWidth, gap);
+  }
+
+  /**
+   * 空間先給文件標籤：全部放得下，才把「參考了」三個字也擺出來；放不下就把後面的收成「+N」。
+   * 第一顆一定留著，而且要讀得到完整名稱。
+   */
+  private fit(): void {
+    const items = [...this.chips.children] as HTMLElement[];
+    const more = items.pop();
+    if (!more || items.length === 0) return;
+    this.root.dataset['atLead'] = 'show';
+    let shown = this.measure(items, more);
+    if (shown < items.length) {
+      this.root.dataset['atLead'] = 'hide';
+      shown = this.measure(items, more);
+    }
     items.forEach((li, i) => (li.hidden = i >= shown));
     more.hidden = shown >= items.length;
     const pill = more.querySelector('.at-chip__pill');
@@ -471,6 +648,30 @@ class Controller {
       button.setAttribute('aria-expanded', String(mine === key));
     }
     this.renderRef();
+    // 展開的那一段可能在捲動範圍外：捲到看得到
+    if (key !== null) this.ref.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** 全站那張紙上的一行：左邊的小標、右邊的原文。 */
+  private line(tag: string, body: (Node | string)[], lang?: string): HTMLElement {
+    return h(
+      'li',
+      {},
+      h(
+        'div',
+        { class: 'line' },
+        h('span', { class: 'line__side' }, h('span', { class: 'line__tag' }, tag)),
+        h(
+          'span',
+          {
+            class: 'line__body',
+            'data-at-raw': '',
+            lang: langOf(body.map((b) => (typeof b === 'string' ? b : b.textContent)).join(''), lang),
+          },
+          body,
+        ),
+      ),
+    );
   }
 
   /** 點標籤後就地展開的那一段：文件的原文、名次、出處；或工具的參數與回傳。 */
@@ -480,7 +681,7 @@ class Controller {
     this.ref.hidden = this.selected === null;
     if (this.selected === 'all') {
       this.ref.replaceChildren(
-        h('p', { class: 'at-sec__h' }, S.receipt.allTitle),
+        h('p', { class: 'at-ref__note' }, S.receipt.allTitle),
         h(
           'ul',
           { class: 'at__all' },
@@ -490,19 +691,20 @@ class Controller {
     } else if (ref?.type === 'doc') {
       const p = ref.passage;
       this.ref.replaceChildren(
-        h('p', { class: 'at-ref__name' }, raw(p.name, p.lang)),
+        h(
+          'ol',
+          { class: 'paper', 'data-at-paper': 'doc' },
+          this.line(S.ref.kbTag[p.kb], [h('span', { class: 'line__name' }, p.name), p.text], p.lang),
+        ),
         h(
           'p',
-          { class: 'at-ref__meta' },
-          fill(S.ref.rank, { rank: p.rank, score: score(p.score) }),
-          S.unit.sep,
+          { class: 'at-ref__meta', 'data-at-meta': '' },
+          h('span', { class: 'at-n' }, fill(S.ref.rank, { rank: p.rank, score: score(p.score) })),
+          S.unit.comma,
           ...renderParts(
             fillParts(S.ref.from, { doc: [{ raw: docOf(p.name), ...(p.lang ? { lang: p.lang } : {}) }] }),
           ),
-          S.unit.sep,
-          S.ref.kb[p.kb],
         ),
-        paper(p.text, p.name, p.lang),
         h('p', { class: 'at-ref__note' }, S.ref.inContext),
       );
     } else if (ref?.type === 'tool') {
@@ -515,19 +717,22 @@ class Controller {
           tool.known ? ' ' : null,
           raw(ref.name, undefined, 'mono at-ref__code'),
         ),
+        h(
+          'ol',
+          { class: 'paper', 'data-at-paper': 'tool' },
+          ref.steps.flatMap((step) => [
+            this.line(S.ref.args, [h('span', { class: 'mono' }, JSON.stringify(step.data.call.args))]),
+            this.line(S.ref.result, [step.data.result]),
+          ]),
+        ),
         h('p', { class: 'at-ref__note' }, S.ref.toolBy),
-        ...ref.steps.flatMap((step) => [
-          h('p', { class: 'at-sec__h' }, S.section.args),
-          paper(JSON.stringify(step.data.call.args), S.section.args),
-          h('p', { class: 'at-sec__h' }, S.section.result),
-          paper(step.data.result, S.section.result),
-        ]),
       );
     } else this.ref.replaceChildren();
   }
 }
 
-export function createMountTrace(S: Strings): MountTrace {
+export function createMountTrace(S: Strings, locale = 'zh-hant'): MountTrace {
+  pageLocale = locale;
   /** 停在等確認、還沒結束的那一輪。 */
   let pending: Controller | null = null;
   return (container) => {
