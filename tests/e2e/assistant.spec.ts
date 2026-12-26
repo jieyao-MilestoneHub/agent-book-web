@@ -101,6 +101,28 @@ test.describe('沒接模型：書的程式在瀏覽器裡跑', () => {
     await expect(answer).toContainText('這個要求我沒辦法處理');
   });
 
+  test('英文頁：介面是英文；書的繁中原文都標了語言，不會被當成英文朗讀', async ({ page }) => {
+    await open(page, '/en/');
+    await page.locator(SEL.suggestion).first().click();
+    await settled(page);
+    // 把每一層都打開再檢查
+    await page.locator(SEL.panel).evaluate((el) => {
+      el.querySelectorAll('details').forEach((d) => (d.open = true));
+    });
+    const leaks = await page.locator(SEL.panel).evaluate((host) => {
+      const out: string[] = [];
+      const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!el || el.closest('[lang]:not(html)')) continue;
+        if (/[㐀-鿿]/.test(n.textContent ?? '')) out.push(n.textContent!.trim().slice(0, 40));
+      }
+      return out;
+    });
+    expect(leaks).toEqual([]);
+    await expect(page.locator(SEL.mode)).toHaveAttribute('data-mode', 'offline');
+  });
+
   test('問這本書：換成本書導覽回答', async ({ page }) => {
     await open(page);
     await ask(page, '哪一站在講 RAG？');

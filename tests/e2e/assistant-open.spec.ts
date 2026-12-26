@@ -293,9 +293,10 @@ test.describe('視窗', () => {
     await expect(panel(page)).toContainText('這句在問這本書，換成本書導覽回答。');
     const answer = page.locator(SEL.answer);
     await expect(answer).toHaveAttribute('data-role', 'guide');
-    // 角色只在標題列和換人的那一行出現，回答裡不再重複
-    await expect(answer).not.toContainText('本書導覽');
-    await expect(panel(page).getByText('本書導覽')).toHaveCount(2);
+    // 角色只在標題列和換人的那一行出現，回答的泡泡和來源說明裡不再重複。
+    // 回答下方的過程是另一回事：那裡照實寫這一句分給了誰。
+    await expect(answer.locator('.aq-answer__body')).not.toContainText('本書導覽');
+    await expect(panel(page).locator('.aq-rolechange')).toHaveCount(1);
     const go = answer.getByRole('link', { name: '前往第 2 站「找資料」' });
     await expect(go).toHaveAttribute('href', '/stations/02/');
     // 讀者自己點，不自動跳頁
@@ -667,6 +668,9 @@ test.describe('品質', () => {
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const el = n.parentElement;
           if (!el || el.closest('script, [lang]:not(html)') || !el.checkVisibility()) continue;
+          // 範例串流的內容是繁中寫的，事件裡沒有標語言；過程區塊原樣帶出的那幾段不算在視窗的字串裡。
+          // 真的跑對話時英文頁有沒有標好語言，由 assistant.spec.ts 的英文頁測試檢查。
+          if (el.closest('[data-assistant-trace] [data-at-raw]')) continue;
           if (/[㐀-鿿]/.test(n.textContent ?? '')) out.push(n.textContent!.trim());
         }
         return out;
