@@ -58,6 +58,12 @@ Other rules:
 
 If the three task types in `station-machine.ts` aren’t enough, open an issue first rather than adding a one-off case for a single station.
 
+## Code
+
+The code is part of the book and readers open it. Read the [code style](docs/code-style.en.md) first: every file opens with a comment, names carry their unit, logic stays apart from the environment, a test name is a full sentence, and no step is hidden from the reader. The rules a machine can check are in `tests/unit/code-style.test.ts`.
+
+When developing with Claude Code, `CLAUDE.md` and `.claude/skills/` in the repository bring in the same rules.
+
 ## Design rules
 
 - Colours, fonts and spacing always come from the tokens in `src/styles/tokens.css`; no hard-coded colours or pixel spacing.
