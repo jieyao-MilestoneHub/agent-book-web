@@ -56,6 +56,8 @@
     },
     "noticeLine": "Your messages go to this site’s backend and OpenAI.",
     "noticeMore": "For questions about the book, the backend removes personal details and keeps the question to compile an FAQ. Other questions are not kept.",
+    "noticeLocalLine": "This site has no backend connected yet, so what you type stays in this browser.",
+    "noticeLocalMore": "Answers come from fixed rules running in your browser. Nothing is sent to a server or recorded. The conversation is kept in this tab and cleared when you close it.",
     "inputLabel": "Write your question",
     "placeholder": "Ask Xiao Qing or the book",
     "send": "Send",

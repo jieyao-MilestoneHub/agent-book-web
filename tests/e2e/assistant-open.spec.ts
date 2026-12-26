@@ -192,9 +192,10 @@ test.describe('視窗', () => {
       '哪一站在講 RAG？',
       '我的進度存在哪裡？',
     ]);
-    // 資料說明：第一次送出前看得到全文
-    await expect(panel(page).getByText('你打的字會送到這個網站的後端和 OpenAI。')).toBeVisible();
-    await expect(panel(page).getByText(MORE)).toBeVisible();
+    // 資料說明：第一次送出前看得到全文。這一頁沒有設定後端，所以說的是「只留在這個瀏覽器裡」；
+    // 會送到後端時的那一段，由下面用範例串流的測試檢查。
+    await expect(panel(page).getByText('這個網站還沒接上後端，你打的字只留在這個瀏覽器裡。')).toBeVisible();
+    await expect(panel(page).getByText('不會送到任何伺服器，也不會被記下來')).toBeVisible();
     // 還不知道有沒有接模型：模式那一行不顯示
     await expect(page.locator(SEL.mode)).toBeHidden();
     await expect(page.locator(SEL.role)).toHaveAttribute('data-role', 'shop');

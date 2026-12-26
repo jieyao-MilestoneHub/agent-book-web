@@ -74,7 +74,15 @@ async function build(): Promise<PanelHandle> {
   ]);
   const kit = await createTraceKit(where);
   const runTurn = fixture ?? lazyRunTurn(where, apiUrl);
-  return createPanel(host, { locale: where, runTurn, ...kit, initialState, doneStations });
+  return createPanel(host, {
+    locale: where,
+    runTurn,
+    ...kit,
+    initialState,
+    doneStations,
+    // 範例串流演的是接了模型的情況，說明也照那個情況顯示
+    sendsOut: Boolean(apiUrl || fixture),
+  });
 }
 
 /** 打開智能客服。prefill 是讀者選取的那句話。 */

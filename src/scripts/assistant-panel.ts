@@ -92,8 +92,8 @@ export const createPanel: CreatePanel = async (host, deps) => {
   const notice = h(
     'details',
     { class: 'aq-notice', id: 'aq-notice', open: true },
-    h('summary', { class: 'aq-fold' }, s.noticeLine),
-    h('p', {}, s.noticeMore),
+    h('summary', { class: 'aq-fold' }, deps.sendsOut ? s.noticeLine : s.noticeLocalLine),
+    h('p', {}, deps.sendsOut ? s.noticeMore : s.noticeLocalMore),
   );
   const pendingHint = h('p', { class: 'aq-hint', hidden: true }, s.confirm.pending);
   const input = h('textarea', {

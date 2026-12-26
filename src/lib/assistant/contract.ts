@@ -40,6 +40,11 @@ export interface PanelDeps {
   initialState: () => ConversationState;
   /** 讀者走完的站號。 */
   doneStations: () => number[];
+  /**
+   * 這個網站有沒有設定後端。false 時讀者打的字不會離開瀏覽器，
+   * 輸入框上方的資料說明要照實寫，不能說會送到後端和 OpenAI。
+   */
+  sendsOut: boolean;
 }
 
 export interface PanelHandle {

@@ -59,6 +59,9 @@ test.describe('沒接模型：書的程式在瀏覽器裡跑', () => {
       if (!r.url().startsWith(baseURL!) && !r.url().startsWith('data:')) outside.push(r.url());
     });
     await open(page);
+    // 沒有後端：資料說明照實寫，不說會送到後端和 OpenAI
+    await expect(page.locator(SEL.panel)).toContainText('你打的字只留在這個瀏覽器裡');
+    await expect(page.locator(SEL.panel)).not.toContainText('OpenAI');
     await ask(page, '運費多少？');
     await settled(page);
     const answer = page.locator(SEL.answer);
@@ -146,6 +149,7 @@ test.describe('接了模型：後端回假串流', () => {
       return serve(FIXTURES.guide[0]!)(route);
     });
     await open(page, withApi());
+    await expect(page.locator(SEL.panel)).toContainText('你打的字會送到這個網站的後端和 OpenAI');
     await expect(page.locator(SEL.role)).toHaveAttribute('data-role', 'shop');
     await ask(page, '哪一站在講 RAG？');
     await settled(page);
