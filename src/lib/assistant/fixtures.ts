@@ -456,6 +456,19 @@ const returnShoes: AssistantEvent[][] = [
       },
     },
     {
+      type: 'step',
+      step: {
+        id: '1-12',
+        turn: 1,
+        kind: 'log',
+        actor: 'program',
+        status: 'ok',
+        ms: 3,
+        sections: [sec('rule', '跟晴衣選物或這本書有關的問題，去掉個資後記下來；無關的不記。')],
+        data: { recorded: true, question: '我要退訂單裡的鞋子。' },
+      },
+    },
+    {
       type: 'answer',
       answer: { role: 'shop', source: 'live', text: RETURN_REPLY, papers: [], actions: [], model: MODEL },
     },
@@ -488,7 +501,7 @@ const returnShoes: AssistantEvent[][] = [
     {
       type: 'turn-end',
       turn: 1,
-      totals: { modelCalls: 5, inputTokens: 6046, outputTokens: 230, costUsd: 0.0072, ms: 12995 },
+      totals: { modelCalls: 5, inputTokens: 6046, outputTokens: 230, costUsd: 0.0072, ms: 13006 },
     },
   ],
 ];
@@ -669,8 +682,13 @@ const STATION_2: Passage = {
 };
 const GUIDE_ASK = '哪一站在講 RAG？';
 const GUIDE_REPLY = '第 2 站「找資料」在講這件事：FAQ 都給小晴了，她還是可能答錯。對應書的第 2 章。';
+const OPEN: ToolCall = { id: 'call_g1', name: 'open_station', args: { station: 2 } };
+const OPEN_RESULT = '已經附上前往第 2 站的按鈕。讀者自己按了才會前往。';
 
-/** 五、問這本書：角色從小晴換成本書導覽，回答附一顆前往第 2 站的按鈕。 */
+/**
+ * 五、問這本書：角色從小晴換成本書導覽。按鈕不是憑空出現的：
+ * 模型呼叫 open_station，程式執行後，回答才附上一顆前往第 2 站的按鈕。
+ */
 const guide: AssistantEvent[][] = [
   [
     { type: 'turn-start', turn: 1, mode: 'live', model: MODEL },
@@ -722,21 +740,51 @@ const guide: AssistantEvent[][] = [
         kind: 'think',
         actor: 'model',
         status: 'ok',
-        ms: 1890,
-        usage: { inputTokens: 690, outputTokens: 72 },
-        costUsd: 0.0012,
+        ms: 1100,
+        usage: { inputTokens: 690, outputTokens: 34 },
+        costUsd: 0.0009,
         model: MODEL,
         sections: [
           sec('passages', `【資料 1｜${STATION_2.name}】${STATION_2.text}`, 52),
-          sec('output', GUIDE_REPLY),
+          sec('output', JSON.stringify([{ name: OPEN.name, args: OPEN.args }])),
         ],
+        data: { decision: 'tools', toolCalls: [OPEN] },
+      },
+    },
+    { type: 'step-start', id: '1-5', kind: 'tool', actor: 'program', tool: 'open_station' },
+    {
+      type: 'step',
+      step: {
+        id: '1-5',
+        turn: 1,
+        kind: 'tool',
+        actor: 'program',
+        status: 'ok',
+        ms: 1,
+        sections: [sec('args', JSON.stringify(OPEN.args)), sec('result', OPEN_RESULT)],
+        data: { call: OPEN, result: OPEN_RESULT, write: false },
+      },
+    },
+    {
+      type: 'step',
+      step: {
+        id: '1-6',
+        turn: 1,
+        kind: 'think',
+        actor: 'model',
+        status: 'ok',
+        ms: 1890,
+        usage: { inputTokens: 760, outputTokens: 72 },
+        costUsd: 0.0012,
+        model: MODEL,
+        sections: [sec('output', GUIDE_REPLY)],
         data: { decision: 'answer', toolCalls: [] },
       },
     },
     {
       type: 'step',
       step: {
-        id: '1-5',
+        id: '1-7',
         turn: 1,
         kind: 'exit-links',
         actor: 'program',
@@ -744,6 +792,19 @@ const guide: AssistantEvent[][] = [
         ms: 1,
         sections: [],
         data: { removed: [] },
+      },
+    },
+    {
+      type: 'step',
+      step: {
+        id: '1-8',
+        turn: 1,
+        kind: 'log',
+        actor: 'program',
+        status: 'ok',
+        ms: 3,
+        sections: [sec('rule', '跟晴衣選物或這本書有關的問題，去掉個資後記下來；無關的不記。')],
+        data: { recorded: true, question: '哪一站在講 RAG？' },
       },
     },
     {
@@ -757,7 +818,7 @@ const guide: AssistantEvent[][] = [
         model: MODEL,
       },
     },
-    { type: 'budget', spentUsd: 0.1216, capUsd: 1, day: '2026-12-26' },
+    { type: 'budget', spentUsd: 0.1225, capUsd: 1, day: '2026-12-26' },
     {
       type: 'state',
       state: state({
@@ -772,7 +833,7 @@ const guide: AssistantEvent[][] = [
     {
       type: 'turn-end',
       turn: 1,
-      totals: { modelCalls: 2, inputTokens: 1108, outputTokens: 112, costUsd: 0.0016, ms: 2842 },
+      totals: { modelCalls: 3, inputTokens: 1868, outputTokens: 146, costUsd: 0.0025, ms: 3946 },
     },
   ],
 ];
