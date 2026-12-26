@@ -70,3 +70,10 @@ export function splitName(name: string): { doc: string; sep: string; title: stri
 
 /** 「運費說明・運費」的前半是文件名稱。沒有分隔符號時整個名稱就是文件。 */
 export const docOf = (name: string): string => splitName(name).doc || name;
+
+/**
+ * 分成兩段的標籤沒被截短時有多寬：每一段的寬度加起來，再加內距和邊框。
+ * 多留 1px：瀏覽器量出來的寬度是整數，實際的字可能多出不到 1px。
+ */
+export const pillWidthPx = (size: { partsPx: readonly number[]; padPx: number; borderPx: number }): number =>
+  size.partsPx.reduce((sum, part) => sum + part, 0) + size.padPx + size.borderPx + 1;

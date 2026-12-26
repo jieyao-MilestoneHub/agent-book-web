@@ -1,4 +1,7 @@
-/** 測試用：一輪跑到一半才退回沒接模型的版本。前兩步是接了模型跑的，fallback 之後由固定規則接手。 */
+/**
+ * 測試用的事件：一輪跑到一半才退回沒接模型的版本。前兩步是接了模型跑的，fallback 之後由固定規則接手。
+ * model.test.ts 和 ledger-model.test.ts 共用，兩邊才是同一個情況。步驟都取自範例串流，不另外編數字。
+ */
 import { FIXTURES } from '../../../src/lib/assistant/fixtures';
 import type { AssistantEvent, TraceStep, TurnTotals } from '../../../src/lib/assistant/types';
 

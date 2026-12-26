@@ -31,7 +31,7 @@ export interface TurnModel {
   totals?: TurnTotals;
   fallback?: FallbackReason;
   /** 跑到一半才退回沒接模型的版本：退回時已經回報了幾步。一開始就退回的沒有這一欄。 */
-  fallbackAt?: number;
+  stepsBeforeFallback?: number;
 }
 
 export const emptyTurn = (): TurnModel => ({ phase: 'idle', steps: [] });
@@ -56,7 +56,7 @@ export function reduceTurn(turn: TurnModel, event: AssistantEvent): TurnModel {
       return {
         ...base,
         fallback: event.reason,
-        ...(base.steps.length > 0 ? { fallbackAt: base.steps.length } : {}),
+        ...(base.steps.length > 0 ? { stepsBeforeFallback: base.steps.length } : {}),
       };
     case 'step-start':
       return {
@@ -112,23 +112,26 @@ export function sumSteps(steps: readonly TraceStep[]): TurnTotals {
 
 export type TotalField = keyof TurnTotals;
 const FIELDS: TotalField[] = ['modelCalls', 'inputTokens', 'outputTokens', 'costUsd', 'ms'];
-const same = (a: TurnTotals, b: TurnTotals): boolean => FIELDS.every((f) => Math.abs(a[f] - b[f]) <= 1e-9);
+/** 模型用掉的量：次數、token、花費。時間不算在內，回報的時間照設計不含等確認的那一段。 */
+const SPENT_FIELDS: TotalField[] = ['modelCalls', 'inputTokens', 'outputTokens', 'costUsd'];
 
 /**
- * 跑到一半退回時，接手的那一段是從零開始算合計的：turn-end 回報的只有退回之後的步驟。
- * 回報的合計剛好等於退回之後各步驟加起來、又跟全部步驟加起來不同，才算這種情況。
+ * 跑到一半退回時，接手的那一段不知道退回之前花了多少：turn-end 回報的合計會漏掉前面接模型的步驟
+ * （整段從零算起，或只接著確認之前的合計算）。所以有退回、而且回報的用量比各步驟加起來少，就算這種情況。
+ * 沒有退回的一輪不適用：那種對不上要照實列出來，不能悄悄換成加起來的。
  */
 export function tailOnly(turn: TurnModel): boolean {
-  if (!turn.totals || !turn.fallbackAt) return false;
-  const tail = sumSteps(turn.steps.slice(turn.fallbackAt));
-  return same(turn.totals, tail) && !same(turn.totals, sumSteps(turn.steps));
+  if (!turn.totals || !turn.stepsBeforeFallback) return false;
+  const reported = turn.totals;
+  const sum = sumSteps(turn.steps);
+  return SPENT_FIELDS.some((field) => sum[field] - reported[field] > 1e-9);
 }
 
 export interface Shown {
   totals: TurnTotals;
   /** 還沒收到 turn-end，合計是目前各步驟加起來的。 */
   partial: boolean;
-  /** 回報的合計只算了退回之後的步驟，這裡改用全部步驟加起來的。 */
+  /** 回報的合計漏了退回之前的步驟，這裡改用全部步驟加起來的。 */
   tailOnly?: true;
 }
 
@@ -166,7 +169,7 @@ export const waitMs = (steps: readonly TraceStep[]): number =>
   steps.reduce((a, s) => a + (s.kind === 'confirm' ? s.ms : 0), 0);
 
 /** 整輪不到這麼久（毫秒），每一步的差別就畫不出來。 */
-export const FLAT_MS = 50;
+export const MIN_DRAWABLE_TURN_MS = 50;
 
 /**
  * 整輪太短：不畫比例橫條。沒接模型時每一步只有 0 到幾毫秒，
@@ -174,7 +177,7 @@ export const FLAT_MS = 50;
  */
 export function isFlat(steps: readonly TraceStep[], totalMs: number): boolean {
   if (steps.length === 0) return false;
-  return Math.max(totalMs, sumSteps(steps).ms) < FLAT_MS;
+  return Math.max(totalMs, sumSteps(steps).ms) < MIN_DRAWABLE_TURN_MS;
 }
 
 /** 把一串事件直接整理成一輪（測試和還原用）。 */
@@ -205,6 +208,29 @@ export function waterfall(steps: readonly TraceStep[], totalMs: number, minLen =
     at += ms;
     return { id: step.id, start: Math.max(0, start), len: Math.min(1, len) };
   });
+}
+
+/** 瀑布圖上最短的橫條佔整條軸的比例：極短的步驟也看得到一個刻度。 */
+export const MIN_BAR_SHARE = 0.008;
+
+/** 這一輪已經不會再自己往下跑：結束了、停下來了，或正在等讀者按確認。這時才對整輪下結論。 */
+export const isSettled = (phase: Phase): boolean => phase !== 'running' && phase !== 'idle';
+
+export interface TimeBars {
+  /** drawn 照比例畫；pending 還在跑、目前太短，先不畫也先不下結論；none 整輪太短，不畫，改成一句說明。 */
+  state: 'drawn' | 'pending' | 'none';
+  /** 每一步的橫條，用步驟的 id 查；不畫的時候是空的。 */
+  spans: Map<string, Span>;
+}
+
+/** 這一輪的時間橫條：先決定畫不畫，要畫才算每一步的位置。 */
+export function timeBars(turn: TurnModel): TimeBars {
+  const totalMs = shownTotals(turn).totals.ms;
+  if (isFlat(turn.steps, totalMs)) {
+    return { state: isSettled(turn.phase) ? 'none' : 'pending', spans: new Map() };
+  }
+  const spans = waterfall(turn.steps, totalMs, MIN_BAR_SHARE);
+  return { state: 'drawn', spans: new Map(spans.map((span) => [span.id, span])) };
 }
 
 export interface CostSegment {

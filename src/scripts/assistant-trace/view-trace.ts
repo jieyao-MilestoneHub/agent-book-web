@@ -1,12 +1,12 @@
 /** 每則回答下方的透視窗：收據列（第 0 層）、走過的路（第 1 層）、每一步的細節（第 2 層）。 */
-import type { MountTrace } from '../../lib/assistant/contract';
 import type { AssistantEvent, DetailSection, RetrieveStep, TraceStep } from '../../lib/assistant/types';
 import { h } from '../dom';
-import { collectRefs, docOf, fitCount, splitName, type Ref } from './chips';
+import { collectRefs, docOf, fitCount, pillWidthPx, splitName, type Ref } from './chips';
 import {
   costText,
   dataFacts,
   describeStep,
+  mismatchText,
   nodeOf,
   nowPhrase,
   statusMark,
@@ -14,21 +14,20 @@ import {
   toolLabel,
   type Fact,
 } from './describe';
-import { count, percent, score, secs, secsDiff, usd } from './format';
+import { count, percent, score, secs, usd } from './format';
 import {
   costSegments,
   emptyTurn,
-  FLAT_MS,
-  isFlat,
+  MIN_DRAWABLE_TURN_MS,
+  isSettled,
   isRetry,
   reconcile,
   reduceTurn,
   shownTotals,
   stopTurn,
   sumSteps,
+  timeBars,
   waitMs,
-  waterfall,
-  type Mismatch,
   type TurnModel,
 } from './model';
 import { fill, fillParts, langFor, type Part, type Strings } from './strings';
@@ -36,12 +35,14 @@ import { fill, fillParts, langFor, type Part, type Strings } from './strings';
 let serial = 0;
 /** 這一頁的語言：決定沒標語言的原文要不要標成中文。 */
 let pageLocale = 'zh-hant';
+/** 掛上透視窗之前先說這一頁是什麼語言（mount-trace.ts 呼叫）。 */
+export const usePageLocale = (locale: string): void => {
+  pageLocale = locale;
+};
 const langOf = (text: string, lang?: string): string | undefined => langFor(pageLocale, text, lang);
 
 /** 手機的抽屜：這個寬度以下，第 2 層整片滑出。跟 assistant.css 的斷點一致。 */
 const SHEET_QUERY = '(max-width: 40rem)';
-/** 瀑布圖上最短的橫條：極短的步驟也看得到一個刻度。 */
-const MIN_BAR = 0.008;
 /** 這幾段是送進模型的整包內容，長，預設收起；其餘是這一步的結果，預設打開。 */
 const FOLDED = new Set<DetailSection['key']>(['system', 'passages', 'history', 'tools']);
 
@@ -282,20 +283,8 @@ function stepRow(S: Strings, step: TraceStep, open: boolean, retry: boolean): HT
   );
 }
 
-/** 合計對不上時只說差多少：時間用秒，其餘用各自的單位。 */
-const mismatchText = (S: Strings, m: Mismatch, wait: number): string => {
-  const gap = Math.abs(m.sum - m.total);
-  if (m.field === 'ms' && wait > 0 && m.sum - m.total === wait)
-    return fill(S.totals.noWait, { secs: secs(S, wait) });
-  const diff = m.field === 'ms' ? secsDiff(S, gap) : m.field === 'costUsd' ? usd(gap) : count(gap);
-  return fill(S.totals.mismatch, {
-    field: S.totals.field[m.field],
-    dir: m.sum > m.total ? S.totals.more : S.totals.less,
-    diff,
-  });
-};
-
-class Controller {
+/** 一則回答下面的那一張透視窗：吃合格的事件，畫出三層。事件的檢查和接續在 mount-trace.ts。 */
+export class Controller {
   model: TurnModel = emptyTurn();
   private readonly id = `at-${(serial += 1)}`;
   private readonly lead = h('span', { class: 'at__lead' });
@@ -317,6 +306,8 @@ class Controller {
   private timer: ReturnType<typeof setInterval> | undefined;
   private resumedAt = 0;
   private elapsed = 0;
+  /** 格式不對、沒有顯示的事件有幾個。 */
+  private skipped = 0;
 
   private readonly S: Strings;
 
@@ -422,6 +413,12 @@ class Controller {
     this.render();
   }
 
+  /** 收到格式不對的事件：不進時間線、不進合計，只在合計下面照實說有幾個。 */
+  skip(count = 1): void {
+    this.skipped += count;
+    this.renderTotals();
+  }
+
   private upsert(step: TraceStep): void {
     const old = this.rows.get(step.id);
     const index = this.model.steps.findIndex((s) => s.id === step.id);
@@ -449,7 +446,7 @@ class Controller {
       this.refKeys = keys;
       this.buildChips();
     }
-    const settled = phase !== 'running' && phase !== 'idle';
+    const settled = isSettled(phase);
     this.lead.textContent = this.refs.length ? S.receipt.lead : settled ? S.receipt.none : '';
     this.lead.dataset['none'] = String(this.refs.length === 0);
     this.chips.hidden = this.refs.length === 0;
@@ -472,20 +469,21 @@ class Controller {
     this.clock(running);
     this.fit();
 
-    // 整輪太短就不畫比例橫條：1 毫秒的那一步不該佔滿整條。還在跑的時候先不畫，也先不下結論
-    const flat = isFlat(model.steps, totals.ms);
-    this.root.dataset['atFlat'] = !flat ? 'false' : settled ? 'true' : 'pending';
-    this.flat.textContent = flat && settled ? fill(S.axis.flat, { limit: secs(S, FLAT_MS) }) : '';
-    // 瀑布圖：每一步的橫條在同一條時間軸上，起點是它開始的時間
-    for (const span of waterfall(model.steps, totals.ms, MIN_BAR)) {
-      const row = this.rows.get(span.id);
-      if (flat) {
-        row?.style.removeProperty('--at-start');
-        row?.style.removeProperty('--at-len');
-        continue;
+    // 整輪太短就不畫比例橫條：1 毫秒的那一步不該佔滿整條
+    const bars = timeBars(model);
+    this.root.dataset['atFlat'] =
+      bars.state === 'drawn' ? 'false' : bars.state === 'none' ? 'true' : 'pending';
+    this.flat.textContent =
+      bars.state === 'none' ? fill(S.axis.flat, { limit: secs(S, MIN_DRAWABLE_TURN_MS) }) : '';
+    for (const [id, row] of this.rows) {
+      const span = bars.spans.get(id);
+      if (span) {
+        row.style.setProperty('--at-start', span.start.toFixed(4));
+        row.style.setProperty('--at-len', span.len.toFixed(4));
+      } else {
+        row.style.removeProperty('--at-start');
+        row.style.removeProperty('--at-len');
       }
-      row?.style.setProperty('--at-start', span.start.toFixed(4));
-      row?.style.setProperty('--at-len', span.len.toFixed(4));
     }
     this.axisEnd.textContent = secs(S, Math.max(totals.ms, sumSteps(model.steps).ms));
     this.renderTotals();
@@ -539,7 +537,7 @@ class Controller {
     }
 
     if (tailOnly) {
-      // 跑到一半退回：回傳的合計只算了退回之後的步驟，上面的數字是全部步驟加起來的
+      // 跑到一半退回：回傳的合計漏了退回之前的步驟，上面的數字是全部步驟加起來的
       out.push(h('p', { class: 'at-total__note', 'data-at-check': 'tail' }, S.totals.tail));
     } else if (!partial) {
       const diffs = reconcile(model);
@@ -552,6 +550,14 @@ class Controller {
         ),
       );
     }
+    if (this.skipped > 0)
+      out.push(
+        h(
+          'p',
+          { class: 'at-total__note', 'data-at-skipped': String(this.skipped) },
+          fill(S.totals.skipped, { n: this.skipped }),
+        ),
+      );
     this.totals.replaceChildren(...out);
   }
 
@@ -647,13 +653,12 @@ class Controller {
     const widths = items.map((li) => {
       const pill = li.querySelector<HTMLElement>('.at-chip__pill');
       if (!pill) return li.offsetWidth;
-      const border = pill.offsetWidth - pill.clientWidth;
+      const borderPx = pill.offsetWidth - pill.clientWidth;
       const parts = [...pill.children] as HTMLElement[];
-      if (parts.length === 0) return pill.scrollWidth + border;
-      // 分成兩段的標籤：每一段沒被截短時的寬度加起來，再加上內距
+      if (parts.length === 0) return pill.scrollWidth + borderPx;
       const style = getComputedStyle(pill);
-      const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-      return parts.reduce((a, p) => a + p.scrollWidth, 0) + pad + border + 1;
+      const padPx = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      return pillWidthPx({ partsPx: parts.map((part) => part.scrollWidth), padPx, borderPx });
     });
     const gap = parseFloat(getComputedStyle(this.chips).columnGap) || 0;
     return fitCount(widths, available, more.offsetWidth, gap);
@@ -767,31 +772,4 @@ class Controller {
       );
     } else this.ref.replaceChildren();
   }
-}
-
-export function createMountTrace(S: Strings, locale = 'zh-hant'): MountTrace {
-  pageLocale = locale;
-  /** 停在等確認、還沒結束的那一輪。 */
-  let pending: Controller | null = null;
-  return (container) => {
-    let ctl: Controller | null = null;
-    return {
-      push(event) {
-        if (event.type === 'turn-start') pending = null;
-        if (!ctl) {
-          if (pending) {
-            // 新容器收到的不是新的一輪，而是等確認那一輪的後續
-            ctl = pending;
-            ctl.moveTo(container);
-          } else ctl = new Controller(S, container);
-        }
-        ctl.push(event);
-        if (ctl.model.phase === 'waiting') pending = ctl;
-        else if (pending === ctl) pending = null;
-      },
-      finish() {
-        ctl?.finish();
-      },
-    };
-  };
 }

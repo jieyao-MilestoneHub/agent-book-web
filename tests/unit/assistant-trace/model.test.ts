@@ -4,7 +4,7 @@ import type { AssistantEvent, TurnTotals } from '../../../src/lib/assistant/type
 import {
   costSegments,
   emptyTurn,
-  FLAT_MS,
+  MIN_DRAWABLE_TURN_MS,
   isFlat,
   isRetry,
   reconcile,
@@ -13,6 +13,7 @@ import {
   stopTurn,
   sumSteps,
   tailOnly,
+  timeBars,
   turnOf,
   waitMs,
   waterfall,
@@ -170,7 +171,7 @@ describe('整輪太短就不畫比例橫條', () => {
     expect(waterfall(quick, 1)[1]?.len).toBe(1);
   });
   it('門檻是 0.05 秒：剛好到門檻就照畫；回報的合計和各步驟加總取大的來比', () => {
-    expect(FLAT_MS).toBe(50);
+    expect(MIN_DRAWABLE_TURN_MS).toBe(50);
     const one = shipping.steps.slice(0, 1).map((s) => ({ ...s, ms: 49 }));
     expect(isFlat(one, 49)).toBe(true);
     expect(isFlat(one, 50)).toBe(false);
@@ -183,6 +184,19 @@ describe('整輪太短就不畫比例橫條', () => {
   });
   it('還沒有任何步驟不算', () => {
     expect(isFlat([], 0)).toBe(false);
+  });
+  it('還在跑的時候太短：先不畫，也先不下結論；結束後才說不畫', () => {
+    const quick = all('over-budget');
+    const running = turnOf(quick.filter((e) => e.type !== 'turn-end'));
+    expect(running.phase).toBe('running');
+    expect(timeBars(running)).toEqual({ state: 'pending', spans: new Map() });
+    expect(timeBars(turnOf(quick))).toEqual({ state: 'none', spans: new Map() });
+  });
+  it('照畫的時候，每一步都有一條，最短也有一個刻度', () => {
+    const bars = timeBars(shipping);
+    expect(bars.state).toBe('drawn');
+    expect([...bars.spans.keys()]).toEqual(shipping.steps.map((s) => s.id));
+    for (const span of bars.spans.values()) expect(span.len).toBeGreaterThanOrEqual(0.008);
   });
   it('範例：接了模型的幾段照畫，額度用完那一段（整輪 0.01 秒）不畫', () => {
     for (const name of NAMES) {
@@ -200,7 +214,7 @@ describe('跑到一半才退回沒接模型的版本', () => {
     expect(turn.phase).toBe('done');
     expect(turn.mode).toBe('live');
     expect(turn.fallback).toBe('error');
-    expect(turn.fallbackAt).toBe(head.length);
+    expect(turn.stepsBeforeFallback).toBe(head.length);
     expect(turn.steps.map((s) => s.id)).toEqual([...head, ...tail].map((s) => s.id));
     expect(turn.steps.map((s) => s.id)).toEqual(turn.steps.map((_, i) => `1-${i + 1}`));
     // 前面有一步真的呼叫了模型；退回之後沒有任何一步呼叫模型
@@ -228,6 +242,32 @@ describe('跑到一半才退回沒接模型的版本', () => {
     const spans = waterfall(turn.steps, shownTotals(turn).totals.ms);
     expect(spans.find((s) => s.id === '1-2')?.len).toBeGreaterThan(0.9);
   });
+  it('回覆確認的那一段才退回：回報的合計只漏了一部分接模型的步驟，照樣改用全部步驟加起來的', () => {
+    const { events, head, tail } = midway('tail');
+    // 確認之前的合計接下去算，確認之後、退回之前的那一次模型呼叫（1-2）沒算進去
+    const before = sumSteps(head.slice(0, 1));
+    const after = sumSteps(tail);
+    const reported = {
+      modelCalls: before.modelCalls + after.modelCalls,
+      inputTokens: before.inputTokens + after.inputTokens,
+      outputTokens: before.outputTokens + after.outputTokens,
+      costUsd: before.costUsd + after.costUsd,
+      ms: before.ms + after.ms,
+    };
+    const turn = turnOf(events.map((e) => (e.type === 'turn-end' ? { ...e, totals: reported } : e)));
+    expect(reported.costUsd).toBeLessThan(sumSteps(turn.steps).costUsd);
+    expect(tailOnly(turn)).toBe(true);
+    expect(shownTotals(turn).totals.costUsd).toBeCloseTo(sumSteps(turn.steps).costUsd, 9);
+    expect(reconcile(turn)).toEqual([]);
+  });
+  it('故意亂來：沒有退回的一輪，回報的花費比各步驟少，不能悄悄改用加起來的，要列成對不上', () => {
+    const turn = turnOf(
+      all('shipping').map((e) => (e.type === 'turn-end' ? { ...e, totals: { ...e.totals, costUsd: 0 } } : e)),
+    );
+    expect(tailOnly(turn)).toBe(false);
+    expect(shownTotals(turn).totals.costUsd).toBe(0);
+    expect(reconcile(turn).map((m) => m.field)).toEqual(['costUsd']);
+  });
   it('回報的合計已經算進前面的步驟：照回報的，不另外處理', () => {
     const turn = turnOf(midway('whole').events);
     expect(tailOnly(turn)).toBe(false);
@@ -237,7 +277,7 @@ describe('跑到一半才退回沒接模型的版本', () => {
   it('額度檢查之後就退回、回報的合計是完整的（額度用完的範例）：照回報的', () => {
     const turn = turnOf(all('over-budget'));
     expect(turn.fallback).toBe('budget');
-    expect(turn.fallbackAt).toBe(1);
+    expect(turn.stepsBeforeFallback).toBe(1);
     expect(tailOnly(turn)).toBe(false);
     expect(shownTotals(turn)).toEqual({ totals: endOf('over-budget'), partial: false });
   });
@@ -247,7 +287,7 @@ describe('跑到一半才退回沒接模型的版本', () => {
       { type: 'fallback', reason: 'unconfigured' },
     ]);
     expect(turn.fallback).toBe('unconfigured');
-    expect(turn.fallbackAt).toBeUndefined();
+    expect(turn.stepsBeforeFallback).toBeUndefined();
   });
   it('還沒收到 turn-end：合計是到目前為止各步驟加起來的', () => {
     const { events } = midway();

@@ -9,8 +9,10 @@ import {
   costText,
   dataFacts,
   describeStep,
+  mismatchText,
   nodeOf,
   nowPhrase,
+  sourceHref,
   statusMark,
   stepFacts,
   toolLabel,
@@ -280,5 +282,76 @@ describe('第 2 層的事實', () => {
       '2026-12-26',
     ]);
     expect(dataFacts(zh, EXTRA[1]!)).toContainEqual({ label: '顧客要什麼', value: '退外套', as: 'verbatim' });
+  });
+});
+
+describe('「書裡的程式」的連結：檔名是事件帶來的，只有 repo 裡的相對路徑才產生連結（R12）', () => {
+  const PREFIX = 'https://github.com/jieyao-MilestoneHub/agent-book/blob/main/';
+  it('範例裡每一步的檔名都合格，連結是固定的前綴加檔名', () => {
+    const files = new Set(
+      (Object.keys(FIXTURES) as FixtureName[]).flatMap((name) =>
+        steps(name).flatMap((s) => s.source?.file ?? []),
+      ),
+    );
+    expect(files.size).toBeGreaterThan(1);
+    for (const file of files) expect(sourceHref(file)).toBe(`${PREFIX}${file}`);
+  });
+  it('邊界：只有一段的檔名、帶點和連字號的檔名可以', () => {
+    expect(sourceHref('README.md')).toBe(`${PREFIX}README.md`);
+    expect(sourceHref('ch_06/code/shop-v2.test.py')).toBe(`${PREFIX}ch_06/code/shop-v2.test.py`);
+  });
+  it.each([
+    ['往上一層', '../secrets.py'],
+    ['中間往上跳', 'ch_06/../../other-repo/x.py'],
+    ['只有點', '.'],
+    ['兩個斜線開頭（換到別的主機）', '//evil.example/x.py'],
+    ['中間有兩個斜線', 'ch_06//shop.py'],
+    ['斜線開頭', '/etc/passwd'],
+    ['斜線結尾', 'ch_06/'],
+    ['帶協定', 'https://evil.example/x.py'],
+    ['javascript 協定', 'javascript:alert(1)'],
+    ['data 協定', 'data:text/html,<script>alert(1)</script>'],
+    ['反斜線', 'ch_06\\shop.py'],
+    ['帶換行', 'ch_06/shop.py\nhttps://evil.example'],
+    ['帶空白', 'ch_06/shop .py'],
+    ['帶問號', 'ch_06/shop.py?raw=1'],
+    ['帶井號', 'ch_06/shop.py#L1'],
+    ['帶百分比編碼', 'ch_06/%2e%2e/x.py'],
+    ['帶 HTML', '<img src=x onerror=alert(1)>'],
+    ['空字串', ''],
+    ['不是字串', 42],
+    ['沒有給', undefined],
+  ])('%s：不產生連結', (_, file) => {
+    expect(sourceHref(file)).toBeUndefined();
+  });
+  it('檔名不合格的步驟照樣列出檔名的文字，只是沒有連結', () => {
+    const bad = { ...step('shipping', '1-4'), source: { file: 'javascript:alert(1)', symbol: 'agent' } };
+    const fact = stepFacts(zh, bad).find((f) => f.label === zh.fact.source);
+    expect(fact).toMatchObject({ value: 'javascript:alert(1)', tail: 'agent' });
+    expect(fact?.href).toBeUndefined();
+    const good = stepFacts(zh, step('shipping', '1-4')).find((f) => f.label === zh.fact.source);
+    expect(good?.href).toBe(`${PREFIX}${step('shipping', '1-4').source?.file}`);
+  });
+});
+
+describe('合計對不上時照實寫差多少', () => {
+  it('時間：各步驟加起來比較多，寫出多幾秒', () => {
+    expect(mismatchText(zh, { field: 'ms', sum: 13006, total: 12998 }, 0)).toBe(
+      '時間：各步驟加起來比這一輪回傳的合計多 0.008 秒。',
+    );
+  });
+  it('花費和 token 用各自的單位；加起來比較少就寫少', () => {
+    expect(mismatchText(zh, { field: 'costUsd', sum: 0.001, total: 0.0015 }, 0)).toContain('少 US$0.0005');
+    expect(mismatchText(zh, { field: 'inputTokens', sum: 1200, total: 1000 }, 0)).toContain('多 200');
+  });
+  it('邊界：時間的差距剛好等於等確認的時間，直接說合計不含等待', () => {
+    expect(mismatchText(zh, { field: 'ms', sum: 6210, total: 10 }, 6200)).toBe(
+      '時間：合計不含等你按確認的 6.2 秒。',
+    );
+  });
+  it('差距跟等確認的時間差 1 毫秒、或差的不是時間，就不能說是等待造成的', () => {
+    expect(mismatchText(zh, { field: 'ms', sum: 6211, total: 10 }, 6200)).toContain('多 6.201 秒');
+    expect(mismatchText(zh, { field: 'ms', sum: 10, total: 6210 }, 6200)).toContain('少 6.200 秒');
+    expect(mismatchText(zh, { field: 'costUsd', sum: 6210, total: 10 }, 6200)).toContain('US$');
   });
 });

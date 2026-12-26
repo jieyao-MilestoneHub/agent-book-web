@@ -8,7 +8,7 @@ import hans from '../../../src/content/zh-hans/assistant-trace.json';
 import zh from '../../../src/content/zh-hant/assistant-trace.json';
 import type { FallbackReason, SectionKey, StepKind, StepStatus } from '../../../src/lib/assistant/types';
 import { loadStrings } from '../../../src/scripts/assistant-trace/load';
-import { fill, fillParts, langFor, plain } from '../../../src/scripts/assistant-trace/strings';
+import { fill, fillParts, langFor, plain, lookup } from '../../../src/scripts/assistant-trace/strings';
 
 function strings(value: unknown, path = ''): { path: string; text: string }[] {
   if (typeof value === 'string') return [{ path, text: value }];
@@ -161,4 +161,21 @@ describe('原文的語言', () => {
     expect(langFor('zh-hans', '運費說明・運費')).toBeUndefined();
     expect(langFor('zh-hant', 'shipping', 'en')).toBe('en');
   });
+});
+
+describe('lookup：用事件帶來的字串查字串表', () => {
+  const table = { get_order: '查訂單' };
+  it('表裡有的鍵回傳那一句', () => {
+    expect(lookup(table, 'get_order')).toBe('查訂單');
+  });
+  it('邊界：表裡沒有的鍵、空字串回 undefined', () => {
+    expect(lookup(table, 'get_orders')).toBeUndefined();
+    expect(lookup(table, '')).toBeUndefined();
+  });
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])(
+    '故意亂來：%s 是每個物件都繼承到的名字，不是表裡的鍵，回 undefined',
+    (key) => {
+      expect(lookup(table, key)).toBeUndefined();
+    },
+  );
 });

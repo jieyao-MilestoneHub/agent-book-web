@@ -132,7 +132,8 @@
     "splitOne": "All of the cost is in {title}.",
     "splitLabel": "Each model call’s share of this turn’s cost",
     "noWait": "Time: the total leaves out the {secs} spent waiting for you to confirm.",
-    "tail": "This turn fell back to the no-model version partway through. The reported total only covers the steps after that, so the total here is the sum of every step."
+    "tail": "This turn fell back to the no-model version partway through. The reported total leaves out steps from before that, so the total here is the sum of every step.",
+    "skipped": "{n} malformed events arrived. They are not shown and not counted in the total."
   },
   "fact": {
     "actor": "Done by",
@@ -247,7 +248,8 @@
       "unreachable": "The browser cannot reach the backend. No model is connected now, and fixed rules decide each step.",
       "rate-limited": "The backend is getting too many requests and is limiting them. No model is connected now, and fixed rules decide each step.",
       "error": "The backend hit an error. No model is connected now, and fixed rules decide each step."
-    }
+    },
+    "skipped": "{n} malformed events arrived in this conversation and are not counted in the total. They are still in the downloaded record."
   },
   "tag": {
     "rules": "Fixed rules"
