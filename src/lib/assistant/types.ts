@@ -15,7 +15,12 @@ export type Route = Role | 'none';
 
 /** live：Worker 裡接了模型。offline：瀏覽器內照固定規則走，沒有呼叫模型。 */
 export type Mode = 'live' | 'offline';
-export type FallbackReason = 'budget' | 'unconfigured' | 'unreachable' | 'rate-limited' | 'error';
+/**
+ * 為什麼換成沒接模型的版本。unsigned：這段對話先前有一輪是沒接模型的，瀏覽器手上的狀態沒有後端的簽章，
+ * 後端不接續它（docs/assistant-security.md 的 R5）；不是出錯，畫面要照實說。
+ */
+export type FallbackReason =
+  'budget' | 'unconfigured' | 'unreachable' | 'rate-limited' | 'unsigned' | 'error';
 
 /** 這一步是誰做的。全書在教的就是這件事，每一步都要標。 */
 export type Actor = 'program' | 'model';

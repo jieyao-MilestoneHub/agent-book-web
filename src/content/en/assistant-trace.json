@@ -244,6 +244,7 @@
       "unconfigured": "This site’s backend is not set up yet. No model is connected now, and fixed rules decide each step.",
       "unreachable": "The browser cannot reach the backend. No model is connected now, and fixed rules decide each step.",
       "rate-limited": "The backend is getting too many requests and is limiting them. No model is connected now, and fixed rules decide each step.",
+      "unsigned": "An earlier turn of this conversation ran without a model, and the backend does not continue a record it did not sign. No model is connected for this step, and fixed rules decide it.",
       "error": "The backend hit an error. No model is connected now, and fixed rules decide each step."
     }
   },
