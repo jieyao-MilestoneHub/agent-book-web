@@ -110,3 +110,8 @@ export const SESSION_KEY = 'agentmap:assistant';
  */
 export const FIXTURE_PARAM = 'af';
 export const FIXTURE_DELAY_PARAM = 'afd';
+/**
+ * e2e 建置時，網址帶 ?aapi=<同源路徑> 會把那個路徑當成後端網址。
+ * 測試用 page.route 在那裡回假串流，走的是跟正式網站同一條「連 Worker」的路，不會連到任何外部網域。
+ */
+export const E2E_API_PARAM = 'aapi';

@@ -29,9 +29,14 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: 簡體中文內容和繁體同步
         run: npm run gen:zh-hans && git diff --exit-code src/content/zh-hans
-      - run: npm run check
-      - run: npm run lint
-      - run: npm test
+      # tsconfig.json 的範圍是整個 repo：這三步同時涵蓋網站和 worker/（智能客服的後端）。
+      # worker/ 自己的 package.json 只有部署用的 wrangler，型別檢查和測試都不需要它。
+      - name: 型別檢查（網站與 worker/）
+        run: npm run check
+      - name: Lint（網站與 worker/）
+        run: npm run lint
+      - name: 單元測試（網站、書的程式移植、worker/）
+        run: npm test
       - run: npm audit --audit-level=high --omit=dev
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

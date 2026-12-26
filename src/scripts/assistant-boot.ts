@@ -2,6 +2,7 @@
  * 把三條線接起來：第一次打開時才載入視窗、透視窗和跑對話的程式。只在整合分支上修改。
  */
 import {
+  E2E_API_PARAM,
   FIXTURE_DELAY_PARAM,
   FIXTURE_PARAM,
   SEL,
@@ -30,23 +31,49 @@ async function fixtureFromUrl(): Promise<RunTurn | null> {
   return isFixtureName(name) ? fixtureRunTurn(name, Number(params.get(FIXTURE_DELAY_PARAM)) || 0) : null;
 }
 
+/** e2e 建置才有：網址指定同源的後端路徑。正式建置只看建置時的 PUBLIC_ASSISTANT_API。 */
+function apiFromUrl(): string | undefined {
+  if (import.meta.env.PUBLIC_ASSISTANT_E2E !== '1') return undefined;
+  const path = new URLSearchParams(location.search).get(E2E_API_PARAM);
+  return path && /^\/[^/]/.test(path) ? path : undefined;
+}
+
+/**
+ * 跑對話的程式（書的十個工具、狀態機、知識內容）比視窗本身還大，等讀者送出第一句才載入，
+ * 打開視窗時只載入視窗和過程。載不進來時照契約發 fallback，不丟例外；下一句會再試一次。
+ */
+function lazyRunTurn(where: AssistantLocale, apiUrl: string | undefined): RunTurn {
+  let ready: Promise<RunTurn> | null = null;
+  return async (input, onEvent, options) => {
+    ready ??= import('../lib/assistant/run').then(({ createRunTurn }) =>
+      createRunTurn({ locale: where, ...(apiUrl ? { apiUrl } : {}) }),
+    );
+    let run: RunTurn;
+    try {
+      run = await ready;
+    } catch {
+      ready = null;
+      onEvent({ type: 'fallback', reason: 'error' });
+      return;
+    }
+    await run(input, onEvent, options);
+  };
+}
+
 let panel: Promise<PanelHandle> | null = null;
 
 async function build(): Promise<PanelHandle> {
   const host = document.querySelector<HTMLElement>(SEL.root);
   if (!host) throw new Error('找不到智能客服的掛載點');
   const where = locale();
-  const apiUrl: string | undefined = import.meta.env.PUBLIC_ASSISTANT_API || undefined;
-  const [{ createPanel }, { createTraceKit }, { createRunTurn }, fixture] = await Promise.all([
+  const apiUrl: string | undefined = apiFromUrl() ?? (import.meta.env.PUBLIC_ASSISTANT_API || undefined);
+  const [{ createPanel }, { createTraceKit }, fixture] = await Promise.all([
     import('./assistant-panel'),
     import('./assistant-trace'),
-    import('../lib/assistant/run'),
     fixtureFromUrl(),
   ]);
-  const [kit, runTurn] = await Promise.all([
-    createTraceKit(where),
-    fixture ?? createRunTurn({ locale: where, ...(apiUrl ? { apiUrl } : {}) }),
-  ]);
+  const kit = await createTraceKit(where);
+  const runTurn = fixture ?? lazyRunTurn(where, apiUrl);
   return createPanel(host, { locale: where, runTurn, ...kit, initialState, doneStations });
 }
 
