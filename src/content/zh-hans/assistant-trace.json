@@ -4,9 +4,9 @@
     "ms": "{n} 毫秒",
     "about": "约 {n} token",
     "listSep": "、",
-    "sep": " · ",
     "quoteOpen": "“",
-    "quoteClose": "”"
+    "quoteClose": "”",
+    "comma": "，"
   },
   "actor": {
     "program": "程序",
@@ -50,16 +50,23 @@
       "site": "本书导览的知识"
     },
     "inContext": "程序把这一段原文放进了 context。",
-    "toolBy": "程序执行了这个工具，下面是送进去的参数和拿回来的原文。"
+    "toolBy": "程序执行了这个工具，下面是送进去的参数和拿回来的原文。",
+    "kbTag": {
+      "shop": "店内文档",
+      "site": "本书导览"
+    },
+    "args": "参数",
+    "result": "返回"
   },
   "path": {
     "label": "这一轮走过的路"
   },
   "status": {
-    "blocked": "✗ 挡下",
-    "failed": "✗ 失败",
-    "waiting": "… 等你确认",
-    "declined": "先不要"
+    "blocked": "挡下",
+    "failed": "失败",
+    "waiting": "等你确认",
+    "declined": "先不要",
+    "retry": "重试"
   },
   "title": {
     "budget": "额度检查",
@@ -111,14 +118,19 @@
     "input": "输入 {n} token",
     "output": "输出 {n} token",
     "match": "这几个数字跟各步骤加起来一致。",
-    "mismatch": "{field}：各步骤加起来是 {sum}，这一轮返回的合计是 {total}。",
+    "mismatch": "{field}：各步骤加起来比这一轮返回的合计{dir} {diff}。",
     "field": {
       "modelCalls": "模型调用次数",
       "inputTokens": "输入 token",
       "outputTokens": "输出 token",
       "costUsd": "花费",
       "ms": "时间"
-    }
+    },
+    "more": "多",
+    "less": "少",
+    "split": "花费分给 {n} 次模型调用，最多的是{title}，占 {pct}%。",
+    "splitOne": "花费都在{title}这一步。",
+    "splitLabel": "每次模型调用占这一轮花费的比例"
   },
   "fact": {
     "actor": "谁做的",
@@ -127,14 +139,16 @@
     "model": "模型版本",
     "rules": "固定规则，没有调用模型",
     "noModel": "程序执行，没有调用模型",
-    "inputTokens": "输入 token",
-    "outputTokens": "输出 token",
     "reasoningTokens": "其中的推理 token",
     "cachedInputTokens": "其中从缓存读的输入 token",
     "cost": "花费",
-    "costNote": "程序照 API 返回的 token 数算出这个花费。事件没有带单价，所以这里不列算式。",
     "latency": "延迟",
-    "source": "书里的程序"
+    "source": "书里的程序",
+    "latencyExact": "{secs}（{ms}）",
+    "formula": "输入 {input} + 输出 {output} token，花费 {cost}",
+    "formulaNote": "程序照 API 返回的 token 数计价。事件没有带单价。",
+    "formulaNone": "没有调用模型，花费 {cost}",
+    "formulaRules": "由固定规则决定，没有调用模型，花费 {cost}"
   },
   "data": {
     "spentUsd": "今天全站已用",
@@ -218,7 +232,7 @@
     "open_station": "附上前往站页的按钮"
   },
   "ledger": {
-    "conversation": "这段对话 {cost} · {secs}",
+    "conversation": "这段对话 {cost}，{secs}",
     "budget": "今天全站已用 {spent}／{cap}",
     "noBudget": "还没有今天的额度资料",
     "progress": "今天全站的额度用了多少",
@@ -232,5 +246,14 @@
       "rate-limited": "后端收到太多请求，先限流。现在没有接模型，每一步由固定规则决定。",
       "error": "后端出错了。现在没有接模型，每一步由固定规则决定。"
     }
+  },
+  "tag": {
+    "rules": "固定规则"
+  },
+  "axis": {
+    "zero": "0"
+  },
+  "sheet": {
+    "back": "回到过程"
   }
 }

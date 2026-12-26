@@ -1,6 +1,6 @@
 /** 把步驟的 kind 和 data 組成頁面語言的白話。純函式，沒有 DOM。 */
 import type { ToolCall, TraceStep } from '../../lib/assistant/types';
-import { count, millis, usd, usdCap } from './format';
+import { count, millis, secs, usd, usdCap } from './format';
 import { isModelCall, isRules, type Current } from './model';
 import { fill, fillParts, lookup, type Part, type Strings } from './strings';
 
@@ -111,44 +111,77 @@ export function costText(step: TraceStep): string {
 export interface Fact {
   label: string;
   value: string;
-  /** code：等寬字（JSON、識別名稱）。verbatim：模型或資料帶來的原文，不是網站寫的字。 */
+  /** code：等寬字（JSON、識別名稱、檔案路徑）。verbatim：模型或資料帶來的原文，不是網站寫的字。 */
   as?: 'code' | 'verbatim';
   note?: string;
   href?: string;
+  /** 接在連結後面的識別名稱（書裡那支程式的函式名）。 */
+  tail?: string;
+  /** 佔整列（兩欄）。長的值、原文、程式碼都佔整列。 */
+  wide?: boolean;
 }
 
 const BOOK_REPO = 'https://github.com/jieyao-MilestoneHub/agent-book/blob/main/';
 
-/** 每一步都有的事實：誰做的、模型版本、token、花費、延遲、書裡的程式。 */
+/** 時間線節點的形狀：擋下、失敗、停下來是叉；轉真人是方塊；請你確認是暫停；其餘看是程式還是模型。 */
+export type NodeShape = 'program' | 'model' | 'pause' | 'cross' | 'square';
+export function nodeOf(step: TraceStep): NodeShape {
+  if (step.status === 'blocked' || step.status === 'failed' || step.kind === 'stop') return 'cross';
+  if (step.kind === 'handoff') return 'square';
+  if (step.kind === 'confirm') return 'pause';
+  return step.actor;
+}
+
+/** 花費的算式，一行：用了幾個 token、花了多少。沒有呼叫模型的步驟直接說沒有。 */
+export function costFormula(S: Strings, step: TraceStep): { text: string; note?: string } {
+  const F = S.fact;
+  const cost = usd(step.costUsd ?? 0);
+  if (isRules(step)) return { text: fill(F.formulaRules, { cost }) };
+  if (!isModelCall(step) || !step.usage) return { text: fill(F.formulaNone, { cost }) };
+  return {
+    text: fill(F.formula, {
+      input: count(step.usage.inputTokens),
+      output: count(step.usage.outputTokens),
+      cost,
+    }),
+    note: F.formulaNote,
+  };
+}
+
+/** 每一步都有的事實：誰做的、狀態、模型版本、延遲、推理與快取 token、花費的算式、書裡的程式。 */
 export function stepFacts(S: Strings, step: TraceStep): Fact[] {
   const F = S.fact;
   const facts: Fact[] = [
     { label: F.actor, value: S.actor[step.actor] },
     { label: F.status, value: step.status === 'ok' ? F.statusOk : S.status[step.status] },
   ];
-  if (isRules(step)) facts.push({ label: F.model, value: F.rules });
+  if (isRules(step)) facts.push({ label: F.model, value: F.rules, wide: true });
   else if (step.model !== undefined) facts.push({ label: F.model, value: step.model, as: 'code' });
-  else if (!isModelCall(step)) facts.push({ label: F.model, value: F.noModel });
-  if (step.usage) {
-    facts.push({ label: F.inputTokens, value: count(step.usage.inputTokens) });
-    if (step.usage.cachedInputTokens !== undefined)
-      facts.push({ label: F.cachedInputTokens, value: count(step.usage.cachedInputTokens) });
-    facts.push({ label: F.outputTokens, value: count(step.usage.outputTokens) });
-    if (step.usage.reasoningTokens !== undefined)
-      facts.push({ label: F.reasoningTokens, value: count(step.usage.reasoningTokens) });
-  }
-  facts.push(
-    step.costUsd !== undefined && isModelCall(step)
-      ? { label: F.cost, value: usd(step.costUsd), note: F.costNote }
-      : { label: F.cost, value: usd(step.costUsd ?? 0) },
-  );
-  facts.push({ label: F.latency, value: millis(S, step.ms) });
+  else if (!isModelCall(step)) facts.push({ label: F.model, value: F.noModel, wide: true });
+  // 精確的毫秒只在這裡出現一次；其餘地方一律用秒
+  facts.push({
+    label: F.latency,
+    value: fill(F.latencyExact, { secs: secs(S, step.ms), ms: millis(S, step.ms) }),
+  });
+  if (step.usage?.reasoningTokens !== undefined)
+    facts.push({ label: F.reasoningTokens, value: count(step.usage.reasoningTokens) });
+  if (step.usage?.cachedInputTokens !== undefined)
+    facts.push({ label: F.cachedInputTokens, value: count(step.usage.cachedInputTokens) });
+  const formula = costFormula(S, step);
+  facts.push({
+    label: F.cost,
+    value: formula.text,
+    wide: true,
+    ...(formula.note === undefined ? {} : { note: formula.note }),
+  });
   if (step.source)
     facts.push({
       label: F.source,
-      value: `${step.source.file} · ${step.source.symbol}`,
+      value: step.source.file,
+      tail: step.source.symbol,
       as: 'code',
       href: `${BOOK_REPO}${step.source.file}`,
+      wide: true,
     });
   return facts;
 }
@@ -167,7 +200,7 @@ export function dataFacts(S: Strings, step: TraceStep): Fact[] {
         { label: D.spentUsd, value: usd(step.data.spentUsd) },
         { label: D.capUsd, value: usd(step.data.capUsd) },
         { label: D.reservedUsd, value: usd(step.data.reservedUsd) },
-        { label: D.day, value: step.data.day, as: 'code' },
+        { label: D.day, value: step.data.day },
       ];
     case 'entry':
       return [
@@ -183,7 +216,11 @@ export function dataFacts(S: Strings, step: TraceStep): Fact[] {
     case 'think':
       return [
         { label: D.decision, value: V[step.data.decision] },
-        { label: D.toolCalls, value: calls(step.data.toolCalls), as: 'code' },
+        {
+          label: D.toolCalls,
+          value: calls(step.data.toolCalls),
+          ...(step.data.toolCalls.length ? { as: 'code' as const } : {}),
+        },
       ];
     case 'tool':
       return [
@@ -193,7 +230,11 @@ export function dataFacts(S: Strings, step: TraceStep): Fact[] {
       ];
     case 'confirm':
       return [
-        { label: D.toolCalls, value: calls(step.data.calls), as: 'code' },
+        {
+          label: D.toolCalls,
+          value: calls(step.data.calls),
+          ...(step.data.calls.length ? { as: 'code' as const } : {}),
+        },
         {
           label: D.approved,
           value:

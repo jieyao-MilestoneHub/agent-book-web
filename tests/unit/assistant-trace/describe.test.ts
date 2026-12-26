@@ -5,9 +5,11 @@ import zh from '../../../src/content/zh-hant/assistant-trace.json';
 import { FIXTURES, type FixtureName } from '../../../src/lib/assistant/fixtures';
 import type { StepStatus, TraceStep } from '../../../src/lib/assistant/types';
 import {
+  costFormula,
   costText,
   dataFacts,
   describeStep,
+  nodeOf,
   nowPhrase,
   statusMark,
   stepFacts,
@@ -82,13 +84,13 @@ describe('時間線上的白話', () => {
     const [first = []] = FIXTURES['return-shoes'];
     const waiting = turnOf(first).steps.find((s) => s.id === '1-7')!;
     expect(line(zh, waiting)).toBe('請你確認｜「建立退貨單」會改資料，程式先停下來等你按確認');
-    expect(statusMark(zh, waiting)).toBe('… 等你確認');
+    expect(statusMark(zh, waiting)).toBe('等你確認');
   });
 
   it('被擋下：寫明擋下，這一輪到此為止', () => {
     const entry = step('blocked', '1-2');
     expect(line(zh, entry)).toBe('入口檢查與分流｜擋下這句話，不往下走');
-    expect(statusMark(zh, entry)).toBe('✗ 擋下');
+    expect(statusMark(zh, entry)).toBe('擋下');
     expect(line(zh, step('blocked', '1-3'))).toBe('記錄｜沒有記錄這句話');
   });
 
@@ -99,8 +101,16 @@ describe('時間線上的白話', () => {
       const s = step('over-budget', id);
       expect(describeStep(zh, s).rules, id).toBe(true);
       expect(costText(s), id).toBe('US$0');
-      expect(stepFacts(zh, s), id).toContainEqual({ label: '模型版本', value: '固定規則，沒有呼叫模型' });
-      expect(stepFacts(zh, s), id).toContainEqual({ label: '花費', value: 'US$0' });
+      expect(stepFacts(zh, s), id).toContainEqual({
+        label: '模型版本',
+        value: '固定規則，沒有呼叫模型',
+        wide: true,
+      });
+      expect(stepFacts(zh, s), id).toContainEqual({
+        label: '花費',
+        value: '由固定規則決定，沒有呼叫模型，花費 US$0',
+        wide: true,
+      });
     }
     // 一般的程式步驟不是固定規則，那一列不寫花費
     expect(costText(step('over-budget', '1-3'))).toBe('');
@@ -210,27 +220,52 @@ describe('收據列進行中的那一句', () => {
 });
 
 describe('第 2 層的事實', () => {
-  it('模型的步驟：token、花費、延遲、模型版本、書裡的程式', () => {
+  it('模型的步驟：模型版本、延遲、推理 token、一行算式、書裡的程式', () => {
     expect(stepFacts(zh, step('shipping', '1-4'))).toEqual([
       { label: '誰做的', value: '模型' },
       { label: '狀態', value: '完成' },
       { label: '模型版本', value: 'gpt-5.5-2026-04-23', as: 'code' },
-      { label: '輸入 token', value: '1,220' },
-      { label: '輸出 token', value: '96' },
+      { label: '延遲', value: '2.7 秒（2,740 毫秒）' },
       { label: '其中的推理 token', value: '32' },
-      { label: '花費', value: 'US$0.0019', note: zh.fact.costNote },
-      { label: '延遲', value: '2,740 毫秒' },
+      {
+        label: '花費',
+        value: '輸入 1,220 + 輸出 96 token，花費 US$0.0019',
+        wide: true,
+        note: zh.fact.formulaNote,
+      },
       {
         label: '書裡的程式',
-        value: 'ch_06/code/xiaoqing.py · agent',
+        value: 'ch_06/code/xiaoqing.py',
+        tail: 'agent',
         as: 'code',
         href: 'https://github.com/jieyao-MilestoneHub/agent-book/blob/main/ch_06/code/xiaoqing.py',
+        wide: true,
       },
     ]);
   });
-  it('花費那一句不編單價', () => {
-    expect(zh.fact.costNote).toContain('沒有帶單價');
-    expect(zh.fact.costNote).not.toMatch(/\d/);
+  it('花費的算式是一行，不編單價；沒有呼叫模型的步驟直接說沒有', () => {
+    expect(zh.fact.formulaNote).toContain('沒有帶單價');
+    expect(zh.fact.formulaNote).not.toMatch(/\d/);
+    expect(costFormula(zh, step('shipping', '1-3'))).toEqual({ text: '沒有呼叫模型，花費 US$0' });
+    expect(costFormula(zh, step('over-budget', '1-2'))).toEqual({
+      text: '由固定規則決定，沒有呼叫模型，花費 US$0',
+    });
+    expect(costFormula(en, step('shipping', '1-4')).text).toBe('1,220 tokens in + 96 out, cost US$0.0019');
+  });
+  it('精確的毫秒只在延遲那一格出現', () => {
+    for (const fact of stepFacts(zh, step('shipping', '1-4')))
+      if (fact.label !== '延遲') expect(fact.value).not.toContain('毫秒');
+  });
+  it('節點的形狀：程式、模型、請你確認、擋下、停下來、轉真人各不相同', () => {
+    expect(nodeOf(step('shipping', '1-1'))).toBe('program');
+    expect(nodeOf(step('shipping', '1-4'))).toBe('model');
+    expect(nodeOf(step('blocked', '1-2'))).toBe('cross');
+    expect(nodeOf(EXTRA[0]!)).toBe('cross');
+    expect(nodeOf(EXTRA[1]!)).toBe('square');
+    const confirm = FIXTURES['return-shoes']
+      .flat()
+      .flatMap((e) => (e.type === 'step' && e.step.kind === 'confirm' ? [e.step] : []));
+    expect(confirm.map(nodeOf)).toEqual(confirm.map(() => 'pause'));
   });
   it('每一步的 data 欄位都列出來', () => {
     expect(dataFacts(zh, step('return-shoes', '1-8'))).toEqual([

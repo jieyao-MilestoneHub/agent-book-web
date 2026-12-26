@@ -136,3 +136,53 @@ export function reconcile(turn: TurnModel): Mismatch[] {
 /** 把一串事件直接整理成一輪（測試和還原用）。 */
 export const turnOf = (events: readonly AssistantEvent[]): TurnModel =>
   events.reduce(reduceTurn, emptyTurn());
+
+export interface Span {
+  id: string;
+  /** 這一步從這一輪的哪裡開始，0 到 1。 */
+  start: number;
+  /** 這一步佔這一輪多長，0 到 1。 */
+  len: number;
+}
+
+/**
+ * 瀑布圖：所有步驟共用一條時間軸。事件只帶每一步花了多久，沒有帶開始的時間；
+ * 步驟是一個接一個跑的，所以起點是前面各步驟的毫秒數加起來。
+ * 分母取「回傳的合計」和「各步驟加總」比較大的那個，橫條不會超出軸。minLen 讓極短的步驟也畫得出一個刻度。
+ */
+export function waterfall(steps: readonly TraceStep[], totalMs: number, minLen = 0): Span[] {
+  const sum = steps.reduce((a, s) => a + Math.max(0, s.ms), 0);
+  const whole = Math.max(totalMs, sum);
+  let at = 0;
+  return steps.map((step) => {
+    const ms = Math.max(0, step.ms);
+    const len = whole > 0 ? Math.max(ms / whole, minLen) : 0;
+    const start = whole > 0 ? Math.min(at / whole, 1 - len) : 0;
+    at += ms;
+    return { id: step.id, start: Math.max(0, start), len: Math.min(1, len) };
+  });
+}
+
+export interface CostSegment {
+  id: string;
+  /** 這一步佔這一輪花費的比例，0 到 1。 */
+  share: number;
+}
+
+/** 合計列的分段橫條：有花費的步驟各一段，照發生的順序。 */
+export function costSegments(steps: readonly TraceStep[]): CostSegment[] {
+  const paid = steps.filter((s) => (s.costUsd ?? 0) > 0);
+  const sum = paid.reduce((a, s) => a + (s.costUsd ?? 0), 0);
+  return paid.map((s) => ({ id: s.id, share: (s.costUsd ?? 0) / sum }));
+}
+
+/** 這一步是不是重試：同一個工具上一次執行失敗了。 */
+export function isRetry(steps: readonly TraceStep[], index: number): boolean {
+  const step = steps[index];
+  if (step?.kind !== 'tool') return false;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const prev = steps[i];
+    if (prev?.kind === 'tool' && prev.data.call.name === step.data.call.name) return prev.status === 'failed';
+  }
+  return false;
+}
