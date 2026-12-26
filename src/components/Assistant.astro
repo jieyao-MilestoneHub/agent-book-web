@@ -1,0 +1,23 @@
+---
+// 智能客服的入口與掛載點：UIUX 線負責。這是整合分支放的佔位版本。
+// 沒有 JavaScript 時整塊是 hidden，原本的頁面不受影響。
+import type { Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const label = { 'zh-hant': '問小晴', 'zh-hans': '问小晴', en: 'Ask Xiao Qing' }[locale];
+---
+
+<div data-assistant hidden>
+  <button type="button" data-assistant-open>
+    {label}
+  </button>
+</div>
+
+<script>
+  import { openAssistant } from '../scripts/assistant-boot';
+  import { initLauncher } from '../scripts/assistant-launcher';
+  initLauncher(openAssistant);
+</script>
