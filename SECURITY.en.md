@@ -17,6 +17,8 @@ The site itself is static. The only backend is the Cloudflare Worker the assista
 - supply-chain risk in the build or in GitHub Actions
 - the assistant: getting around the daily spend cap or the rate limit, making it reveal the key or another reader’s content, writing content into the FAQ, or making an answer carry an external link or image
 
+What the assistant has to protect, how, and which test watches each item is in [docs/assistant-security.en.md](docs/assistant-security.en.md).
+
 ## Protections in place
 
 - A Content Security Policy on every page (`default-src 'self'`, scripts and styles allowed by hash, `object-src 'none'`)
