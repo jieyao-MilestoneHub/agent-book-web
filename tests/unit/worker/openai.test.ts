@@ -209,6 +209,25 @@ describe('createOpenAIModel', () => {
   });
 
   it.each([
+    ['回應不是 JSON（連線在中途斷掉）', 'not json'],
+    ['回應沒有 usage', JSON.stringify({ ...WIRE, usage: undefined })],
+    ['usage 裡的 token 數不是數字', JSON.stringify({ ...WIRE, usage: { prompt_tokens: 'many' } })],
+    [
+      'usage 裡的 token 數是負的',
+      JSON.stringify({ ...WIRE, usage: { prompt_tokens: -5, completion_tokens: 1 } }),
+    ],
+  ])('HTTP 200 但%s：丟出 ModelError，不當成花了 0 元的成功呼叫', async (_name, body) => {
+    const model = createOpenAIModel({
+      ...OPTIONS,
+      apiKey: 'sk-test',
+      fetch: (async () => new Response(body, { status: 200 })) as unknown as typeof fetch,
+    });
+    const error = await model.invoke(REQUEST).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ModelError);
+    expect(error).toMatchObject({ status: 200, code: 'bad-response' });
+  });
+
+  it.each([
     [
       429,
       { error: { message: 'Rate limit reached', type: 'rate_limit_error', code: 'rate_limit_exceeded' } },

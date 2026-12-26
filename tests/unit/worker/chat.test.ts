@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FIXTURES } from '../../../src/lib/assistant/fixtures';
 import { handoffText, replyBy } from '../../../src/lib/assistant/guards';
-import { costOf, GPT_5_5_PRICING, roundUsd, worstCaseUsd } from '../../../src/lib/assistant/pricing';
+import { costOf, roundUsd, worstCaseUsd } from '../../../src/lib/assistant/pricing';
 import { GUIDE_PROMPT, SYSTEM_PROMPT } from '../../../src/lib/assistant/prompts';
 import { createRunTurn } from '../../../src/lib/assistant/run';
 import { toolDefs } from '../../../src/lib/assistant/shop';
@@ -16,7 +16,6 @@ import type {
   ConversationState,
   ModelClient,
   ModelResponse,
-  TurnInput,
 } from '../../../src/lib/assistant/types';
 import {
   configOf,
@@ -26,10 +25,7 @@ import {
   MAX_MODEL_CALLS,
   MAX_OUTPUT_TOKENS,
   tierOf,
-  type Env,
 } from '../../../worker/src/config';
-import { createWorker } from '../../../worker/src/index';
-import { createMemoryStore, LedgerCore, localLedger, type Ledger } from '../../../worker/src/ledger';
 import { ModelError } from '../../../worker/src/openai';
 import {
   call,
@@ -44,79 +40,17 @@ import {
   USAGE,
 } from '../assistant/helpers';
 
-const ORIGIN = 'https://agentmap.example';
-const NOON = Date.UTC(2026, 11, 26, 4);
-const CALL_USD = costOf(USAGE, GPT_5_5_PRICING);
-
-const setup = (
-  options: {
-    model?: ModelClient | null;
-    capUsd?: number;
-    ratePerMinute?: number;
-    adminToken?: string | null;
-    wrapLedger?: (ledger: Ledger) => Ledger;
-    env?: Env;
-  } = {},
-) => {
-  const clock = { t: NOON };
-  const store = createMemoryStore();
-  const config = configOf({
-    ...options.env,
-    ALLOWED_ORIGIN: `${ORIGIN}, http://localhost:4321`,
-    DAILY_BUDGET_USD: String(options.capUsd ?? 1),
-    RATE_PER_MINUTE: String(options.ratePerMinute ?? 100),
-  });
-  const core = new LedgerCore(store, {
-    capUsd: config.capUsd,
-    ratePerMinute: config.ratePerMinute,
-    now: () => clock.t,
-  });
-  const base = localLedger(core);
-  const ledger = options.wrapLedger ? options.wrapLedger(base) : base;
-  const worker = createWorker(() => ({
-    config,
-    ledger,
-    ...(options.model === null ? {} : { model: options.model ?? scripted({}) }),
-    ...(options.adminToken === null ? {} : { adminToken: options.adminToken ?? 'admin-secret' }),
-    clock: () => clock.t,
-  }));
-  const request = (path: string, init: RequestInit = {}) =>
-    worker.fetch(new Request(`https://w.example${path}`, init), {});
-  const post = async (input: TurnInput | unknown, headers: Record<string, string> = {}) => {
-    const response = await request('/chat', {
-      method: 'POST',
-      headers: {
-        origin: ORIGIN,
-        'content-type': 'application/json',
-        'cf-connecting-ip': '203.0.113.7',
-        ...headers,
-      },
-      body: typeof input === 'string' ? input : JSON.stringify(input),
-    });
-    const text = await response.text();
-    const events =
-      response.status === 200
-        ? text
-            .split('\n')
-            .filter(Boolean)
-            .map((line) => JSON.parse(line) as AssistantEvent)
-        : [];
-    return { response, text, ...seen(events) };
-  };
-  return { clock, store, core, worker, request, post };
-};
-
-const SHIPPING_REPLY = '單筆訂單滿 NT$990 免運，未滿收 NT$80。下午 3 點前下單，當天出貨。';
-const shippingModel = () =>
-  scripted({ entry: [say(entryJson('小晴', '運費怎麼算？'))], agent: [say(SHIPPING_REPLY)] });
-const RETURN_ASK = `我要退 ${DEMO_ORDER} 的鞋子。`;
-const CHECK = call('check_return_eligibility', { order_number: DEMO_ORDER, item: '鞋子' });
-const CREATE = call('create_return', { order_number: DEMO_ORDER, item: '鞋子' });
-const returnModel = () =>
-  scripted({
-    entry: [say(entryJson('小晴', '鞋子可以退嗎？'))],
-    agent: [say('', [CHECK]), say('', [CREATE]), say('退貨單已經建立了。')],
-  });
+import {
+  CALL_USD,
+  CHECK,
+  CREATE,
+  ORIGIN,
+  RETURN_ASK,
+  returnModel,
+  setup,
+  SHIPPING_REPLY,
+  shippingModel,
+} from './helpers';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -160,23 +94,26 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
     const { post, core } = setup({ model });
     const first = await post(turnInput(RETURN_ASK));
     expect(problems(first.events, 'live')).toEqual([]);
-    expect(shape(first.events)).toEqual(shape(FIXTURES['return-shoes'][0] ?? []));
+    // 記錄步驟在入口檢查跑過的這一次、等確認之前（安全要求 R16）；契約的範例還是舊的順序，所以這裡把差別寫出來
+    const sample = FIXTURES['return-shoes'];
+    const waitingAt = shape(sample[0] ?? []).indexOf('step:confirm/program/waiting');
+    expect(shape(first.events)).toEqual(
+      shape(sample[0] ?? []).toSpliced(waitingAt, 0, 'step:log/program/ok'),
+    );
     expect(first.state?.backoffice.tickets).toHaveLength(1);
     const id = first.state?.pending?.id ?? '';
 
     const second = await post(turnInput('', first.state, { confirm: { id, approved: true } }));
     expect(problems([...first.events, ...second.events], 'live')).toEqual([]);
-    expect(shape(second.events)).toEqual(shape(FIXTURES['return-shoes'][1] ?? []));
+    expect(shape(second.events)).toEqual(shape(sample[1] ?? []).filter((s) => s !== 'step:log/program/ok'));
     expect(second.state?.backoffice.tickets.map((t) => t.品項)).toEqual(['外套', '鞋子']);
     expect(second.state?.pending).toBeUndefined();
     expect(second.answer).toMatchObject({ source: 'live', text: '退貨單已經建立了。' });
-    // 問法在等確認時放進 pending.scratch，按了確認之後才記，一個問題只記一次
-    expect(first.kinds).not.toContain('log');
-    expect(second.steps.at(-1)).toMatchObject({
-      id: '1-12',
-      kind: 'log',
+    // 一個問題只記一次：在停下來等確認之前記，按了確認的那一次不再記
+    expect(first.steps.find((s) => s.kind === 'log')).toMatchObject({
       data: { recorded: true, question: '鞋子可以退嗎？' },
     });
+    expect(second.kinds).not.toContain('log');
     expect(core.faq()).toMatchObject([{ question: '鞋子可以退嗎？', role: 'shop', count: 1 }]);
     // 兩段是同一輪：合計接著算
     expect(second.events.at(-1)).toMatchObject({ type: 'turn-end', turn: 1, totals: { modelCalls: 5 } });
@@ -198,14 +135,13 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
       'step:think/model/ok',
       'step:exit-links/program/ok',
       'step:exit-promise/model/ok',
-      'step:log/program/ok',
       'answer:live:shop',
       'budget',
       'state',
       'turn-end',
     ]);
-    // 按了先不要，問題一樣記一次
-    expect(first.kinds).not.toContain('log');
+    // 問題在等確認之前已經記過，按了先不要不會再記一次
+    expect(first.kinds).toContain('log');
     expect(core.faq()).toMatchObject([{ question: '鞋子可以退嗎？', role: 'shop', count: 1 }]);
     expect(second.state?.backoffice.tickets).toHaveLength(1);
     const toldModel = model.requests
@@ -483,7 +419,7 @@ describe('額度', () => {
     expect(run.state).toBeUndefined();
   });
 
-  it('模型出錯（例如 OpenAI 回 429）：發 fallback error，預留放掉', async () => {
+  it('模型出錯（例如 OpenAI 回 429）：發 fallback error，預留的金額留在帳上', async () => {
     const model: ModelClient = {
       invoke: async () => Promise.reject(new ModelError(429, 'rate_limit_exceeded', 'x')),
     };
@@ -491,7 +427,8 @@ describe('額度', () => {
     const run = await post(turnInput('運費多少？'));
     expect(shape(run.events).at(-1)).toBe('fallback:error');
     expect(run.answer).toBeUndefined();
-    expect(core.status()).toMatchObject({ spentUsd: 0, reservedUsd: 0 });
+    expect(core.status().reservedUsd).toBe(0);
+    expect(core.status().spentUsd).toBeGreaterThan(0);
   });
 
   it('帳本壞了：不呼叫模型，發 fallback error', async () => {

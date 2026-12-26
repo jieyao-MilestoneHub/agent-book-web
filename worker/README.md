@@ -7,17 +7,19 @@
 
 ## 檔案
 
-| 檔案              | 做什麼                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `src/entry.ts`    | 部署的進入點：接上 OpenAI 和帳本                                                      |
-| `src/index.ts`    | 路由：`POST /chat`、`GET /admin/faq`、CORS、限流、輸入檢查                            |
-| `src/pipeline.ts` | 一輪對話：查額度 → 跑 `src/lib/assistant/graph.ts`（跟瀏覽器同一份）→ 整理記憶 → 記錄 |
-| `src/ledger.ts`   | 帳本的邏輯：預留與結算、台北換日、限流、常見問題的候選清單                            |
-| `src/do.ts`       | 帳本的 Durable Object（SQLite），只是把 `ledger.ts` 接到儲存                          |
-| `src/openai.ts`   | Chat Completions，原生 `fetch`                                                        |
-| `src/faq.ts`      | 記錄之前遮掉信箱、電話、長數字                                                        |
-| `src/config.ts`   | 讀 `wrangler.toml` 的設定；各種上限也在這裡                                           |
-| `src/cf.d.ts`     | 用到的 Cloudflare 型別，照文件手寫（不安裝型別套件）                                  |
+| 檔案              | 做什麼                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `src/entry.ts`    | 部署的進入點：接上 OpenAI 和帳本                                                     |
+| `src/index.ts`    | 路由：`POST /chat`、`GET /admin/faq`、CORS、限流、輸入檢查                           |
+| `src/pipeline.ts` | 一輪對話：查額度 → 跑 `src/lib/assistant/graph.ts`（跟瀏覽器同一份）→ 整理記憶、記錄 |
+| `src/ledger.ts`   | 帳本的邏輯：預留與結算、台北換日、限流、常見問題的候選清單                           |
+| `src/do.ts`       | 帳本的 Durable Object（SQLite），只是把 `ledger.ts` 接到儲存                         |
+| `src/openai.ts`   | Chat Completions，原生 `fetch`                                                       |
+| `src/log.ts`      | 「記錄」這一步：把去掉個資的問法記進候選清單                                         |
+| `src/stream.ts`   | `/chat` 的回應串流；讀者斷線時通知那一輪停下後面的步驟                               |
+| `src/faq.ts`      | 記錄之前遮掉信箱、電話、長數字                                                       |
+| `src/config.ts`   | 讀 `wrangler.toml` 的設定；各種上限也在這裡                                          |
+| `src/cf.d.ts`     | 用到的 Cloudflare 型別，照文件手寫（不安裝型別套件）                                 |
 
 ## 部署
 
@@ -100,7 +102,11 @@ npx wrangler login     # 開瀏覽器登入 Cloudflare
 
 每一次呼叫模型之前，先向帳本預留「這一次最壞會花多少」（估計的輸入 token 多抓五成、輸出用滿上限）。
 已經花的、別的請求預留的、加上這一次的，超過每日上限就不呼叫，這一輪退回沒接模型的版本。
-呼叫回來以後，照 API 回報的 token 數結算，把預留放掉。所以實際花的錢不會超過上限，但上限附近會提早停。
+預留的金額當下就記成花費。呼叫回來以後，照 API 回報的 token 數結算，多預留的退回。所以實際花的錢不會超過上限，但上限附近會提早停。
+
+**出錯就算最貴**：呼叫失敗、被中止、讀者中途斷線、或預留了兩分鐘還沒結算，預留的金額都不退。
+請求可能已經送到 OpenAI 並且計費，帳本寧可多記。代價是 OpenAI 那一端連續出錯時，當天的額度會提早用完，
+網站退回沒接模型的版本，隔天（台北時間午夜）恢復。
 
 帳本是一個 Durable Object，一次只處理一個操作，所以同時進來的請求不會一起超支。
 

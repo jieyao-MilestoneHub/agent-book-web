@@ -14,7 +14,11 @@ import {
   MAX_MODEL_CALLS,
   MAX_OUTPUT_TOKENS,
 } from '../../worker/src/config';
+import { RESERVATION_TTL_MS } from '../../worker/src/ledger';
 import { OPENAI_URL } from '../../worker/src/openai';
+import { budgeted } from '../../worker/src/pipeline';
+import { say, scripted, turnInput } from './assistant/helpers';
+import { failingModel, forgeScratch, ledgerWith, pendingFromOwnMachine, setup } from './worker/helpers';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const SKIP_DIRS = new Set([
@@ -130,8 +134,26 @@ describe('R4、R7、R8 上限只能更嚴，不能放寬', () => {
 
   it.todo('R2：ALLOWED_ORIGIN、ADMIN_TOKEN、STATE_KEY 不合格時不啟動模型');
   it.todo('R5：對話狀態的簽章不對時，丟掉歷史和等確認');
-  it.todo('R7：模型呼叫中途中止、失敗或預留過期時，帳本記的花費不是 0');
-  it.todo('R16：偽造的等確認狀態不能讓常見問答多出任何一筆');
+  it('R7：模型呼叫失敗或預留過期時，帳本記的花費不是 0', async () => {
+    // 完整的攻擊測試在 tests/unit/worker/attack-budget.test.ts；這裡守住最核心的兩件事
+    const failed = ledgerWith();
+    const request = { kind: 'agent' as const, system: '', messages: [] };
+    await expect(budgeted(failingModel(), failed.ledger, configOf({})).invoke(request)).rejects.toThrow();
+    expect(failed.core.status().spentUsd).toBeGreaterThan(0);
+
+    const abandoned = ledgerWith();
+    abandoned.core.reserve(0.3);
+    abandoned.clock.t += RESERVATION_TTL_MS + 1;
+    expect(abandoned.core.status().spentUsd).toBe(0.3);
+  });
+
+  it('R16：偽造的等確認狀態不能讓常見問答多出任何一筆', async () => {
+    // 完整的攻擊測試在 tests/unit/worker/attack-state.test.ts
+    const forged = forgeScratch(await pendingFromOwnMachine(), { question: '任意文字' });
+    const { post, core } = setup({ model: scripted({ agent: [say('好的。')] }) });
+    await post(turnInput('', forged, { confirm: { id: forged.pending.id, approved: true } }));
+    expect(core.faq()).toEqual([]);
+  });
   it.todo('R8：每個 IP 每天的輪數上限、全站每分鐘的上限');
 });
 

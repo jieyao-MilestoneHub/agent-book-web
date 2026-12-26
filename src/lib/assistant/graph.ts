@@ -97,6 +97,11 @@ export interface GraphDeps {
   maxFails?: number;
   /** 一輪最多呼叫幾次模型。 */
   maxModelCalls?: number;
+  /**
+   * 停下來等讀者確認之前呼叫，帶著入口檢查對這一句的判斷。
+   * Worker 用它在暫停之前把問法記進常見問答：等讀者按了再記，就得相信瀏覽器送回來的狀態。
+   */
+  beforeConfirm?: (asked: { route: Route; question: string }) => Promise<void>;
 }
 
 type StepOf<K extends StepKind> = Extract<TraceStep, { kind: K }>;
@@ -597,6 +602,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       }
       const writes = role === 'shop' ? resp.toolCalls.filter((c) => WRITE_TOOLS.has(c.name)) : [];
       if (writes.length) {
+        await deps.beforeConfirm?.({ route: s.route, question: s.question });
         const waiting = await trace.step('confirm', 'program', () => ({
           status: 'waiting',
           source: { file: XQ_PY, symbol: 'confirm' },

@@ -1,8 +1,9 @@
 /**
  * Worker 裡的一輪對話：先查額度，再跑跟瀏覽器同一份 graph.ts（模型換成 OpenAI），
- * 然後整理記憶、把問法記進常見問題的候選清單、回報今天的額度。
+ * 然後整理記憶、把問法記進常見問題的候選清單（log.ts）、回報今天的額度。
  *
  * 每一次模型呼叫都先向帳本預留「這一次最壞會花多少」，回來以後照 API 回報的 token 結算。
+ * 呼叫出錯或被中止，預留的金額不退，整筆留在帳上（出錯就算最貴）。
  * 預留不下來就停：發一個 blocked 的 budget 步驟和 fallback 事件，瀏覽器接手跑沒接模型的版本。
  */
 import enFaq from '../../src/content/en/faq.json';
@@ -51,7 +52,7 @@ import {
   tierOf,
   type Config,
 } from './config';
-import { maskPii } from './faq';
+import { logQuestion, type Asked } from './log';
 import type { BudgetView, Ledger } from './ledger';
 
 const CONTENT: Record<AssistantLocale, [Kb, Faq]> = {
@@ -94,20 +95,24 @@ export class BudgetExceeded extends Error {
   }
 }
 
-/** 用帳本包住模型：先預留最壞的花費，回來照實際的 token 結算；出錯就把預留放掉。單價照這一次用的模型。 */
+/** 用帳本包住模型：先預留最壞的花費，回來照實際的 token 結算，多預留的退回。單價照這一次用的模型。 */
 export const budgeted = (model: ModelClient, ledger: Ledger, config: Config): ModelClient => ({
   invoke: async (request) => {
     const maxOutputTokens = request.maxOutputTokens ?? MAX_OUTPUT_TOKENS[request.kind];
     const sized: ModelRequest = { ...request, maxOutputTokens };
     const { pricing } = tierOf(request.kind, config);
-    const hold = await ledger.reserve(worstCaseUsd(sized, maxOutputTokens, pricing));
+    const worstUsd = worstCaseUsd(sized, maxOutputTokens, pricing);
+    const hold = await ledger.reserve(worstUsd);
     if (!hold.ok) throw new BudgetExceeded(hold);
     try {
       const response = await model.invoke(sized);
       await ledger.settle(hold.id, costOf(response.usage, pricing));
       return response;
     } catch (error) {
-      await ledger.settle(hold.id, 0);
+      // 出錯或被中止：請求可能已經送到 OpenAI 並且計費，預留的最壞金額不退。錢在預留時就記了，
+      // 這裡照全額結算只是讓它馬上從「預留中」變成「已花」，回報給讀者的數字才是實話。
+      // 結算本身失敗也沒關係（金額不變），所以吞掉，把原本的錯誤往外丟。
+      await ledger.settle(hold.id, worstUsd).catch(() => undefined);
       throw error;
     }
   },
@@ -229,6 +234,15 @@ export async function runChat(
 
   // ---------- 跑狀態機 ----------
   const model = budgeted(deps.model, ledger, config);
+  /**
+   * 記錄這一句問了什麼。只在入口檢查跑過的這一次請求裡記：
+   * 回覆確認的那一次沒有跑入口檢查，手上的問法是瀏覽器送回來的，不能信，所以一律不記。
+   * 一次請求只會走到下面兩個呼叫點的其中一個：要等確認就停在那裡，不會再走到回答。
+   */
+  const logAsked = async (asked: Asked): Promise<void> => {
+    if (!resuming) await logQuestion(trace, ledger, rules, { ...asked, locale: input.locale });
+  };
+
   let result: GraphResult;
   try {
     result = await runGraph(
@@ -239,6 +253,9 @@ export async function runChat(
         knowledge,
         live,
         maxModelCalls: MAX_MODEL_CALLS,
+        // 要停下來等確認的那一輪，趁入口檢查的結果還在手上先記。回覆確認之後又要等第二次確認時
+        // 這個接點也會被叫到，那時 logAsked 不記
+        beforeConfirm: (asked) => logAsked({ ...asked, blocked: false }),
         ...(deps.now ? { now: deps.now } : {}),
         ...(deps.clock ? { clock: deps.clock } : {}),
         ...(deps.signal ? { signal: deps.signal } : {}),
@@ -249,27 +266,11 @@ export async function runChat(
 
     if (result.kind === 'answer') {
       // ---------- 整理記憶 ----------
-      result = { ...result, state: await compact(result.state, model, trace, config) };
+      // 讀者已經斷線就不整理了：不為沒有人收的狀態多呼叫一次模型
+      if (!deps.signal?.aborted)
+        result = { ...result, state: await compact(result.state, model, trace, config) };
 
-      // ---------- 記錄：跟店裡或這本書有關、沒被擋下的問題，去掉個資後記進候選清單 ----------
-      const { route, blocked } = result;
-      const question = route === 'none' || blocked ? '' : maskPii(result.question);
-      // 每個問題記一次，在發出 turn-end 的這一次、回答之前。走確認流程的問題，問法放在 pending.scratch 裡帶回來，
-      // 讀者按了「確認」或「先不要」之後在這裡記
-      await trace.step('log', 'program', async () => {
-        if (question && route !== 'none')
-          await ledger.record({ question, role: route, locale: input.locale });
-        return {
-          status: 'ok',
-          sections: [
-            {
-              key: 'rule',
-              text: blocked ? rules.logBlocked : route === 'none' ? rules.logNone : rules.logYes,
-            },
-          ],
-          data: question ? { recorded: true, question } : { recorded: false },
-        };
-      });
+      await logAsked({ route: result.route, blocked: result.blocked, question: result.question });
     }
   } catch (error) {
     if (error instanceof BudgetExceeded) return giveUp(error.view);

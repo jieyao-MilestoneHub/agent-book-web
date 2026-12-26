@@ -3,7 +3,6 @@
  * 模型、帳本、設定都從外面注入：正式環境在 entry.ts 接 OpenAI 和 Durable Object，測試接假的。
  */
 import type {
-  AssistantEvent,
   AssistantLocale,
   ConversationState,
   ModelClient,
@@ -12,6 +11,7 @@ import type {
 import { MAX_BODY_BYTES, MAX_MESSAGE_CHARS, type Config } from './config';
 import type { Ledger } from './ledger';
 import { runChat } from './pipeline';
+import { openEventStream } from './stream';
 
 export interface Services {
   config: Config;
@@ -81,8 +81,17 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
   });
 
+/**
+ * Workers 執行環境給的第三個參數裡，這裡用到的那一個方法：回應送完或讀者斷線之後，
+ * 交給它的工作還會跑完。帳本在預留時就已經記了最壞的金額，所以沒有它也不會少記；
+ * 有了它，進行中的那一次呼叫才回得來結算，把多預留的退回，帳不會白白多記。
+ */
+export interface Background {
+  waitUntil(work: Promise<unknown>): void;
+}
+
 export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
-  async fetch(request: Request, env: E): Promise<Response> {
+  async fetch(request: Request, env: E, ctx?: Background): Promise<Response> {
     const services = servicesOf(env);
     const { config, ledger } = services;
     const url = new URL(request.url);
@@ -133,34 +142,33 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
     const input = parseInput(body);
     if (typeof input === 'string') return json(400, { error: input }, cors);
 
-    const encoder = new TextEncoder();
     const { model } = services;
-    const stream = new ReadableStream<Uint8Array>({
-      async start(controller) {
-        const emit = (event: AssistantEvent): void =>
-          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        try {
-          if (!model) emit({ type: 'fallback', reason: 'unconfigured' });
-          else
-            await runChat(
-              input,
-              {
-                model,
-                ledger,
-                config,
-                signal: request.signal,
-                ...(services.now ? { now: services.now } : {}),
-                ...(services.clock ? { clock: services.clock } : {}),
-              },
-              emit,
-            );
-        } catch {
-          emit({ type: 'fallback', reason: 'error' });
-        }
-        controller.close();
-      },
-    });
-    return new Response(stream, {
+    const events = openEventStream();
+    const { emit } = events;
+    const turn = (async () => {
+      try {
+        if (!model) emit({ type: 'fallback', reason: 'unconfigured' });
+        else
+          await runChat(
+            input,
+            {
+              model,
+              ledger,
+              config,
+              // 連線中止或讀者不再讀回應，後面的步驟就不做了；進行中的那一次模型呼叫照樣回來結算
+              signal: AbortSignal.any([request.signal, events.signal]),
+              ...(services.now ? { now: services.now } : {}),
+              ...(services.clock ? { clock: services.clock } : {}),
+            },
+            emit,
+          );
+      } catch {
+        emit({ type: 'fallback', reason: 'error' });
+      }
+      events.close();
+    })();
+    ctx?.waitUntil(turn);
+    return new Response(events.body, {
       headers: {
         'content-type': 'application/x-ndjson; charset=utf-8',
         'cache-control': 'no-store',

@@ -3,14 +3,29 @@
  *
  * LedgerCore 的每個方法都是同步的，中間沒有 await：在 Durable Object 裡同一個物件一次只跑一段同步程式，
  * 所以「看餘額、預留」是一個不會被插隊的動作，同時進來的請求不會一起超支。
+ * 出錯就算最貴：預留的最壞金額當下就記成花費，模型正常回來結算才退回差額（docs/assistant-security.md 的 R7）。
  * 儲存抽成 LedgerStore：Durable Object 裡是 SQLite（do.ts），測試裡是記憶體。
  */
 import { roundUsd } from '../../src/lib/assistant/pricing';
 import type { FaqRow } from './faq';
 
+/** 一筆還沒結算的預留。 */
+export interface Hold {
+  usd: number;
+  /** 預留那一刻的台北日期；錢記在這一天。 */
+  day: string;
+  /** 預留的時間（毫秒）。 */
+  at: number;
+}
+
 export interface LedgerStore {
+  /** 這一天記了多少，包含還沒結算的預留。 */
   spent(day: string): number;
   addSpent(day: string, usd: number): void;
+  saveHold(id: string, hold: Hold): void;
+  /** 拿走一筆預留；找不到回 undefined。 */
+  takeHold(id: string): Hold | undefined;
+  listHolds(): (Hold & { id: string })[];
   upsertFaq(row: { question: string; role: FaqRow['role']; locale: string; day: string }): void;
   listFaq(): FaqRow[];
 }
@@ -42,63 +57,82 @@ export interface Ledger {
 /** 台北的日期（UTC+8，沒有日光節約時間）。每日上限照這個換日。 */
 export const taipeiDay = (ms: number): string => new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
 
-/** 預留超過這麼久沒結算，就當成那次呼叫沒有回來，放掉。 */
+/** 預留超過這麼久沒結算，就當成那次呼叫不會回來結算了：預留的錢維持記成花費，不退。 */
 export const RESERVATION_TTL_MS = 120_000;
 const WINDOW_MS = 60_000;
 
+const isExpired = (hold: Hold, now: number): boolean => now - hold.at > RESERVATION_TTL_MS;
+
 export class LedgerCore {
-  /** 預留只放記憶體：物件被回收時還沒結算的預留本來就該放掉。 */
-  private readonly holds = new Map<string, { usd: number; day: string; at: number }>();
   /** 限流只放記憶體，鍵是雜湊過的 IP，不落地。 */
   private readonly hits = new Map<string, { from: number; count: number }>();
-  private seq = 0;
 
+  /**
+   * 預留跟花費一起放在儲存裡，不放記憶體：Durable Object 閒置幾秒就可能被回收，
+   * 而一次模型呼叫常常比那更久。放記憶體的話，回收之後正常的呼叫退不到差額，帳會白白多記。
+   */
   constructor(
     private readonly store: LedgerStore,
-    private readonly options: { capUsd: number; ratePerMinute: number; now?: () => number },
+    private readonly options: {
+      capUsd: number;
+      ratePerMinute: number;
+      now?: () => number;
+      /** 產生預留的編號。要猜不到、重啟後也不會重複，不然一次結算可能退到別人的預留。 */
+      newId?: () => string;
+    },
   ) {}
 
   private now(): number {
     return (this.options.now ?? Date.now)();
   }
 
+  /** 這一天還能結算的預留加起來多少。過期的從表裡拿掉：它的錢已經在儲存裡，就留在那裡。 */
   private held(day: string, now: number): number {
     let sum = 0;
-    for (const [id, hold] of this.holds) {
-      if (now - hold.at > RESERVATION_TTL_MS) this.holds.delete(id);
+    for (const hold of this.store.listHolds()) {
+      if (isExpired(hold, now)) this.store.takeHold(hold.id);
       else if (hold.day === day) sum += hold.usd;
     }
     return sum;
   }
 
+  /** 儲存裡的數字包含還沒結算的預留；對外分成「已經結算的」和「還在預留的」兩個數字。 */
   status(): BudgetView {
     const now = this.now();
     const day = taipeiDay(now);
+    const reservedUsd = this.held(day, now);
     return {
       day,
-      spentUsd: roundUsd(this.store.spent(day)),
-      reservedUsd: roundUsd(this.held(day, now)),
+      spentUsd: roundUsd(this.store.spent(day) - reservedUsd),
+      reservedUsd: roundUsd(reservedUsd),
       capUsd: this.options.capUsd,
     };
   }
 
-  /** 已經花的＋別人預留的＋這一次最壞會花的，不超過上限才放行。 */
+  /**
+   * 已經花的＋別人預留的＋這一次最壞會花的，不超過上限才放行。
+   * 放行的當下就把最壞的金額記成花費：之後不管這次呼叫有沒有回來結算，帳都不會少記。
+   */
   reserve(usd: number): Reservation {
     const view = this.status();
-    const ok = usd >= 0 && view.spentUsd + view.reservedUsd + usd <= view.capUsd + 1e-9;
+    // 儲存裡的數字已經包含別人的預留
+    const ok = Number.isFinite(usd) && usd >= 0 && this.store.spent(view.day) + usd <= view.capUsd + 1e-9;
     if (!ok) return { ...view, ok, id: '' };
-    this.seq += 1;
-    const id = `${view.day}-${this.seq}`;
-    this.holds.set(id, { usd, day: view.day, at: this.now() });
+    const id = (this.options.newId ?? (() => crypto.randomUUID()))();
+    this.store.addSpent(view.day, usd);
+    this.store.saveHold(id, { usd, day: view.day, at: this.now() });
     return { ...view, reservedUsd: roundUsd(view.reservedUsd + usd), ok, id };
   }
 
-  /** 放掉預留，記下實際花的錢。錢記在預留那一天（跨了午夜的呼叫算前一天的）。 */
+  /**
+   * 模型回來了：把預留的金額換成實際花的，差額退回。錢記在預留那一天（跨了午夜的呼叫算前一天的）。
+   * 預留已經過期或找不到，就什麼都不退；實際金額不是正常的數字，也不退。
+   */
   settle(id: string, actualUsd: number): BudgetView {
-    const hold = this.holds.get(id);
-    this.holds.delete(id);
-    const day = hold?.day ?? taipeiDay(this.now());
-    if (actualUsd > 0) this.store.addSpent(day, actualUsd);
+    const hold = this.store.takeHold(id);
+    const isRefundable =
+      !!hold && !isExpired(hold, this.now()) && Number.isFinite(actualUsd) && actualUsd >= 0;
+    if (isRefundable && actualUsd !== hold.usd) this.store.addSpent(hold.day, actualUsd - hold.usd);
     return this.status();
   }
 
@@ -127,10 +161,18 @@ export class LedgerCore {
 /** 記憶體版的儲存：測試用。 */
 export const createMemoryStore = (): LedgerStore => {
   const spent = new Map<string, number>();
+  const holds = new Map<string, Hold>();
   const faq = new Map<string, FaqRow>();
   return {
     spent: (day) => spent.get(day) ?? 0,
     addSpent: (day, usd) => void spent.set(day, (spent.get(day) ?? 0) + usd),
+    saveHold: (id, hold) => void holds.set(id, hold),
+    takeHold: (id) => {
+      const hold = holds.get(id);
+      holds.delete(id);
+      return hold;
+    },
+    listHolds: () => [...holds].map(([id, hold]) => ({ id, ...hold })),
     upsertFaq: ({ question, role, locale, day }) => {
       const key = JSON.stringify([question, role, locale]);
       const row = faq.get(key);

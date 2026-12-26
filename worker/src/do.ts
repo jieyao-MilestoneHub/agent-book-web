@@ -5,7 +5,7 @@
 import { DurableObject, type DurableObjectState } from 'cloudflare:workers';
 import { configOf, type Env } from './config';
 import type { FaqRow } from './faq';
-import { applyOp, LedgerCore, type LedgerOp, type LedgerStore } from './ledger';
+import { applyOp, LedgerCore, type Hold, type LedgerOp, type LedgerStore } from './ledger';
 
 const sqliteStore = (ctx: DurableObjectState): LedgerStore => {
   const { sql } = ctx.storage;
@@ -14,7 +14,25 @@ const sqliteStore = (ctx: DurableObjectState): LedgerStore => {
     'CREATE TABLE IF NOT EXISTS faq (question TEXT NOT NULL, role TEXT NOT NULL, locale TEXT NOT NULL, ' +
       'count INTEGER NOT NULL, first_day TEXT NOT NULL, last_day TEXT NOT NULL, PRIMARY KEY (question, role, locale))',
   );
+  sql.exec(
+    'CREATE TABLE IF NOT EXISTS holds (id TEXT PRIMARY KEY, usd REAL NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL)',
+  );
+  const listHolds = () => sql.exec<Hold & { id: string }>('SELECT id, usd, day, at FROM holds').toArray();
   return {
+    saveHold: (id, hold) =>
+      void sql.exec(
+        'INSERT INTO holds (id, usd, day, at) VALUES (?, ?, ?, ?)',
+        id,
+        hold.usd,
+        hold.day,
+        hold.at,
+      ),
+    takeHold: (id) => {
+      const hold = sql.exec<Hold>('SELECT usd, day, at FROM holds WHERE id = ?', id).toArray()[0];
+      if (hold) sql.exec('DELETE FROM holds WHERE id = ?', id);
+      return hold;
+    },
+    listHolds,
     spent: (day) =>
       sql.exec<{ spent: number }>('SELECT spent FROM budget WHERE day = ?', day).toArray()[0]?.spent ?? 0,
     addSpent: (day, usd) =>
