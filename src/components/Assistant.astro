@@ -15,17 +15,10 @@ const s = { 'zh-hant': hant, 'zh-hans': hans, en }[locale].launcher;
 
 <div data-assistant hidden>
   <button type="button" class="aq-launch" data-assistant-open aria-haspopup="dialog">
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M4 5h16v11H10l-6 4z"></path>
-    </svg>
+    {/* 窄畫面只留一個問號；完整的名稱留給螢幕閱讀器 */}
+    <span class="aq-launch__mark" aria-hidden="true">
+      {locale === 'en' ? '?' : '？'}
+    </span>
     <span class="aq-launch__label">{s.label}</span>
   </button>
   <button type="button" class="aq-ask" data-assistant-ask hidden>

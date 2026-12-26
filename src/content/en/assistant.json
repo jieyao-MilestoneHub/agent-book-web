@@ -16,7 +16,6 @@
       "guide": "This question is about the book, so the book guide answers it."
     },
     "mode": {
-      "idle": "After you send your first message, this line says whether the turn used a model.",
       "live": "Model connected: {model}",
       "liveNoModel": "Model connected",
       "offline": "No model connected",
@@ -30,8 +29,8 @@
       "error": "the backend returned an error"
     },
     "source": {
-      "live": "Generated live",
-      "liveModel": "Generated live: {model}",
+      "live": "Generated live, not a record from the book",
+      "liveModel": "Generated live by {model}, not from the book",
       "recorded": "Measured in the book",
       "verbatim": "Document text / tool result",
       "fixed": "Fixed reply"
@@ -42,6 +41,7 @@
     },
     "greeting": "Hi, I’m Xiao Qing, Qingyi Select’s AI support assistant. How can I help you?",
     "greetingSource": "The opening line from the book",
+    "menu": "What you can ask",
     "identity": "In the story you are Qingyi Select member {member}. Today in the story is 17 November, and your order number is {order}.",
     "suggestShop": "Ask Xiao Qing about the shop",
     "suggestGuide": "Ask about the book",
@@ -54,11 +54,13 @@
       ],
       "guide": ["Which station covers RAG?", "Where is my progress saved?"]
     },
-    "notice": "What you type is sent to this site’s backend and to OpenAI. For questions about the book, the backend removes personal details and keeps the question to compile an FAQ. Other questions are not kept.",
+    "noticeLine": "Your messages go to this site’s backend and OpenAI.",
+    "noticeMore": "For questions about the book, the backend removes personal details and keeps the question to compile an FAQ. Other questions are not kept.",
     "inputLabel": "Write your question",
-    "placeholder": "Ask Xiao Qing, or ask about the book",
+    "placeholder": "Ask Xiao Qing or the book",
     "send": "Send",
     "waiting": "Answering…",
+    "emptyAnswer": "No model is connected right now, so fixed rules can only look things up in the shop’s documents and this book. Your question matched neither, so there is nothing to show.",
     "confirm": {
       "title": "After you press “Confirm”, the program changes the return and exchange tickets as listed here:",
       "yes": "Confirm",

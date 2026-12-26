@@ -47,6 +47,20 @@ const select = (page: Page, selector: string, from = 0, to?: number) =>
     [selector, from, to ?? null] as const,
   );
 
+/** 資料說明裡平常收起來的那一段。 */
+const MORE = '跟這本書有關的問題，後端會去掉個人資料後記下來';
+
+/** a 完整落在 b 裡面（上下左右各容許 1px）。 */
+const within = async (page: Page, a: string, b: string) => {
+  const [x, y] = [(await page.locator(a).last().boundingBox())!, (await page.locator(b).boundingBox())!];
+  return (
+    x.y >= y.y - 1 &&
+    x.y + x.height <= y.y + y.height + 1 &&
+    x.x >= y.x - 1 &&
+    x.x + x.width <= y.x + y.width + 1
+  );
+};
+
 const overflowX = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -178,7 +192,11 @@ test.describe('視窗', () => {
       '哪一站在講 RAG？',
       '我的進度存在哪裡？',
     ]);
-    await expect(panel(page)).toContainText('你打的字會送到這個網站的後端和 OpenAI');
+    // 資料說明：第一次送出前看得到全文
+    await expect(panel(page).getByText('你打的字會送到這個網站的後端和 OpenAI。')).toBeVisible();
+    await expect(panel(page).getByText(MORE)).toBeVisible();
+    // 還不知道有沒有接模型：模式那一行不顯示
+    await expect(page.locator(SEL.mode)).toBeHidden();
     await expect(page.locator(SEL.role)).toHaveAttribute('data-role', 'shop');
     await expect(page.locator(SEL.role)).toContainText('晴衣選物客服　小晴');
     for (const sel of [SEL.mode, SEL.close, SEL.input, SEL.send, SEL.ledger])
@@ -187,13 +205,63 @@ test.describe('視窗', () => {
     await expect(page.locator(SEL.answer)).toHaveCount(0);
   });
 
-  test('建議問題：點了就送出；送出之後資料說明收起來', async ({ page }) => {
+  test('建議問題：一題一列、整列可點；點了就送出，開場區收成一行，回答完整看得到', async ({ page }) => {
     await page.goto('/?af=shipping');
     await openByLauncher(page);
-    await page.locator(SEL.suggestion).first().click();
+    const first = page.locator(SEL.suggestion).first();
+    const row = (await first.boundingBox())!;
+    const log = (await page.locator('[role="log"]').boundingBox())!;
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect(row.width).toBeGreaterThanOrEqual(log.width - 2);
+    await first.click();
     await expect(page.locator(SEL.ask)).toHaveText('運費多少？');
     await expect(page.locator(SEL.answer)).toContainText('NT$990');
-    await expect(panel(page).getByText('你打的字會送到這個網站的後端和 OpenAI')).toBeHidden();
+    await expect(page.locator(SEL.answer)).toHaveAttribute('aria-busy', 'false');
+    // 開場區收成一行「可以問什麼」，建議問題和身分說明收起來
+    const menu = panel(page).locator('summary', { hasText: '可以問什麼' });
+    await expect(menu).toBeVisible();
+    await expect(page.locator(SEL.suggestion).first()).toBeHidden();
+    await expect(panel(page).getByText('M001')).toBeHidden();
+    // 對話從視窗上方開始：讀者那句話緊接在那一行下面，回答完整在對話區裡
+    const ask = (await page.locator(SEL.ask).boundingBox())!;
+    const bar = (await menu.boundingBox())!;
+    expect(ask.y - (bar.y + bar.height)).toBeLessThan(40);
+    expect(await within(page, SEL.answer, '[role="log"]')).toBe(true);
+    // 資料說明收成一行，其餘可以再展開
+    await expect(panel(page).getByText('你打的字會送到這個網站的後端和 OpenAI。')).toBeVisible();
+    await expect(panel(page).getByText(MORE)).toBeHidden();
+    await panel(page).getByText('你打的字會送到這個網站的後端和 OpenAI。').click();
+    await expect(panel(page).getByText(MORE)).toBeVisible();
+    // 「可以問什麼」可以再展開，展開後點一題照樣送出
+    await menu.click();
+    await expect(page.locator(SEL.suggestion)).toHaveCount(6);
+    await page.locator(SEL.suggestion).nth(4).click();
+    await expect(page.locator(SEL.ask)).toHaveCount(2);
+    await expect(page.locator(SEL.suggestion).first()).toBeHidden();
+    await expect(page.locator(SEL.answer).last()).toHaveAttribute('aria-busy', 'false');
+    expect(await within(page, SEL.answer, '[role="log"]')).toBe(true);
+  });
+
+  test('輸入框：一行起跳、跟送出鈕等高；打字才長高，送出後縮回一行', async ({ page }) => {
+    await page.goto('/?af=shipping');
+    await openByLauncher(page);
+    const input = page.locator(SEL.input);
+    const one = (await input.boundingBox())!;
+    const button = (await page.locator(SEL.send).boundingBox())!;
+    expect(one.height).toBe(44);
+    expect(button.height).toBe(one.height);
+    expect(Math.abs(button.y - one.y)).toBeLessThanOrEqual(1);
+    await input.fill('第一行\n第二行\n第三行');
+    const three = (await input.boundingBox())!;
+    expect(three.height).toBeGreaterThan(one.height + 40);
+    // 送出鈕貼著輸入框的底
+    const after = (await page.locator(SEL.send).boundingBox())!;
+    expect(Math.abs(after.y + after.height - (three.y + three.height))).toBeLessThanOrEqual(1);
+    await input.fill(Array.from({ length: 12 }, (_, i) => `第 ${i + 1} 行`).join('\n'));
+    expect((await input.boundingBox())!.height).toBeLessThan(200);
+    await page.locator(SEL.send).click();
+    await expect(input).toHaveValue('');
+    expect((await input.boundingBox())!.height).toBe(44);
   });
 
   test('等待：一輪進行中不能再送，結束後才恢復', async ({ page }) => {
@@ -225,7 +293,9 @@ test.describe('視窗', () => {
     await expect(panel(page)).toContainText('這句在問這本書，換成本書導覽回答。');
     const answer = page.locator(SEL.answer);
     await expect(answer).toHaveAttribute('data-role', 'guide');
-    await expect(answer).toContainText('本書導覽');
+    // 角色只在標題列和換人的那一行出現，回答裡不再重複
+    await expect(answer).not.toContainText('本書導覽');
+    await expect(panel(page).getByText('本書導覽')).toHaveCount(2);
     const go = answer.getByRole('link', { name: '前往第 2 站「找資料」' });
     await expect(go).toHaveAttribute('href', '/stations/02/');
     // 讀者自己點，不自動跳頁
@@ -246,7 +316,9 @@ test.describe('視窗', () => {
     await page.goto('/?af=shipping');
     await openByLauncher(page);
     await expect(page.locator(SEL.mode)).not.toHaveAttribute('data-mode', /.+/);
+    await expect(page.locator(SEL.mode)).toBeHidden();
     await send(page, '運費多少？');
+    await expect(page.locator(SEL.mode)).toBeVisible();
     await expect(page.locator(SEL.mode)).toHaveAttribute('data-mode', 'live');
     await expect(page.locator(SEL.mode)).toContainText('接了模型：gpt-5.5-2026-04-23');
 
@@ -265,15 +337,22 @@ test.describe('視窗', () => {
     await expect(answer.locator('.bubble')).toHaveCount(0);
   });
 
-  test('來源標籤：現場生成加模型名稱、固定回覆', async ({ page }) => {
+  test('來源說明：現場生成寫出模型名稱、寫明不是書裡的紀錄；固定回覆；都不加框', async ({ page }) => {
     await page.goto('/?af=shipping');
     await openByLauncher(page);
     await send(page, '運費多少？');
     await expect(page.locator(SEL.answer)).toHaveAttribute('data-source', 'live');
     await expect(page.locator(`${SEL.answer} [data-source="live"]`)).toHaveText(
-      '現場生成：gpt-5.5-2026-04-23',
+      'gpt-5.5-2026-04-23 現場生成，不是書裡的紀錄',
     );
-    await expect(page.locator(SEL.answer)).toContainText('晴衣選物客服　小晴');
+    expect(
+      await page
+        .locator(`${SEL.answer} [data-source="live"]`)
+        .evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth)),
+    ).toBe(0);
+    // 沒有換角色：角色只寫在標題列
+    await expect(page.locator(SEL.answer)).not.toContainText('晴衣選物客服　小晴');
+    await expect(panel(page).getByText('晴衣選物客服　小晴')).toHaveCount(1);
 
     await page.evaluate((key) => sessionStorage.removeItem(key), SESSION_KEY);
     await page.goto('/?af=blocked');
@@ -298,7 +377,16 @@ test.describe('視窗', () => {
       await expect(page.locator(SEL.confirmYes)).toHaveText('確認');
       await expect(page.locator(SEL.confirmNo)).toHaveText('先不要');
       await expect(page.locator(SEL.send)).toBeDisabled();
-      await expect(panel(page)).toContainText('先按「確認」或「先不要」，才能問下一句。');
+      await expect(panel(page).getByText('先按「確認」或「先不要」，才能問下一句。')).toBeVisible();
+      // 這時候畫面上唯一的實心按鈕是「確認」
+      const solid = (sel: string) =>
+        page.locator(sel).evaluate((el) => {
+          const s = getComputedStyle(el);
+          return s.backgroundColor === s.borderTopColor;
+        });
+      expect(await solid(SEL.confirmYes)).toBe(true);
+      expect(await solid(SEL.confirmNo)).toBe(false);
+      expect(await solid(SEL.send)).toBe(false);
       await page.locator(button).click();
       await expect(answer).toContainText(said);
       await expect(page.locator(SEL.confirmYes)).toHaveCount(0);
@@ -327,7 +415,9 @@ test.describe('視窗', () => {
     await expect(page.locator(SEL.trace)).toHaveText(trace!);
     await expect(page.locator(SEL.ledger)).toHaveText(ledger!);
     await expect(page.locator(SEL.mode)).toHaveAttribute('data-mode', 'live');
-    await expect(panel(page).getByText('你打的字會送到這個網站的後端和 OpenAI')).toBeHidden();
+    await expect(panel(page).getByText(MORE)).toBeHidden();
+    await expect(page.locator(SEL.suggestion).first()).toBeHidden();
+    expect(await within(page, SEL.answer, '[role="log"]')).toBe(true);
     await expect(page.locator(SEL.send)).toBeEnabled();
   });
 
@@ -364,6 +454,8 @@ test.describe('品質', () => {
 
   for (const [width, height] of [
     [1280, 900],
+    [1440, 900],
+    [1920, 1080],
     [500, 900],
     [360, 740],
   ] as const) {
@@ -456,19 +548,96 @@ test.describe('品質', () => {
     expect([...seen]).toEqual(expect.arrayContaining(['reveal', 'done']));
   });
 
-  test('桌機：側欄停在引導列上方，引導列的按鈕照常可以按', async ({ page, isMobile }) => {
+  test('較窄的桌機：側欄浮在上面，停在引導列上方，引導列的按鈕照常可以按', async ({ page, isMobile }) => {
     test.skip(isMobile, '手機是模態的底部抽屜，打開時本來就蓋住整個頁面');
+    await page.setViewportSize({ width: 1100, height: 800 });
     await page.goto('/stations/02/');
     await openByLauncher(page);
     const a = (await panel(page).boundingBox())!;
     const b = (await page.locator('[data-guide]').boundingBox())!;
     expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1);
     expect(a.width).toBeLessThanOrEqual(400);
+    expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe('0px');
     const label = page.locator('[data-guide-label]');
     const before = await label.textContent();
     await page.locator('[data-guide] [data-primary]').click();
     await expect(label).not.toHaveText(before!);
     await isOpen(page);
+  });
+
+  test('夠寬的桌機：打開時站頁讓出位置，內容和引導列都不在側欄底下；關掉就還原', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, '手機是底部抽屜');
+    for (const width of [1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/stations/02/');
+      await openByLauncher(page);
+      const side = (await panel(page).boundingBox())!;
+      expect(side.height, String(width)).toBe(900);
+      // 頁面上每一塊看得見的內容，右緣都在側欄左邊
+      const under = await page.evaluate(
+        ([sel, left]) =>
+          [...document.querySelectorAll('main *, [data-guide] *, header *')]
+            .filter((el) => !el.closest(sel as string) && el.checkVisibility())
+            .filter((el) => el.getBoundingClientRect().right > (left as number) + 1)
+            .map((el) => el.className || el.tagName)
+            .slice(0, 5),
+        [SEL.root, side.x] as const,
+      );
+      expect(under, String(width)).toEqual([]);
+      expect(await overflowX(page), String(width)).toBeLessThanOrEqual(0);
+      const label = page.locator('[data-guide-label]');
+      const before = await label.textContent();
+      await page.locator('[data-guide] [data-primary]').click();
+      await expect(label).not.toHaveText(before!);
+      await page.locator(SEL.close).click();
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe('0px');
+    }
+  });
+
+  test('首頁：地圖擠不下，1280px 時側欄浮在上面；1700px 以上才讓出位置', async ({ page, isMobile }) => {
+    test.skip(isMobile, '手機是底部抽屜');
+    for (const [width, pushed] of [
+      [1280, false],
+      [1700, true],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await openByLauncher(page);
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight), String(width)).toBe(
+        pushed ? '400px' : '0px',
+      );
+      expect(await overflowX(page), String(width)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('標題列：一行，角色名稱不折行；模式出現後也不擠到關閉鈕', async ({ page }) => {
+    for (const path of ['/?af=shipping', '/en/?af=shipping', '/zh-hans/?af=shipping']) {
+      await page.goto(path);
+      await page.evaluate((key) => sessionStorage.removeItem(key), SESSION_KEY);
+      await page.reload();
+      await openByLauncher(page);
+      const lines = () =>
+        page.locator(SEL.role).evaluate((el) => {
+          // 只量文字：圖示的底邊跟文字不在同一個高度，算進去會多出一行
+          const range = document.createRange();
+          range.selectNodeContents(el.lastChild!);
+          return new Set(
+            [...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.bottom)),
+          ).size;
+        });
+      expect(await lines(), path).toBe(1);
+      // 開場：標題列就是一行（44px 的關閉鈕加上下留白；手機的抽屜上緣多一個把手）
+      const head = (await panel(page).locator('header').boundingBox())!;
+      expect(head.height, path).toBeLessThanOrEqual(64);
+      await send(page, '運費多少？');
+      expect(await lines(), path).toBe(1);
+      const mode = (await page.locator(SEL.mode).boundingBox())!;
+      const close = (await page.locator(SEL.close).boundingBox())!;
+      expect(mode.x + mode.width, path).toBeLessThanOrEqual(close.x + 1);
+    }
   });
 
   test('手機：視窗是底部抽屜，高度約 85%', async ({ page, isMobile }) => {
@@ -481,6 +650,13 @@ test.describe('品質', () => {
     expect(Math.abs(box.y + box.height - height)).toBeLessThanOrEqual(1);
     expect(box.height / height).toBeGreaterThan(0.8);
     expect(box.height / height).toBeLessThan(0.9);
+    // 抽屜的樣子：上緣圓角
+    expect(
+      await panel(page).evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)),
+    ).toBeGreaterThanOrEqual(12);
+    // 上方變暗的那一塊也關得掉
+    await page.mouse.click(width / 2, 20);
+    await expect(panel(page)).toBeHidden();
   });
 
   test('英文頁：視窗關著和打開時，沒有 lang 屬性的元素裡不出現中文', async ({ page }) => {

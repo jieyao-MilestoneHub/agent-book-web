@@ -1,13 +1,14 @@
 /**
  * 客服視窗：對話、角色與模式標籤、確認、留給透視窗的容器。UIUX 線負責。
  *
- * 電腦上是右側的側欄（不是模態，頁面照常可以操作），手機上是底部抽屜（模態）。
+ * 電腦上是右側的側欄（不是模態，頁面照常可以操作；夠寬時頁面讓出位置），手機上是底部抽屜（模態）。
+ * 第一句話送出之後，開場的建議問題收成標題列下面的一行「可以問什麼」，對話從視窗上方開始。
  * 事件只有一條處理路徑 apply()：現場收到的和換頁後從 sessionStorage 還原的，畫出來是同一套。
  */
 import { SEL, type CreatePanel, type TraceView } from '../lib/assistant/contract';
 import { DEMO_ORDER, MEMBER } from '../lib/assistant/state';
 import type { AssistantEvent, ConversationState, FallbackReason, Mode, Role } from '../lib/assistant/types';
-import { answerNodes, confirmBox, icon, metaLine, type RenderContext } from './assistant-ui/render';
+import { answerNodes, confirmBox, icon, sourceNote, type RenderContext } from './assistant-ui/render';
 import { loadSaved, save, type SavedTurn } from './assistant-ui/store';
 import { fill, loadStations, loadStrings } from './assistant-ui/strings';
 import { $, h } from './dom';
@@ -18,7 +19,8 @@ const MAX_LENGTH = 500;
 
 interface TurnView {
   record: SavedTurn;
-  reader: HTMLElement;
+  /** 這一輪：讀者的話、（換角色的批註）、回答。 */
+  turn: HTMLElement;
   article: HTMLElement;
   body: HTMLElement;
   trace: TraceView;
@@ -44,42 +46,60 @@ export const createPanel: CreatePanel = async (host, deps) => {
 
   // ---- 骨架 ----
   const roleEl = h('p', { class: 'aq-role', 'data-assistant-role': '' });
-  const modeEl = h('p', { class: 'aq-mode', 'data-assistant-mode': '' }, s.mode.idle);
+  // 還不知道有沒有接模型時不顯示；第一輪開始才寫
+  const modeEl = h('p', { class: 'aq-mode', 'data-assistant-mode': '', hidden: true });
   const closeBtn = h(
     'button',
     { type: 'button', class: 'aq-close', 'data-assistant-close': '', 'aria-label': s.close },
     icon('close'),
   );
-  const suggest = (label: string, items: string[]) => [
-    h('p', { class: 'aq-suggest__label' }, label),
+  /** 一組建議問題：小標加清單，一題一列，整列可點。 */
+  const picks = (label: string, items: string[]) => [
+    h('h3', { class: 'aq-menu__label' }, label),
     h(
-      'div',
-      { class: 'aq-suggest' },
+      'ul',
+      { class: 'aq-list' },
       items.map((text) =>
-        h('button', { type: 'button', class: 'aq-chip', 'data-assistant-suggestion': '' }, text),
+        h('li', {}, h('button', { type: 'button', class: 'aq-pick', 'data-assistant-suggestion': '' }, text)),
       ),
     ),
   ];
+  const menu = h(
+    'details',
+    { class: 'aq-menu', open: true },
+    h('summary', { class: 'aq-fold' }, s.menu),
+    h(
+      'div',
+      { class: 'aq-menu__body' },
+      h('p', { class: 'aq-identity' }, fill(s.identity, { member: MEMBER, order: DEMO_ORDER })),
+      ...picks(s.suggestShop, s.suggestions.shop),
+      ...picks(s.suggestGuide, s.suggestions.guide),
+    ),
+  );
   const log = h(
     'div',
     { class: 'aq-log', role: 'log', 'aria-label': s.log, tabindex: 0 },
     h(
       'div',
       { class: 'aq-intro' },
-      metaLine(ctx, 'shop', h('span', { class: 'aq-source', 'data-source': 'fixed' }, s.greetingSource)),
       h('p', { class: 'bubble bubble--out' }, s.greeting),
-      h('p', { class: 'aq-identity' }, fill(s.identity, { member: MEMBER, order: DEMO_ORDER })),
-      ...suggest(s.suggestShop, s.suggestions.shop),
-      ...suggest(s.suggestGuide, s.suggestions.guide),
+      sourceNote('fixed', s.greetingSource),
+      menu,
     ),
   );
   const ledgerBox = h('div', { class: 'aq-ledger', 'data-assistant-ledger': '' });
-  const notice = h('p', { class: 'aq-notice', id: 'aq-notice' }, s.notice);
-  const pendingHint = h('p', { class: 'aq-notice', hidden: true }, s.confirm.pending);
+  // 資料說明：一行摘要，其餘可以展開；第一次送出前是展開的
+  const notice = h(
+    'details',
+    { class: 'aq-notice', id: 'aq-notice', open: true },
+    h('summary', { class: 'aq-fold' }, s.noticeLine),
+    h('p', {}, s.noticeMore),
+  );
+  const pendingHint = h('p', { class: 'aq-hint', hidden: true }, s.confirm.pending);
   const input = h('textarea', {
     class: 'aq-input',
     'data-assistant-input': '',
-    rows: 2,
+    rows: 1,
     maxlength: MAX_LENGTH,
     'aria-label': s.inputLabel,
     'aria-describedby': 'aq-notice',
@@ -100,18 +120,14 @@ export const createPanel: CreatePanel = async (host, deps) => {
     h(
       'header',
       { class: 'aq-head' },
-      h(
-        'div',
-        { class: 'aq-head__main' },
-        h('h2', { class: 'aq-title', id: 'aq-title' }, s.title),
-        roleEl,
-        modeEl,
-      ),
+      // 視窗的名稱給螢幕閱讀器；畫面上的標題就是現在回答的角色
+      h('h2', { class: 'visually-hidden', id: 'aq-title' }, s.title),
+      h('div', { class: 'aq-head__main' }, roleEl, modeEl),
       closeBtn,
     ),
     log,
-    ledgerBox,
-    form,
+    // 花費列和輸入區是同一塊，中間沒有空隙
+    h('div', { class: 'aq-foot' }, ledgerBox, form),
   );
   host.append(dialog);
   const ledger = deps.mountLedger(ledgerBox);
@@ -124,6 +140,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
   };
   const showMode = () => {
     if (!mode.mode) return;
+    modeEl.hidden = false;
     modeEl.dataset.mode = mode.mode;
     modeEl.textContent =
       mode.mode === 'live'
@@ -139,15 +156,31 @@ export const createPanel: CreatePanel = async (host, deps) => {
   const sync = () => {
     const locked = busy || awaiting !== null;
     send.disabled = locked;
-    for (const chip of log.querySelectorAll<HTMLButtonElement>(SEL.suggestion)) chip.disabled = locked;
+    // 等確認的時候，畫面上唯一的實心按鈕是「確認」
+    send.classList.toggle('btn--quiet', awaiting !== null);
+    for (const pick of dialog.querySelectorAll<HTMLButtonElement>(SEL.suggestion)) pick.disabled = locked;
     pendingHint.hidden = awaiting === null;
-    notice.hidden = turns.length > 0;
-    if (notice.hidden) input.removeAttribute('aria-describedby');
+    notice.hidden = awaiting !== null;
   };
 
-  /** 把這一輪捲到看得見：從讀者那句話開始看。 */
+  /** 開場區收起來：建議問題移到標題列下面，收成一行；資料說明收成一行。只在第一句話送出時做一次。 */
+  const settle = () => {
+    menu.open = false;
+    if (menu.parentElement === dialog) return;
+    log.before(menu);
+    notice.open = false;
+  };
+
+  /** 把這一輪捲到對話區的最上面：從讀者那句話開始看。最後一輪撐滿對話區（assistant.css），所以捲得到。 */
   const follow = (view: TurnView) => {
-    log.scrollTop = Math.min(view.reader.offsetTop, log.scrollHeight - log.clientHeight);
+    log.scrollTop = view.turn.offsetTop - parseFloat(getComputedStyle(log).paddingTop);
+  };
+
+  /** 輸入框一行起跳，打字才長高；上限在 assistant.css 的 max-height。 */
+  const grow = () => {
+    if (!dialog.open) return;
+    input.style.setProperty('height', 'auto');
+    input.style.setProperty('height', `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`);
   };
 
   // ---- 一輪 ----
@@ -157,8 +190,9 @@ export const createPanel: CreatePanel = async (host, deps) => {
     // 透視窗的內容一直在變，不要每一步都朗讀；回答本身在 body 裡，照常朗讀
     const traceBox = h('div', { 'data-assistant-trace': '', 'aria-live': 'off' });
     const article = h('article', { class: 'aq-answer', 'data-assistant-answer': '' }, body, traceBox);
-    log.append(reader, article);
-    return { record, reader, article, body, trace: deps.mountTrace(traceBox), wait: null };
+    const turn = h('section', { class: 'aq-turn' }, reader, article);
+    log.append(turn);
+    return { record, turn, article, body, trace: deps.mountTrace(traceBox), wait: null };
   };
 
   const setWaiting = (view: TurnView, on: boolean) => {
@@ -182,7 +216,8 @@ export const createPanel: CreatePanel = async (host, deps) => {
         break;
       case 'role':
         showRole(event.role);
-        view.article.before(h('p', { class: 'aq-rolechange' }, s.roleChange[event.role]));
+        // 角色只在換人的這一則回答上方再寫一次
+        view.article.before(h('p', { class: 'aq-rolechange' }, icon(event.role), s.roleChange[event.role]));
         break;
       case 'state':
         state = event.state;
@@ -253,18 +288,23 @@ export const createPanel: CreatePanel = async (host, deps) => {
     if (!message || busy || awaiting !== null) return false;
     const record: SavedTurn = { ask: message, events: [], decisions: {} };
     turns.push(record);
-    void drive(mount(record), message);
+    settle();
+    last = mount(record);
+    void drive(last, message);
     return true;
   };
 
   // ---- 還原換頁前的對話 ----
+  let last: TurnView | null = null;
   showRole(state.role);
   for (const record of turns) {
     const view = mount(record);
     for (const event of record.events) apply(view, event, false);
     view.trace.finish();
     view.article.setAttribute('aria-busy', 'false');
+    last = view;
   }
+  if (turns.length) settle();
   if (saved) {
     state = saved.state;
     showRole(state.role);
@@ -278,6 +318,8 @@ export const createPanel: CreatePanel = async (host, deps) => {
     if (sheet.matches) dialog.showModal();
     else dialog.show();
     dialog.dataset.open = 'true';
+    // 夠寬的時候，assistant.css 靠這個屬性讓頁面讓出側欄的位置
+    document.documentElement.toggleAttribute('data-aq-open', true);
     if (launcher) launcher.hidden = true;
   };
   const handle = {
@@ -285,9 +327,10 @@ export const createPanel: CreatePanel = async (host, deps) => {
       if (!dialog.open) {
         opener = document.activeElement;
         show();
-        log.scrollTop = log.scrollHeight;
+        if (last) follow(last);
       }
       if (prefill) input.value = prefill.slice(0, MAX_LENGTH);
+      grow();
       input.focus();
     },
     close() {
@@ -301,6 +344,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
     // 換成另一種版面（側欄、抽屜）時會先關再開，那不算讀者關掉
     if (dialog.open) return;
     dialog.dataset.open = 'false';
+    document.documentElement.toggleAttribute('data-aq-open', false);
     if (launcher) launcher.hidden = false;
     const back =
       opener instanceof HTMLElement && opener !== document.body && opener.checkVisibility()
@@ -315,6 +359,11 @@ export const createPanel: CreatePanel = async (host, deps) => {
     show();
   });
   closeBtn.addEventListener('click', () => handle.close());
+  // 抽屜上方變暗的那一塊也關得掉
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog && sheet.matches && event.clientY < dialog.getBoundingClientRect().top)
+      handle.close();
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !dialog.open || event.defaultPrevented || event.isComposing) return;
     event.preventDefault();
@@ -323,17 +372,20 @@ export const createPanel: CreatePanel = async (host, deps) => {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (ask(input.value)) input.value = '';
+    if (!ask(input.value)) return;
+    input.value = '';
+    grow();
   });
+  input.addEventListener('input', grow);
   input.addEventListener('keydown', (event) => {
     // 選字輸入（注音、拼音）按 Enter 是選字，不是送出
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     form.requestSubmit();
   });
-  log.addEventListener('click', (event) => {
-    const chip = (event.target as HTMLElement).closest<HTMLButtonElement>(SEL.suggestion);
-    if (chip && ask(chip.textContent ?? '')) input.focus();
+  dialog.addEventListener('click', (event) => {
+    const pick = (event.target as HTMLElement).closest<HTMLButtonElement>(SEL.suggestion);
+    if (pick && ask(pick.textContent ?? '')) input.focus();
   });
 
   return handle;
