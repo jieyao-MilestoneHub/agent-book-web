@@ -159,8 +159,10 @@ export interface CompactStep extends StepBase {
 }
 /**
  * 記錄：跟本書有關的問題記進候選清單；無關的不記。
- * 只有接了模型時才有這一步。每個問題記一次，放在發出 turn-end 的那一次 runTurn 裡、回答之前；
- * 走確認流程的問題也要記，所以這一步出現在讀者按了「確認」或「先不要」之後的那一段。
+ * 只有接了模型時才有這一步。每個問題記一次，而且只在入口檢查真的跑過的那一次 runTurn 裡記，
+ * 問句不取自瀏覽器送回來的狀態（docs/assistant-security.md 的 R16）。
+ * 一般的問題：放在回答之前。走確認流程的問題：放在「等確認」那一步之前；
+ * 讀者按了「確認」或「先不要」之後的那一段沒有這一步。
  */
 export interface LogStep extends StepBase {
   kind: 'log';
@@ -264,6 +266,11 @@ export interface ConversationState {
   /** 已經轉給真人的原因；空的就是沒轉。 */
   handoff?: string;
   turn: number;
+  /**
+   * 後端對這份狀態的簽章（docs/assistant-security.md 的 R5）。只有接了模型時才有。
+   * 視窗要把整份狀態原樣存起來、原樣送回，不能改寫或重組；簽章不對時後端會從新的一句開始。
+   */
+  sig?: string;
 }
 
 export interface TurnInput {

@@ -35,7 +35,7 @@ async function fixtureFromUrl(): Promise<RunTurn | null> {
 function apiFromUrl(): string | undefined {
   if (import.meta.env.PUBLIC_ASSISTANT_E2E !== '1') return undefined;
   const path = new URLSearchParams(location.search).get(E2E_API_PARAM);
-  return path && /^\/[^/]/.test(path) ? path : undefined;
+  return path && /^\/[\w-][\w/-]*$/.test(path) ? path : undefined;
 }
 
 /**
