@@ -1,1 +1,487 @@
-/* 透視窗（收據列、過程、花費列）的樣式：trace 線負責。 */
+/* 透視窗（收據列、過程、花費列）的樣式：trace 線負責。
+ * 收起來只有一行（44px）；紙的畫法跟站頁「送進模型的那張紙」（site.css 的 .paper）一樣。 */
+
+.at,
+.al {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.at {
+  position: relative;
+  container-type: inline-size;
+}
+.at [hidden],
+.al [hidden] {
+  display: none;
+}
+.at p,
+.al p {
+  margin: 0;
+}
+
+/* ---------- 第 0 層：收據列 ---------- */
+
+.at__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  /* 「看過程」疊在這一行的右端，寬度由腳本量好寫進來 */
+  padding-inline-end: calc(var(--at-toggle-w, 5em) + var(--space-xs));
+  white-space: nowrap;
+}
+.at__lead {
+  flex: none;
+  color: var(--color-muted);
+}
+.at__lead[data-none='true'] {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.at__chips,
+.at__all,
+.at-toks {
+  display: flex;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.at__chips {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.at__chips li {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.at__chips .at__more {
+  flex: none;
+}
+.at__all {
+  flex-wrap: wrap;
+}
+.at__all li {
+  min-width: 0;
+}
+.at-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.at-chip--more {
+  min-width: 44px;
+}
+.at-chip__pill {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: var(--space-3xs) var(--space-xs);
+  border: var(--rule-hair) solid var(--color-note);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+/* 工具的標籤用虛線框，跟文件的標籤分開，不只靠顏色 */
+.at-chip[data-at-chip='tool'] .at-chip__pill {
+  border-style: dashed;
+}
+.at-chip:hover .at-chip__pill,
+.at-chip[aria-expanded='true'] .at-chip__pill {
+  background: var(--color-paper-3);
+}
+.at-chip[aria-expanded='true'] .at-chip__pill {
+  border-color: var(--color-ink);
+  border-style: solid;
+  box-shadow: inset 0 calc(-1 * var(--rule-line)) 0 var(--color-ink);
+}
+.at-chip:focus-visible,
+.at__toggle:focus-visible,
+.at-step__sum:focus-visible,
+.at-paper:focus-visible,
+.at-facts a:focus-visible,
+.al__sum:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.at__nums {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: var(--space-xs);
+  min-width: 0;
+  margin-inline-start: auto;
+  color: var(--color-ink);
+}
+.at__status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.at__cost:not([hidden]) + .at__time::before {
+  content: '· ';
+}
+.at__toggle {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding-inline: var(--space-2xs);
+  color: var(--color-accent);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+.at__toggle::-webkit-details-marker,
+.at-step__sum::-webkit-details-marker,
+.al__sum::-webkit-details-marker {
+  display: none;
+}
+.at-chev {
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin-block-end: 0.2em;
+  border: solid currentColor;
+  border-width: 0 var(--rule-line) var(--rule-line) 0;
+  transform: rotate(45deg);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+details[open] > summary > .at-chev {
+  margin-block: 0.2em 0;
+  transform: rotate(-135deg);
+}
+
+/* 點標籤後就地展開的那一段 */
+.at__ref {
+  padding-block: var(--space-xs) var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.at-ref__name {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.at-ref__code {
+  font-weight: 400;
+}
+.at-ref__note,
+.at-ref__meta {
+  color: var(--color-muted);
+}
+.at-ref__note {
+  margin-top: var(--space-2xs);
+}
+
+/* 一張紙：原文一字不差，長的在紙裡面捲動 */
+.at-paper {
+  max-height: 16em;
+  margin-top: var(--space-2xs);
+  padding: var(--space-xs) var(--space-sm);
+  overflow: auto;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 var(--text-sm) / 1.6 var(--font-body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ---------- 第 1 層：走過的路 ---------- */
+
+.at__steps {
+  margin: 0;
+  padding: 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  list-style: none;
+}
+.at__steps > li {
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.at-step__sum {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: start;
+  gap: 0 var(--space-xs);
+  min-height: 44px;
+  /* 左右留一點：旋轉的菱形和箭頭不會貼到邊 */
+  padding: var(--space-xs) var(--space-2xs);
+  cursor: pointer;
+  list-style: none;
+}
+.at-step__sum:hover {
+  background: var(--color-paper-2);
+}
+.at-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+/* 程式是空心圓，模型是實心菱形 */
+.at-who__shape {
+  flex: none;
+  width: 0.6em;
+  height: 0.6em;
+  border: var(--rule-line) solid var(--color-ink);
+  border-radius: 50%;
+}
+[data-actor='model'] .at-who__shape {
+  border-color: var(--color-accent);
+  border-radius: 0;
+  background: var(--color-accent);
+  transform: rotate(45deg);
+}
+.at-step__title {
+  color: var(--color-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.at-step__mark {
+  margin-inline-start: var(--space-xs);
+  color: var(--color-error);
+  white-space: nowrap;
+}
+.at-step__out {
+  grid-column: 2 / -1;
+  overflow-wrap: anywhere;
+}
+.at-step__rules {
+  display: block;
+  color: var(--color-muted);
+}
+.at-step__sum > .at-chev {
+  margin-block-start: 0.35em;
+  color: var(--color-muted);
+}
+.at-num {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-3xs);
+  min-width: 4em;
+  color: var(--color-ink);
+}
+.at-num[data-at-num='c'] {
+  min-width: 5.4em;
+}
+/* 細橫條：這一步佔這一輪的比例。時間在秒數下面，花費在金額下面 */
+.at-bar {
+  width: 100%;
+  height: var(--space-2xs);
+  overflow: hidden;
+  background: var(--color-paper-3);
+}
+.at-bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-ink);
+  transform: scaleX(var(--at-t, 0));
+  transform-origin: left;
+  transition: transform var(--dur-long) var(--ease-out);
+}
+[data-at-num='c'] .at-bar__fill {
+  background: var(--color-accent);
+  transform: scaleX(var(--at-c, 0));
+}
+.at__totals {
+  padding-block: var(--space-xs);
+}
+.at-total {
+  color: var(--color-ink);
+}
+.at-total strong {
+  margin-inline-end: var(--space-xs);
+}
+.at-total__check {
+  color: var(--color-muted);
+}
+
+/* ---------- 第 2 層：這一步的全部細節 ---------- */
+
+.at-step__body {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding-block: var(--space-2xs) var(--space-md);
+}
+.at-facts {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--space-3xs) var(--space-sm);
+  margin: 0;
+}
+.at-facts dt {
+  color: var(--color-muted);
+}
+.at-facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.at-facts__note {
+  display: block;
+  color: var(--color-muted);
+}
+.at-facts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.at-sec {
+  min-width: 0;
+}
+.at-sec__h {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  color: var(--color-ink);
+  font-weight: 700;
+  text-align: start;
+}
+.at-sec__tok {
+  flex: none;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.at-toks {
+  flex-wrap: wrap;
+  margin-top: var(--space-2xs);
+}
+.at-toks li {
+  padding: var(--space-3xs) var(--space-xs);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+}
+.at-rank {
+  width: 100%;
+  border-collapse: collapse;
+}
+.at-rank caption {
+  display: table-caption;
+  padding-block-end: var(--space-2xs);
+}
+.at-rank th,
+.at-rank td {
+  padding: var(--space-2xs) var(--space-xs) var(--space-2xs) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.at-rank th {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.at-rank :is(th, td):last-child {
+  padding-inline-end: 0;
+  text-align: end;
+}
+.at-rank tr[data-top] td {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.at-rank__in {
+  display: inline-block;
+  margin-inline-start: var(--space-xs);
+  padding-inline: var(--space-2xs);
+  border: var(--rule-hair) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* ---------- 視窗底部的花費列 ---------- */
+
+.al__why {
+  padding-block: var(--space-xs);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.al__sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-sm);
+  min-height: 44px;
+  padding-inline-end: var(--space-2xs);
+  cursor: pointer;
+  list-style: none;
+}
+.al__conv {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.al__day {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.al__bar {
+  width: 4em;
+  height: var(--space-xs);
+  accent-color: var(--color-accent);
+}
+.al__sum > .at-chev {
+  color: var(--color-accent);
+}
+.al__more {
+  padding-block: var(--space-2xs) var(--space-sm);
+}
+.al__note {
+  color: var(--color-muted);
+}
+
+/* 「參考了」只留給螢幕閱讀器的兩種情況：進行中（位置讓給現在走到哪一步），以及窄的容器（手機抽屜） */
+.at:is([data-at-state='running'], [data-at-state='waiting']) .at__lead[data-none='false'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container (max-width: 24rem) {
+  .at__lead[data-none='false'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* 結果那一句用整列的寬度 */
+  .at-step__out {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .at-chev,
+  .at-bar__fill,
+  .at-chip__pill {
+    transition: none;
+  }
+}

@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { FIXTURES, type FixtureName } from '../../../src/lib/assistant/fixtures';
+import { collectRefs, docOf, fitCount } from '../../../src/scripts/assistant-trace/chips';
+import { turnOf } from '../../../src/scripts/assistant-trace/model';
+
+const refs = (name: FixtureName) => collectRefs(turnOf(FIXTURES[name].flat()).steps);
+const label = (name: FixtureName) =>
+  refs(name).map((r) => (r.type === 'doc' ? r.passage.name : `${r.name}×${r.steps.length}`));
+
+describe('這一輪參考了什麼', () => {
+  it('問運費：放進 context 的兩段文件', () => {
+    expect(label('shipping')).toEqual(['運費說明・運費', '退貨 FAQ・退貨']);
+  });
+  it('建立退貨單：兩段文件，加上用到的兩個工具', () => {
+    expect(label('return-shoes')).toEqual([
+      '退貨 FAQ・退貨',
+      '退貨 FAQ・滿額贈品',
+      'check_return_eligibility×1',
+      'create_return×1',
+    ]);
+  });
+  it('被擋下：什麼都沒查', () => {
+    expect(refs('blocked')).toEqual([]);
+  });
+  it('本書導覽的知識也是一顆標籤', () => {
+    expect(refs('guide')).toMatchObject([{ type: 'doc', passage: { kb: 'site', rank: 1 } }]);
+  });
+  it('同一段文件、同一個工具只出現一顆；工具記下用了幾次', () => {
+    const steps = turnOf(FIXTURES['return-shoes'].flat()).steps;
+    expect(
+      collectRefs([...steps, ...steps]).map((r) => (r.type === 'tool' ? r.steps.length : r.key)),
+    ).toEqual(['doc:shop:退貨 FAQ・退貨', 'doc:shop:退貨 FAQ・滿額贈品', 2, 2]);
+  });
+  it('文件名稱是「・」前面那一段', () => {
+    expect(docOf('運費說明・運費')).toBe('運費說明');
+    expect(docOf('沒有分隔')).toBe('沒有分隔');
+  });
+});
+
+describe('一行放不下時收成「+N」', () => {
+  it('全部放得下就全放', () => {
+    expect(fitCount([80, 80, 80], 260, 40, 4)).toBe(3);
+    expect(fitCount([], 100, 40, 4)).toBe(0);
+  });
+  it('放不下時留位置給「+N」', () => {
+    expect(fitCount([80, 80, 80], 220, 40, 4)).toBe(2);
+    expect(fitCount([80, 80, 80], 200, 40, 4)).toBe(1);
+  });
+  it('再窄也留第一顆（由樣式截短），不會整排消失', () => {
+    expect(fitCount([120, 120], 60, 40, 4)).toBe(1);
+    expect(fitCount([120], 60, 40, 4)).toBe(1);
+  });
+  it('剛好放得下不收合', () => {
+    expect(fitCount([80, 80], 164, 40, 4)).toBe(2);
+    expect(fitCount([80, 80], 163, 40, 4)).toBe(1);
+  });
+});

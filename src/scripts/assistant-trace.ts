@@ -1,27 +1,17 @@
 /**
  * 透視窗：每則回答下方的收據列與過程、視窗底部的花費列。trace 線負責。
- * 這是整合分支放的佔位版本：只顯示步數、花費、秒數。
+ * 只吃事件：事件是真模型還是固定規則產生的，這裡不知道，也不需要知道。
+ *
+ *   第 0 層  收據列：參考了哪些內容、花費、秒數，收起來剛好一行
+ *   第 1 層  走過的路：每一步一列，誰做的、做了什麼、花了多久和多少錢
+ *   第 2 層  這一步的全部細節：送進去和拿回來的原文、token、書裡的程式
  */
 import type { CreateTraceKit } from '../lib/assistant/contract';
+import { loadStrings } from './assistant-trace/load';
+import { createMountLedger } from './assistant-trace/view-ledger';
+import { createMountTrace } from './assistant-trace/view-trace';
 
-export const createTraceKit: CreateTraceKit = async () => ({
-  mountTrace(container) {
-    let steps = 0;
-    return {
-      push(event) {
-        if (event.type === 'step') steps += 1;
-        if (event.type === 'turn-end')
-          container.textContent = `${steps} · US$${event.totals.costUsd.toFixed(4)} · ${(event.totals.ms / 1000).toFixed(1)}s`;
-      },
-      finish() {},
-    };
-  },
-  mountLedger(container) {
-    let cost = 0;
-    const push: ReturnType<Awaited<ReturnType<CreateTraceKit>>['mountLedger']>['push'] = (event) => {
-      if (event.type === 'turn-end') cost += event.totals.costUsd;
-      container.textContent = `US$${cost.toFixed(4)}`;
-    };
-    return { push, restore: (events) => events.forEach(push) };
-  },
-});
+export const createTraceKit: CreateTraceKit = async (locale) => {
+  const strings = await loadStrings(locale);
+  return { mountTrace: createMountTrace(strings), mountLedger: createMountLedger(strings) };
+};
