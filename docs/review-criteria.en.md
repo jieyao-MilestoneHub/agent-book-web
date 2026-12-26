@@ -50,6 +50,7 @@ A change merges into main only when it passes both A and B.
    - The home page shows the title and main button on the first screen, for first visits and returning visits, in all three languages.
    - Results aren’t covered by the guide bar when revealed; the page and the guide bar don’t jump between beats.
    - At the reveal the guide bar holds one key line; the test details are folded under the run counts and close when the level changes.
+4. The assistant’s security rules (`tests/unit/security.test.ts`, against the [security design](assistant-security.en.md)): no keys in the repository, no limit loosened, no API that treats a string as HTML, no logging in the Worker, no connection except to OpenAI, no weaker CSP, no extra dependency.
 
 ### B. Manual checks (the reviewer ticks each one)
 
@@ -61,6 +62,11 @@ A change merges into main only when it passes both A and B.
    - Home: desktop 1280×900 and mobile 500px wide, first visit and returning visit.
    - Every level changed: one at “your turn” and one at the reveal.
    - Any station card changed, and the completion page.
+6. **Assistant security** (when `worker/`, `src/lib/assistant/`, `src/scripts/assistant-*` or the CSP changes):
+   - Against the [security design](assistant-security.en.md), the PR description names the requirements touched.
+   - Every requirement touched has a test where an attacker tries it and is stopped.
+   - Claude Code’s `/security-review` has been run and its result is in the PR description; each finding is fixed or explained.
+   - To loosen any requirement, the security design changes first, in the same PR, with the reason.
 
 ## Done for a station
 

@@ -58,6 +58,12 @@ CI 會跑同一套檢查，另外還會確認簡體中文內容和繁體同步�
 
 `station-machine.ts` 的三種任務如果不夠用，請先開 issue 討論，不要在單一站裡寫特例。
 
+## 程式碼
+
+程式碼是書的一部分，讀者會點開來看。寫之前先讀 [程式碼規範](docs/code-style.md)：檔案開頭寫說明、名字帶單位、邏輯跟環境分開、測試名稱是一句完整的話、不可以有讀者看不到的步驟。能自動檢查的部分在 `tests/unit/code-style.test.ts`。
+
+用 Claude Code 開發時，repo 裡的 `CLAUDE.md` 和 `.claude/skills/` 會帶入同一套規則。
+
 ## 設計規則
 
 - 顏色、字體、間距一律用 `src/styles/tokens.css` 的 token，不寫死色碼或 px 間距。
