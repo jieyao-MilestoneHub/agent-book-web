@@ -43,7 +43,14 @@ import type {
   ModelRequest,
   TurnInput,
 } from '../../src/lib/assistant/types';
-import { COMPACT_OVER_TOKENS, KEEP_TURNS, MAX_MODEL_CALLS, MAX_OUTPUT_TOKENS, type Config } from './config';
+import {
+  COMPACT_OVER_TOKENS,
+  KEEP_TURNS,
+  MAX_MODEL_CALLS,
+  MAX_OUTPUT_TOKENS,
+  tierOf,
+  type Config,
+} from './config';
 import { maskPii } from './faq';
 import type { BudgetView, Ledger } from './ledger';
 
@@ -77,7 +84,7 @@ export const liveConfigOf = (locale: AssistantLocale, config: Config): LiveConfi
   shopTools: toolDefs(),
   guideTools: guideToolDefs(),
   allDocs: ALL_DOCS,
-  costOf: (usage) => costOf(usage, config.pricing),
+  costOf: (usage, kind) => costOf(usage, tierOf(kind, config).pricing),
 });
 
 /** 預留不下來：今天的額度不夠再呼叫一次模型。 */
@@ -87,16 +94,17 @@ export class BudgetExceeded extends Error {
   }
 }
 
-/** 用帳本包住模型：先預留最壞的花費，回來照實際的 token 結算；出錯就把預留放掉。 */
+/** 用帳本包住模型：先預留最壞的花費，回來照實際的 token 結算；出錯就把預留放掉。單價照這一次用的模型。 */
 export const budgeted = (model: ModelClient, ledger: Ledger, config: Config): ModelClient => ({
   invoke: async (request) => {
     const maxOutputTokens = request.maxOutputTokens ?? MAX_OUTPUT_TOKENS[request.kind];
     const sized: ModelRequest = { ...request, maxOutputTokens };
-    const hold = await ledger.reserve(worstCaseUsd(sized, maxOutputTokens, config.pricing));
+    const { pricing } = tierOf(request.kind, config);
+    const hold = await ledger.reserve(worstCaseUsd(sized, maxOutputTokens, pricing));
     if (!hold.ok) throw new BudgetExceeded(hold);
     try {
       const response = await model.invoke(sized);
-      await ledger.settle(hold.id, costOf(response.usage, config.pricing));
+      await ledger.settle(hold.id, costOf(response.usage, pricing));
       return response;
     } catch (error) {
       await ledger.settle(hold.id, 0);
@@ -147,7 +155,7 @@ async function compact(
     return {
       status: summary ? 'ok' : 'failed',
       usage: response.usage,
-      costUsd: roundUsd(costOf(response.usage, config.pricing)),
+      costUsd: roundUsd(costOf(response.usage, tierOf('compact', config).pricing)),
       model: response.model,
       sections: [
         { key: 'rule', text: knowledgeFor('zh-hant').kb.rules.compact, lang: 'zh-Hant' },
@@ -192,7 +200,7 @@ export async function runChat(
       messages: [{ role: 'user', content: entryInput('shop', input.message) }],
     },
     MAX_OUTPUT_TOKENS.entry,
-    config.pricing,
+    tierOf('entry', config).pricing,
   );
   const before = await ledger.status();
   const enough = before.spentUsd + before.reservedUsd + first <= before.capUsd;

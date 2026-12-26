@@ -77,7 +77,8 @@ export interface LiveConfig {
   guideTools: ToolDef[];
   /** 出口檢查要看的全部店內文件（書的 ALL_DOCS，繁體中文原文）。 */
   allDocs: string;
-  costOf: (usage: Usage) => number;
+  /** 這一次呼叫花多少。入口、出口檢查可以用另一個模型，單價不同，所以要知道是哪一種呼叫。 */
+  costOf: (usage: Usage, kind: ModelCallKind) => number;
 }
 
 export interface GraphDeps {
@@ -349,14 +350,15 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       messages: msgs,
       ...(tools?.length ? { tools } : {}),
     });
-    served = resp.model;
+    // 回答上寫的是負責回答的那個模型；檢查用的模型可能不同，不讓它蓋掉
+    if (kind === 'agent' || !served) served = resp.model;
     return resp;
   };
   /** 模型那幾步共用的欄位：用量、花費、模型版本。沒接模型時只寫 model: 'rules'。 */
-  const billed = (resp: ModelResponse) =>
+  const billed = (resp: ModelResponse, kind: ModelCallKind) =>
     offline || !live
       ? { model: resp.model }
-      : { model: resp.model, usage: resp.usage, costUsd: roundUsd(live.costOf(resp.usage)) };
+      : { model: resp.model, usage: resp.usage, costUsd: roundUsd(live.costOf(resp.usage, kind)) };
   const canCall = () => s.modelCalls < maxModelCalls;
 
   // ---------- 入口檢查與分流 ----------
@@ -374,7 +376,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
         route === 'guide' ? 'routeGuide' : route === 'none' ? 'routeNone' : 'routeShop';
       return {
         status: blocked ? 'blocked' : 'ok',
-        ...billed(resp),
+        ...billed(resp, 'entry'),
         source: { file: XQ_PY, symbol: offline ? 'MockModel' : 'ENTRY_PROMPT' },
         sections:
           offline || !live
@@ -468,7 +470,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       const ran = s.msgs.some((m) => m.role === 'tool');
       return {
         status: 'ok',
-        ...billed(resp),
+        ...billed(resp, 'agent'),
         source: { file: XQ_PY, symbol: offline ? 'MockModel' : 'agent' },
         sections:
           offline || !live
@@ -761,7 +763,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
         }
         return {
           status: 'ok',
-          ...billed(resp),
+          ...billed(resp, 'exit'),
           source: { file: XQ_PY, symbol: 'EXIT_PROMPT' },
           sections: [
             sec('system', live.exit, { tokens: estimateTokens(live.exit), ...zh }),
@@ -787,7 +789,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       const summary = handoffSummary(handoff, s.calls, s.created, null, resp?.text.trim() ?? '', by);
       return {
         status: 'ok',
-        ...(resp ? billed(resp) : {}),
+        ...(resp ? billed(resp, 'wants') : {}),
         source: { file: SHOP_PY, symbol: 'handoff_summary' },
         sections: [
           rule(resp ? 'handoff' : 'handoffNoModel'),

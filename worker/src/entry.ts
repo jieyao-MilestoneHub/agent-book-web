@@ -3,7 +3,7 @@
  * 單元測試不載入這個檔案。
  */
 import type { DurableObjectNamespace } from 'cloudflare:workers';
-import { configOf, type Env } from './config';
+import { configOf, tierOf, type Env } from './config';
 import { createWorker } from './index';
 import { remoteLedger } from './ledger';
 import { createOpenAIModel } from './openai';
@@ -23,7 +23,7 @@ export default createWorker<Bindings>((env) => {
       ? {
           model: createOpenAIModel({
             apiKey: env.OPENAI_API_KEY,
-            model: config.model,
+            model: (kind) => tierOf(kind, config).model,
             reasoningEffort: config.reasoningEffort,
           }),
         }

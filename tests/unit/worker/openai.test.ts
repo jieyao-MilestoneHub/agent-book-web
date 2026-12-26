@@ -181,6 +181,33 @@ describe('createOpenAIModel', () => {
     expect(JSON.parse(String(init.body))).toEqual(JSON.parse(JSON.stringify(requestBody(REQUEST, OPTIONS))));
   });
 
+  it('model 是函式時：照呼叫的種類決定送哪個模型，回應沒寫模型就用同一個', async () => {
+    const sent: string[] = [];
+    const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push((JSON.parse(String(init.body)) as { model: string }).model);
+      return Response.json({ ...WIRE, model: undefined });
+    });
+    const model = createOpenAIModel({
+      apiKey: 'sk-test',
+      reasoningEffort: 'low',
+      model: (kind) =>
+        kind === 'entry' || kind === 'exit' ? 'gpt-5.4-mini-2026-03-17' : 'gpt-5.5-2026-04-23',
+      fetch: fetchSpy as unknown as typeof fetch,
+    });
+    const served: string[] = [];
+    for (const kind of ['entry', 'agent', 'exit', 'wants', 'compact'] as const)
+      served.push((await model.invoke({ ...REQUEST, kind })).model);
+    const expected = [
+      'gpt-5.4-mini-2026-03-17',
+      'gpt-5.5-2026-04-23',
+      'gpt-5.4-mini-2026-03-17',
+      'gpt-5.5-2026-04-23',
+      'gpt-5.5-2026-04-23',
+    ];
+    expect(sent).toEqual(expected);
+    expect(served).toEqual(expected);
+  });
+
   it.each([
     [
       429,

@@ -13,6 +13,13 @@ OPENAI_REASONING_EFFORT = "low"
 PRICE_INPUT_PER_M = "5"
 PRICE_CACHED_INPUT_PER_M = "0.5"
 PRICE_OUTPUT_PER_M = "30"
+# 入口與出口檢查可以換成另一個（比較便宜的）模型；不寫就跟 OPENAI_MODEL 相同。
+# 模型和三個單價要一起寫，帳是照這裡的單價算的。下面是 gpt-5.4-mini 的例子
+# （2026-12-26 對照 developers.openai.com/api/docs/pricing），拿掉 # 就會生效：
+# OPENAI_MODEL_CHECKS = "gpt-5.4-mini-2026-03-17"
+# PRICE_CHECKS_INPUT_PER_M = "0.75"
+# PRICE_CHECKS_CACHED_INPUT_PER_M = "0.075"
+# PRICE_CHECKS_OUTPUT_PER_M = "4.5"
 # 只有這個來源的網頁可以呼叫；要多個就用逗號分開。部署前改成網站正式的網址。
 ALLOWED_ORIGIN = "https://agentmap.example"
 # 同一個 IP 一分鐘最多幾次
