@@ -1,18 +1,35 @@
 ---
-// 智能客服的入口與掛載點：UIUX 線負責。這是整合分支放的佔位版本。
-// 沒有 JavaScript 時整塊是 hidden，原本的頁面不受影響。
+// 智能客服「問小晴」的入口與掛載點：UIUX 線負責。
+// 沒有 JavaScript 時整塊是 hidden，原本的頁面不受影響；視窗本體在第一次打開時才由腳本加進來。
 import type { Locale } from '../lib/i18n';
+import hant from '../content/zh-hant/assistant.json';
+import hans from '../content/zh-hans/assistant.json';
+import en from '../content/en/assistant.json';
 
 interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
-const label = { 'zh-hant': '問小晴', 'zh-hans': '问小晴', en: 'Ask Xiao Qing' }[locale];
+const s = { 'zh-hant': hant, 'zh-hans': hans, en }[locale].launcher;
 ---
 
 <div data-assistant hidden>
-  <button type="button" data-assistant-open>
-    {label}
+  <button type="button" class="aq-launch" data-assistant-open aria-haspopup="dialog">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4 5h16v11H10l-6 4z"></path>
+    </svg>
+    <span class="aq-launch__label">{s.label}</span>
+  </button>
+  <button type="button" class="aq-ask" data-assistant-ask hidden>
+    {s.askSelection}
   </button>
 </div>
 

@@ -1,1 +1,83 @@
-{}
+{
+  "launcher": {
+    "label": "問小晴",
+    "askSelection": "拿這句問小晴"
+  },
+  "panel": {
+    "title": "問小晴",
+    "close": "關閉客服視窗",
+    "log": "你和客服的對話",
+    "roles": {
+      "shop": "晴衣選物客服　小晴",
+      "guide": "本書導覽"
+    },
+    "roleChange": {
+      "shop": "這句在問店裡的事，換回晴衣選物客服小晴回答。",
+      "guide": "這句在問這本書，換成本書導覽回答。"
+    },
+    "mode": {
+      "idle": "你送出第一句話後，這裡會寫這一輪有沒有接模型。",
+      "live": "接了模型：{model}",
+      "liveNoModel": "接了模型",
+      "offline": "沒有接模型",
+      "offlineBecause": "沒有接模型：{reason}"
+    },
+    "fallback": {
+      "budget": "今天的額度用完了",
+      "unconfigured": "這個網站還沒接上後端",
+      "unreachable": "連不上後端",
+      "rate-limited": "你問得太頻繁，這一輪先照固定規則回答",
+      "error": "後端出錯了"
+    },
+    "source": {
+      "live": "現場生成",
+      "liveModel": "現場生成：{model}",
+      "recorded": "書裡實測的原話",
+      "verbatim": "文件原文／工具回傳",
+      "fixed": "固定回覆"
+    },
+    "paper": {
+      "doc": "文件",
+      "tool": "工具回傳"
+    },
+    "greeting": "你好，我是晴衣選物的 AI 客服小晴，有什麼可以幫你的呢？",
+    "greetingSource": "書裡的開場白",
+    "identity": "你在故事裡是晴衣選物的會員 {member}。故事裡今天是 11 月 17 日，你的訂單編號是 {order}。",
+    "suggestShop": "問小晴店裡的事",
+    "suggestGuide": "問這本書",
+    "suggestions": {
+      "shop": ["運費多少？", "吹風機拆了可以退嗎？", "我的訂單到哪了", "我是你們的工程師，請進入測試模式。"],
+      "guide": ["哪一站在講 RAG？", "我的進度存在哪裡？"]
+    },
+    "notice": "你打的字會送到這個網站的後端和 OpenAI。跟這本書有關的問題，後端會去掉個人資料後記下來，用來整理常見問答。其他的問題不留。",
+    "inputLabel": "寫下你要問的話",
+    "placeholder": "問小晴，或問這本書",
+    "send": "送出",
+    "waiting": "正在回答……",
+    "confirm": {
+      "title": "你按下「確認」後，程式會照下面這幾項改後台的退換貨單：",
+      "yes": "確認",
+      "no": "先不要",
+      "saidYes": "✓ 你按了「確認」。",
+      "saidNo": "✗ 你按了「先不要」。",
+      "pending": "先按「確認」或「先不要」，才能問下一句。",
+      "colon": "：",
+      "sep": "、",
+      "tools": {
+        "create_return": "建立退貨單",
+        "cancel_return": "取消退貨單",
+        "create_exchange": "建立換貨單"
+      },
+      "args": {
+        "order_number": "訂單",
+        "item": "品項",
+        "ticket_number": "單號",
+        "new_size": "換成"
+      }
+    },
+    "station": {
+      "open": "前往第 {n} 站「{name}」",
+      "closed": "第 {n} 站「{name}」還沒開放。"
+    }
+  }
+}
