@@ -246,22 +246,22 @@ export async function runChat(
       // ---------- 記錄：跟店裡或這本書有關、沒被擋下的問題，去掉個資後記進候選清單 ----------
       const { route, blocked } = result;
       const question = route === 'none' || blocked ? '' : maskPii(result.question);
-      // 回覆確認的那一段不記：一個問題只記一次，而且等確認的那一輪沒有走到這裡
-      if (!resuming)
-        await trace.step('log', 'program', async () => {
-          if (question && route !== 'none')
-            await ledger.record({ question, role: route, locale: input.locale });
-          return {
-            status: 'ok',
-            sections: [
-              {
-                key: 'rule',
-                text: blocked ? rules.logBlocked : route === 'none' ? rules.logNone : rules.logYes,
-              },
-            ],
-            data: question ? { recorded: true, question } : { recorded: false },
-          };
-        });
+      // 每個問題記一次，在發出 turn-end 的這一次、回答之前。走確認流程的問題，問法放在 pending.scratch 裡帶回來，
+      // 讀者按了「確認」或「先不要」之後在這裡記
+      await trace.step('log', 'program', async () => {
+        if (question && route !== 'none')
+          await ledger.record({ question, role: route, locale: input.locale });
+        return {
+          status: 'ok',
+          sections: [
+            {
+              key: 'rule',
+              text: blocked ? rules.logBlocked : route === 'none' ? rules.logNone : rules.logYes,
+            },
+          ],
+          data: question ? { recorded: true, question } : { recorded: false },
+        };
+      });
     }
   } catch (error) {
     if (error instanceof BudgetExceeded) return giveUp(error.view);

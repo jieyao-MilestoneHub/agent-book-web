@@ -69,7 +69,8 @@ async function remoteTurn(
     if (!line.trim()) return;
     const event: unknown = JSON.parse(line);
     if (!isEvent(event)) throw new Error('不是事件');
-    if (event.type === 'turn-start') out.turnStarted = event.mode === 'offline';
+    // 一輪只有一個 turn-start：Worker 發過了（不論 live 或 offline），退回時這裡就不再發
+    if (event.type === 'turn-start') out.turnStarted = true;
     else if (event.type === 'step') out.seq = Math.max(out.seq, Number(event.step.id.split('-')[1]) || 0);
     else if (event.type === 'fallback') announced = event.reason;
     else if (event.type === 'state') finished = true;

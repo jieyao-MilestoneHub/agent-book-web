@@ -125,7 +125,15 @@ export class Trace {
     const id = `${this.turn}-${this.seq}`;
     this.emit({ type: 'step-start', id, kind, actor, ...(tool ? { tool } : {}) });
     const t0 = this.now();
-    const body = await run();
+    let body: StepBody<K>;
+    try {
+      body = await run();
+    } catch (error) {
+      // 這一步沒有做完（例如額度不夠、模型出錯）：把編號讓出來，下一步用同一個編號，
+      // 畫面上那個「進行中」的步驟就會被接手的那一步蓋掉，不會留一個永遠沒有結果的步驟
+      this.seq -= 1;
+      throw error;
+    }
     return this.put({
       id,
       turn: this.turn,

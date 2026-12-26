@@ -102,6 +102,8 @@ describe('有後端', () => {
     expect(kinds).toContain(`fallback:${reason}`);
     expect(kinds.slice(-OFFLINE_TAIL.length)).toEqual(OFFLINE_TAIL);
     expect(kinds.filter((k) => k.startsWith('fallback'))).toHaveLength(1);
+    // 一輪只有一個 turn-start，不論是 Worker 發的還是這裡發的
+    expect(kinds.filter((k) => k.startsWith('turn-start'))).toHaveLength(1);
     expect(result.answer?.papers[0]?.text).toContain('滿 NT$990 免運');
   });
 

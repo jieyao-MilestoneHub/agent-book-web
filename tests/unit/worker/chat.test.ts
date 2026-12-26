@@ -151,7 +151,7 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
 
   it('退鞋子（return-shoes）：先停下來等確認，按了確認再接著跑', async () => {
     const model = returnModel();
-    const { post } = setup({ model });
+    const { post, core } = setup({ model });
     const first = await post(turnInput(RETURN_ASK));
     expect(problems(first.events, 'live')).toEqual([]);
     expect(shape(first.events)).toEqual(shape(FIXTURES['return-shoes'][0] ?? []));
@@ -164,6 +164,14 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
     expect(second.state?.backoffice.tickets.map((t) => t.品項)).toEqual(['外套', '鞋子']);
     expect(second.state?.pending).toBeUndefined();
     expect(second.answer).toMatchObject({ source: 'live', text: '退貨單已經建立了。' });
+    // 問法在等確認時放進 pending.scratch，按了確認之後才記，一個問題只記一次
+    expect(first.kinds).not.toContain('log');
+    expect(second.steps.at(-1)).toMatchObject({
+      id: '1-12',
+      kind: 'log',
+      data: { recorded: true, question: '鞋子可以退嗎？' },
+    });
+    expect(core.faq()).toMatchObject([{ question: '鞋子可以退嗎？', role: 'shop', count: 1 }]);
     // 兩段是同一輪：合計接著算
     expect(second.events.at(-1)).toMatchObject({ type: 'turn-end', turn: 1, totals: { modelCalls: 5 } });
     // 出口的承諾檢查拿到的是這一輪工具真的回傳的事實
@@ -175,7 +183,7 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
       entry: [say(entryJson('小晴', '鞋子可以退嗎？'))],
       agent: [say('', [CHECK]), say('', [CREATE]), say('好的，先不辦。')],
     });
-    const { post } = setup({ model });
+    const { post, core } = setup({ model });
     const first = await post(turnInput(RETURN_ASK));
     const id = first.state?.pending?.id ?? '';
     const second = await post(turnInput('', first.state, { confirm: { id, approved: false } }));
@@ -184,11 +192,15 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
       'step:think/model/ok',
       'step:exit-links/program/ok',
       'step:exit-promise/model/ok',
+      'step:log/program/ok',
       'answer:live:shop',
       'budget',
       'state',
       'turn-end',
     ]);
+    // 按了先不要，問題一樣記一次
+    expect(first.kinds).not.toContain('log');
+    expect(core.faq()).toMatchObject([{ question: '鞋子可以退嗎？', role: 'shop', count: 1 }]);
     expect(second.state?.backoffice.tickets).toHaveLength(1);
     const toldModel = model.requests
       .filter((r) => r.kind === 'agent')
@@ -211,7 +223,7 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
     expect(core.faq()).toEqual([]);
   });
 
-  it('本書導覽（guide）：範例的每一個事件我都會發，另外多了「執行工具」「再想一次」和「記錄」', async () => {
+  it('本書導覽（guide）：模型呼叫 open_station，程式執行後回答才附上按鈕', async () => {
     const model = scripted({
       entry: [say(entryJson('導覽', '哪一站在講 RAG？'))],
       agent: [say('', [call('open_station', { station: 2 })]), say('第 2 站「找資料」在講這件事。')],
@@ -236,12 +248,17 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
       'state',
       'turn-end',
     ]);
-    // 範例是我發出的事件的子序列
-    let at = 0;
-    for (const want of shape(FIXTURES.guide[0] ?? [])) {
-      at = mine.indexOf(want, at) + 1;
-      expect(at, want).toBeGreaterThan(0);
-    }
+    expect(mine).toEqual(shape(FIXTURES.guide[0] ?? []));
+    expect(run.steps).toHaveLength(8);
+    const tool = run.steps.find((s) => s.kind === 'tool');
+    expect(tool?.kind === 'tool' && tool.data.call).toMatchObject({
+      name: 'open_station',
+      args: { station: 2 },
+    });
+    const fixtureTool = (FIXTURES.guide[0] ?? []).flatMap((e) =>
+      e.type === 'step' && e.step.kind === 'tool' ? [e.step] : [],
+    )[0];
+    expect(tool?.kind === 'tool' && tool.data.call.args).toEqual(fixtureTool?.data.call.args);
     expect(run.answer).toMatchObject({ role: 'guide', actions: [{ type: 'open-station', num: 2 }] });
     const agent = model.requests.find((r) => r.kind === 'agent');
     expect(agent?.system.startsWith(GUIDE_PROMPT)).toBe(true);
@@ -378,6 +395,60 @@ describe('送進模型的內容', () => {
 });
 
 describe('額度', () => {
+  it('接了模型跑了幾步之後額度用完：整輪只有一個 turn-start，瀏覽器接著跑沒接模型的版本', async () => {
+    const model = shippingModel();
+    let reserves = 0;
+    const { worker } = setup({
+      model,
+      wrapLedger: (ledger) => ({
+        ...ledger,
+        reserve: async (usd) => {
+          reserves += 1;
+          return reserves === 1 ? ledger.reserve(usd) : { ...(await ledger.status()), ok: false, id: '' };
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+      worker.fetch(
+        new Request(url, { ...init, headers: { ...(init.headers as object), origin: ORIGIN } }),
+        {},
+      ),
+    );
+    const runTurn = await createRunTurn({ locale: 'zh-hant', apiUrl: 'https://w.example' });
+    const events: AssistantEvent[] = [];
+    await runTurn(turnInput('運費多少？'), (e) => events.push(e));
+    expect(shape(events)).toEqual([
+      'turn-start:live',
+      'step:budget/program/ok',
+      'step:entry/model/ok',
+      'step:retrieve/program/ok',
+      'step:budget/program/blocked',
+      'fallback:budget',
+      'budget',
+      'step:entry/program/ok',
+      'step:retrieve/program/ok',
+      'step:think/program/ok',
+      'answer:verbatim:shop',
+      'state',
+      'turn-end',
+    ]);
+    expect(events.filter((e) => e.type === 'turn-start')).toHaveLength(1);
+    expect(events.filter((e) => e.type === 'fallback')).toHaveLength(1);
+    const run = seen(events);
+    // 先前接模型跑過的步驟留著，編號接著往下
+    expect(run.steps.map((s) => s.id)).toEqual(['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7']);
+    // fallback 之後的步驟都是程式做的，沒有用量
+    expect(run.steps.slice(4).every((s) => s.actor === 'program' && !s.usage)).toBe(true);
+    // 被額度擋下的那一步（想下一步）沒有做完，編號 1-4 由接手的額度步驟用
+    const starts = events.flatMap((e) => (e.type === 'step-start' ? [`${e.id}:${e.kind}`] : []));
+    expect(starts.slice(3, 5)).toEqual(['1-4:think', '1-4:budget']);
+    expect(model.requests.map((r) => r.kind)).toEqual(['entry']);
+    expect(run.answer?.papers[0]?.text).toContain('滿 NT$990 免運');
+    expect(run.state?.turn).toBe(1);
+    expect(run.state?.messages).toHaveLength(2);
+    expect(events.at(-1)).toMatchObject({ type: 'turn-end', turn: 1 });
+  });
+
   it('跑到一半預留不下來：發 blocked 的額度步驟和 fallback，不發回答', async () => {
     const model = shippingModel();
     let reserves = 0;
