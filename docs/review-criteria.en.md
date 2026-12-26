@@ -17,6 +17,12 @@ Every problem belongs to one standard. Hold each screen against these four:
 
 Truthfulness comes before all four: every line from Xiao Qing or the customer, and every number, must match the book’s test records. If it doesn’t, leave it out, or label it “simulated” and say why.
 
+The assistant is the only place where text is produced on the spot, so three more rules apply to it:
+
+- Every answer is labelled with its source: generated live, measured in the book, document text / tool result, or fixed reply. Text generated live does not go into levels, station cards or site copy.
+- With no model connected, an answer holds only document text, tool results and the fixed replies written in the book’s code.
+- The cost, tokens and seconds the assistant shows are measured on that run. A step that called no model shows US$0 and says it was decided by fixed rules.
+
 ## Severity
 
 - **High**: the reader will misunderstand, stop trusting the site or get stuck. For example, a quote or number that doesn’t match the records, levels that contradict each other, placeholder text on screen, or no visible next step on the first screen.
@@ -44,6 +50,7 @@ A change merges into main only when it passes both A and B.
    - The home page shows the title and main button on the first screen, for first visits and returning visits, in all three languages.
    - Results aren’t covered by the guide bar when revealed; the page and the guide bar don’t jump between beats.
    - At the reveal the guide bar holds one key line; the test details are folded under the run counts and close when the level changes.
+4. The assistant’s security rules (`tests/unit/security.test.ts`, against the [security design](assistant-security.en.md)): no keys in the repository, no limit loosened, no API that treats a string as HTML, no logging in the Worker, no connection except to OpenAI, no weaker CSP, no extra dependency.
 
 ### B. Manual checks (the reviewer ticks each one)
 
@@ -55,6 +62,11 @@ A change merges into main only when it passes both A and B.
    - Home: desktop 1280×900 and mobile 500px wide, first visit and returning visit.
    - Every level changed: one at “your turn” and one at the reveal.
    - Any station card changed, and the completion page.
+6. **Assistant security** (when `worker/`, `src/lib/assistant/`, `src/scripts/assistant-*` or the CSP changes):
+   - Against the [security design](assistant-security.en.md), the PR description names the requirements touched.
+   - Every requirement touched has a test where an attacker tries it and is stopped.
+   - Claude Code’s `/security-review` has been run and its result is in the PR description; each finding is fixed or explained.
+   - To loosen any requirement, the security design changes first, in the same PR, with the reason.
 
 ## Done for a station
 

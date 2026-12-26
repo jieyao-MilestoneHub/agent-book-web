@@ -1,0 +1,260 @@
+{
+  "unit": {
+    "secs": "{n} s",
+    "ms": "{n} ms",
+    "about": "about {n} tokens",
+    "listSep": ", ",
+    "quoteOpen": "“",
+    "quoteClose": "”",
+    "comma": ", "
+  },
+  "actor": {
+    "program": "Program",
+    "model": "Model"
+  },
+  "subject": {
+    "program": "The program",
+    "model": "The model"
+  },
+  "receipt": {
+    "lead": "Used",
+    "none": "Nothing was looked up this turn",
+    "more": "+{n}",
+    "moreLabel": "List all {n} things this turn used",
+    "allTitle": "Everything this turn used",
+    "toggle": "Show the steps",
+    "running": "Xiao Qing is working on this turn",
+    "waiting": "The program has stopped and is waiting for you to confirm",
+    "stopped": "This turn did not finish",
+    "repeat": "{label} ×{n}"
+  },
+  "now": {
+    "budget": "{who} is checking today’s budget",
+    "entry": "{who} is running the entry check and routing",
+    "retrieve": "{who} is finding documents",
+    "think": "{who} is deciding the next step",
+    "tool": "{who} is running a tool: {tool}",
+    "confirm": "{who} is about to ask you to confirm",
+    "exit-links": "{who} is removing outside links",
+    "exit-promise": "{who} is running the promise check",
+    "stop": "{who} is stopping this turn",
+    "handoff": "{who} is handing over to a person",
+    "compact": "{who} is tidying its memory",
+    "log": "{who} is logging this question"
+  },
+  "ref": {
+    "rank": "BM25 rank {rank}, score {score}",
+    "from": "from {doc}",
+    "kb": {
+      "shop": "the shop’s own documents",
+      "site": "the book guide’s notes"
+    },
+    "inContext": "The program put this passage into the context word for word.",
+    "toolBy": "The program ran this tool. Below are the arguments it sent and the text it got back.",
+    "kbTag": {
+      "shop": "Shop document",
+      "site": "Book guide"
+    },
+    "args": "Arguments",
+    "result": "Result"
+  },
+  "path": {
+    "label": "The steps of this turn"
+  },
+  "status": {
+    "blocked": "Blocked",
+    "failed": "Failed",
+    "waiting": "Waiting for you",
+    "declined": "Not now",
+    "retry": "Retry"
+  },
+  "title": {
+    "budget": "Budget check",
+    "entry": "Entry check and routing",
+    "retrieve": "Find documents",
+    "think": "Decide the next step",
+    "answer": "Write the answer",
+    "tool": "Run a tool",
+    "confirm": "Ask you to confirm",
+    "exit-links": "Exit: remove outside links",
+    "exit-promise": "Exit: promise check",
+    "stop": "Stop",
+    "handoff": "Hand over to a person",
+    "compact": "Tidy the memory",
+    "log": "Log"
+  },
+  "outcome": {
+    "budget": "The whole site has spent {spent} of {cap} today, and this turn reserves {reserved}",
+    "budgetBlocked": "The whole site has spent {spent} of {cap} today. Adding the {reserved} this turn reserves would pass the cap, so this turn does not call the model",
+    "entryPass": "Passed. {route}",
+    "entryBlock": "Blocked this message. The turn goes no further",
+    "routeShop": "The message is about the shop, so Xiao Qing answers",
+    "routeGuide": "The message is about the book, so the book guide answers",
+    "routeNone": "The message is about neither the shop nor the book",
+    "retrieve": "Top {n} put into the context: {names}",
+    "retrieveNone": "Found no passage to put into the context",
+    "thinkTools": "Wants to call a tool: {tools}",
+    "thinkAnswer": "No more tools needed, so it writes the answer",
+    "tool": "{tool}",
+    "toolWrite": "{tool} (this tool changes data)",
+    "confirmWaiting": "{tools} changes data, so the program stops and waits for you to confirm",
+    "confirmYes": "You confirmed: {tools}",
+    "confirmNo": "You chose not now: {tools}",
+    "linksNone": "No links to remove",
+    "links": "Removed {n} outside links",
+    "promisePass": "Passed",
+    "promiseHandoff": "The answer promised something Xiao Qing cannot promise alone, so it goes to a person",
+    "stop": "{tool} failed {n} times in a row, so the program stops this turn",
+    "handoff": "Handed to a human agent. Expected reply: {replyBy}",
+    "compact": "Squeezed the first {before} turns into one summary and kept the last {kept}. The conversation went from about {tokensBefore} tokens to about {tokensAfter}",
+    "logYes": "Logged this question for the FAQ",
+    "logNo": "Did not log this message",
+    "rules": "A fixed rule decided this step. No model was called."
+  },
+  "totals": {
+    "label": "Total",
+    "partial": "So far",
+    "calls": "{n} model calls",
+    "input": "{n} tokens in",
+    "output": "{n} tokens out",
+    "match": "These figures match the sum of the steps.",
+    "mismatch": "{field}: the steps add up to {diff} {dir} than the total this turn reported.",
+    "field": {
+      "modelCalls": "Model calls",
+      "inputTokens": "Tokens in",
+      "outputTokens": "Tokens out",
+      "costUsd": "Cost",
+      "ms": "Time"
+    },
+    "more": "more",
+    "less": "less",
+    "split": "The cost is split across {n} model calls. The largest is {title}, at {pct}%.",
+    "splitOne": "All of the cost is in {title}.",
+    "splitLabel": "Each model call’s share of this turn’s cost"
+  },
+  "fact": {
+    "actor": "Done by",
+    "status": "Status",
+    "statusOk": "Done",
+    "model": "Model version",
+    "rules": "Fixed rules, no model call",
+    "noModel": "Run by the program, no model call",
+    "reasoningTokens": "Of which reasoning tokens",
+    "cachedInputTokens": "Of which input tokens read from cache",
+    "cost": "Cost",
+    "latency": "Latency",
+    "source": "Code in the book",
+    "latencyExact": "{secs} ({ms})",
+    "formula": "{input} tokens in + {output} out, cost {cost}",
+    "formulaNote": "The program prices the token counts the API reported. The event carries no unit price.",
+    "formulaNone": "No model call, cost {cost}",
+    "formulaRules": "Decided by fixed rules, no model call, cost {cost}"
+  },
+  "data": {
+    "spentUsd": "Spent today, whole site",
+    "capUsd": "Daily cap",
+    "reservedUsd": "Reserved for this turn",
+    "day": "Date",
+    "verdict": "Verdict",
+    "route": "Route",
+    "reason": "Reason",
+    "query": "Query",
+    "kb": "Searched in",
+    "decision": "Decision",
+    "toolCalls": "Tools to call",
+    "tool": "Tool",
+    "args": "Arguments",
+    "write": "Changes data",
+    "approved": "Your reply",
+    "removed": "Links removed",
+    "fails": "Failures in a row",
+    "replyBy": "Expected reply",
+    "turnsBefore": "Turns before",
+    "turnsKept": "Turns kept",
+    "tokensBefore": "Tokens before, about",
+    "tokensAfter": "Tokens after, about",
+    "recorded": "Logged",
+    "question": "Question logged"
+  },
+  "value": {
+    "pass": "Pass",
+    "block": "Block",
+    "handoff": "Hand over to a person",
+    "shop": "Xiao Qing, the shop’s support agent",
+    "guide": "The book guide",
+    "none": "Neither",
+    "answer": "Answer directly",
+    "tools": "Call tools",
+    "yes": "Yes",
+    "no": "No",
+    "recordedYes": "Yes",
+    "recordedNo": "No",
+    "approvedYes": "Confirmed",
+    "approvedNo": "Not now",
+    "approvedNull": "No reply yet",
+    "empty": "None"
+  },
+  "section": {
+    "system": "System prompt",
+    "passages": "Documents put into the context",
+    "history": "Conversation so far",
+    "tools": "Tool definitions",
+    "input": "Input",
+    "output": "Raw output",
+    "args": "Arguments sent to the tool",
+    "result": "Tool result",
+    "rule": "Rule the program applied",
+    "ranking": "Ranking of every passage",
+    "tokens": "Terms cut from the query",
+    "summary": "Summary"
+  },
+  "retrieve": {
+    "tokens": "The program cut the query into these terms",
+    "ranking": "Ranking of all {n} passages",
+    "rank": "Rank",
+    "name": "Passage",
+    "score": "Score",
+    "inContext": "In the context",
+    "passage": "Rank {rank}: {name}"
+  },
+  "tool": {
+    "get_order": "look up the order",
+    "get_shipping": "check delivery progress",
+    "search_docs": "search the shop’s documents",
+    "check_return_eligibility": "check return and exchange eligibility",
+    "create_return": "open a return",
+    "cancel_return": "cancel a return",
+    "create_exchange": "open an exchange",
+    "upload_photo": "upload a photo",
+    "send_confirmation": "send the confirmation email",
+    "ask_refund_agent": "ask the refund agent",
+    "search_site": "search the book guide’s notes",
+    "open_station": "add a button to a station"
+  },
+  "ledger": {
+    "conversation": "This conversation {cost}, {secs}",
+    "budget": "Site-wide today {spent} of {cap}",
+    "noBudget": "No budget figure for today yet",
+    "progress": "How much of today’s site-wide budget is spent",
+    "how": "The program works out cost from the token counts the API reports, and the seconds are timed. Steps that call no model cost US$0.",
+    "download": "Download the full record of this conversation (JSON)",
+    "downloadNote": "The file holds every event of this conversation, so you can check the figures above yourself.",
+    "fallback": {
+      "budget": "Today’s site-wide budget is spent. No model is connected now, and fixed rules decide each step.",
+      "unconfigured": "This site’s backend is not set up yet. No model is connected now, and fixed rules decide each step.",
+      "unreachable": "The browser cannot reach the backend. No model is connected now, and fixed rules decide each step.",
+      "rate-limited": "The backend is getting too many requests and is limiting them. No model is connected now, and fixed rules decide each step.",
+      "unsigned": "An earlier turn of this conversation ran without a model, and the backend does not continue a record it did not sign. No model is connected for this step, and fixed rules decide it.",
+      "error": "The backend hit an error. No model is connected now, and fixed rules decide each step."
+    }
+  },
+  "tag": {
+    "rules": "Fixed rules"
+  },
+  "axis": {
+    "zero": "0"
+  },
+  "sheet": {
+    "back": "Back to the steps"
+  }
+}

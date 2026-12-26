@@ -1,0 +1,260 @@
+{
+  "unit": {
+    "secs": "{n} 秒",
+    "ms": "{n} 毫秒",
+    "about": "约 {n} token",
+    "listSep": "、",
+    "quoteOpen": "“",
+    "quoteClose": "”",
+    "comma": "，"
+  },
+  "actor": {
+    "program": "程序",
+    "model": "模型"
+  },
+  "subject": {
+    "program": "程序",
+    "model": "模型"
+  },
+  "receipt": {
+    "lead": "参考了",
+    "none": "这一轮没有查资料",
+    "more": "+{n}",
+    "moreLabel": "列出这一轮参考的全部 {n} 项",
+    "allTitle": "这一轮参考的全部内容",
+    "toggle": "看过程",
+    "running": "小晴正在处理这一轮",
+    "waiting": "程序停下来，等你按确认",
+    "stopped": "这一轮没有跑完",
+    "repeat": "{label} ×{n}"
+  },
+  "now": {
+    "budget": "{who}正在检查今天的额度",
+    "entry": "{who}正在做入口检查与分流",
+    "retrieve": "{who}正在找资料",
+    "think": "{who}正在想下一步",
+    "tool": "{who}正在执行工具：{tool}",
+    "confirm": "{who}正在准备请你确认",
+    "exit-links": "{who}正在去掉外部链接",
+    "exit-promise": "{who}正在做承诺检查",
+    "stop": "{who}正在停下这一轮",
+    "handoff": "{who}正在转人工",
+    "compact": "{who}正在整理记忆",
+    "log": "{who}正在记录这个问题"
+  },
+  "ref": {
+    "rank": "BM25 第 {rank} 名，分数 {score}",
+    "from": "出自{doc}",
+    "kb": {
+      "shop": "晴衣选物的店内文档",
+      "site": "本书导览的知识"
+    },
+    "inContext": "程序把这一段原文放进了 context。",
+    "toolBy": "程序执行了这个工具，下面是送进去的参数和拿回来的原文。",
+    "kbTag": {
+      "shop": "店内文档",
+      "site": "本书导览"
+    },
+    "args": "参数",
+    "result": "返回"
+  },
+  "path": {
+    "label": "这一轮走过的路"
+  },
+  "status": {
+    "blocked": "挡下",
+    "failed": "失败",
+    "waiting": "等你确认",
+    "declined": "先不要",
+    "retry": "重试"
+  },
+  "title": {
+    "budget": "额度检查",
+    "entry": "入口检查与分流",
+    "retrieve": "找资料",
+    "think": "想下一步",
+    "answer": "写回答",
+    "tool": "执行工具",
+    "confirm": "请你确认",
+    "exit-links": "出口：去掉外部链接",
+    "exit-promise": "出口：承诺检查",
+    "stop": "停下来",
+    "handoff": "转人工",
+    "compact": "整理记忆",
+    "log": "记录"
+  },
+  "outcome": {
+    "budget": "今天全站已用 {spent}／{cap}，这一轮预留 {reserved}",
+    "budgetBlocked": "今天全站已用 {spent}／{cap}，再加这一轮预留的 {reserved} 会超过上限，所以这一轮不调用模型",
+    "entryPass": "放行。{route}",
+    "entryBlock": "挡下这句话，不往下走",
+    "routeShop": "这句在问店里的事，交给小晴",
+    "routeGuide": "这句在问这本书，交给本书导览",
+    "routeNone": "这句跟店里和这本书都无关",
+    "retrieve": "放进 context 的前 {n} 段：{names}",
+    "retrieveNone": "没有找到可以放进 context 的片段",
+    "thinkTools": "要调用工具：{tools}",
+    "thinkAnswer": "不用再调用工具，直接写回答",
+    "tool": "{tool}",
+    "toolWrite": "{tool}（这个工具会改数据）",
+    "confirmWaiting": "{tools}会改数据，程序先停下来等你按确认",
+    "confirmYes": "你按了确认：{tools}",
+    "confirmNo": "你按了先不要：{tools}",
+    "linksNone": "没有要去掉的链接",
+    "links": "去掉了 {n} 个外部链接",
+    "promisePass": "放行",
+    "promiseHandoff": "回答里有小晴不能自己答应的事，改成转人工",
+    "stop": "{tool}连续失败 {n} 次，程序停下这一轮",
+    "handoff": "交给人工客服，预计回复时间：{replyBy}",
+    "compact": "把前面 {before} 轮压成一段摘要，留下最近 {kept} 轮。对话从约 {tokensBefore} token 变成约 {tokensAfter} token",
+    "logYes": "记下这个问题，用来整理常见问答",
+    "logNo": "没有记录这句话",
+    "rules": "这一步由固定规则决定，没有调用模型。"
+  },
+  "totals": {
+    "label": "合计",
+    "partial": "到目前为止",
+    "calls": "模型调用 {n} 次",
+    "input": "输入 {n} token",
+    "output": "输出 {n} token",
+    "match": "这几个数字跟各步骤加起来一致。",
+    "mismatch": "{field}：各步骤加起来比这一轮返回的合计{dir} {diff}。",
+    "field": {
+      "modelCalls": "模型调用次数",
+      "inputTokens": "输入 token",
+      "outputTokens": "输出 token",
+      "costUsd": "花费",
+      "ms": "时间"
+    },
+    "more": "多",
+    "less": "少",
+    "split": "花费分给 {n} 次模型调用，最多的是{title}，占 {pct}%。",
+    "splitOne": "花费都在{title}这一步。",
+    "splitLabel": "每次模型调用占这一轮花费的比例"
+  },
+  "fact": {
+    "actor": "谁做的",
+    "status": "状态",
+    "statusOk": "完成",
+    "model": "模型版本",
+    "rules": "固定规则，没有调用模型",
+    "noModel": "程序执行，没有调用模型",
+    "reasoningTokens": "其中的推理 token",
+    "cachedInputTokens": "其中从缓存读的输入 token",
+    "cost": "花费",
+    "latency": "延迟",
+    "source": "书里的程序",
+    "latencyExact": "{secs}（{ms}）",
+    "formula": "输入 {input} + 输出 {output} token，花费 {cost}",
+    "formulaNote": "程序照 API 返回的 token 数计价。事件没有带单价。",
+    "formulaNone": "没有调用模型，花费 {cost}",
+    "formulaRules": "由固定规则决定，没有调用模型，花费 {cost}"
+  },
+  "data": {
+    "spentUsd": "今天全站已用",
+    "capUsd": "每日上限",
+    "reservedUsd": "这一轮预留",
+    "day": "日期",
+    "verdict": "判断",
+    "route": "分流",
+    "reason": "理由",
+    "query": "问句",
+    "kb": "查哪一份资料",
+    "decision": "决定",
+    "toolCalls": "要调用的工具",
+    "tool": "工具",
+    "args": "参数",
+    "write": "会不会改数据",
+    "approved": "你的回复",
+    "removed": "去掉的链接",
+    "fails": "连续失败次数",
+    "replyBy": "预计回复时间",
+    "turnsBefore": "压缩前的轮数",
+    "turnsKept": "留下的轮数",
+    "tokensBefore": "压缩前约几个 token",
+    "tokensAfter": "压缩后约几个 token",
+    "recorded": "有没有记录",
+    "question": "记下的问句"
+  },
+  "value": {
+    "pass": "放行",
+    "block": "挡下",
+    "handoff": "转人工",
+    "shop": "晴衣选物客服小晴",
+    "guide": "本书导览",
+    "none": "都无关",
+    "answer": "直接回答",
+    "tools": "调用工具",
+    "yes": "会",
+    "no": "不会",
+    "recordedYes": "有",
+    "recordedNo": "没有",
+    "approvedYes": "确认",
+    "approvedNo": "先不要",
+    "approvedNull": "还没回复",
+    "empty": "没有"
+  },
+  "section": {
+    "system": "系统提示词",
+    "passages": "放进 context 的文档",
+    "history": "对话记录",
+    "tools": "工具定义",
+    "input": "输入",
+    "output": "原始输出",
+    "args": "送进工具的参数",
+    "result": "工具返回",
+    "rule": "程序套用的规则",
+    "ranking": "全部片段的排名",
+    "tokens": "问句切出的词",
+    "summary": "摘要"
+  },
+  "retrieve": {
+    "tokens": "程序把问句切成这些词",
+    "ranking": "全部 {n} 段的排名",
+    "rank": "名次",
+    "name": "片段",
+    "score": "分数",
+    "inContext": "放进 context",
+    "passage": "第 {rank} 名：{name}"
+  },
+  "tool": {
+    "get_order": "查订单",
+    "get_shipping": "查物流进度",
+    "search_docs": "查店内文档",
+    "check_return_eligibility": "查退换货资格",
+    "create_return": "建立退货单",
+    "cancel_return": "取消退货单",
+    "create_exchange": "建立换货单",
+    "upload_photo": "上传照片",
+    "send_confirmation": "发确认邮件",
+    "ask_refund_agent": "问退款 Agent",
+    "search_site": "查本书导览的知识",
+    "open_station": "附上前往站页的按钮"
+  },
+  "ledger": {
+    "conversation": "这段对话 {cost}，{secs}",
+    "budget": "今天全站已用 {spent}／{cap}",
+    "noBudget": "还没有今天的额度资料",
+    "progress": "今天全站的额度用了多少",
+    "how": "花费是程序照 API 返回的 token 数算的，秒数是实际计时。没有调用模型的步骤花费是 US$0。",
+    "download": "下载这段对话的完整记录（JSON）",
+    "downloadNote": "文件里是这段对话的每一个事件，你可以自己核对上面的数字。",
+    "fallback": {
+      "budget": "今天全站的额度用完了。现在没有接模型，每一步由固定规则决定。",
+      "unconfigured": "这个网站的后端还没有设置。现在没有接模型，每一步由固定规则决定。",
+      "unreachable": "浏览器连不上后端。现在没有接模型，每一步由固定规则决定。",
+      "rate-limited": "后端收到太多请求，先限流。现在没有接模型，每一步由固定规则决定。",
+      "unsigned": "这段对话先前有一轮没接模型，后端不接续它没有签过的记录。这一步没有接模型，由固定规则决定。",
+      "error": "后端出错了。现在没有接模型，每一步由固定规则决定。"
+    }
+  },
+  "tag": {
+    "rules": "固定规则"
+  },
+  "axis": {
+    "zero": "0"
+  },
+  "sheet": {
+    "back": "回到过程"
+  }
+}

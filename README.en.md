@@ -37,7 +37,18 @@ Each station matches a chapter of the book. Stations 1 to 8 are open; station 9 
 
 ## Your progress
 
-Progress is kept only in your own browser: no sign-up, and nothing is collected. A different browser or device starts from scratch. On a shared computer, use “Clear progress” on the map page when you’re done (and “Undo” if you clicked it by mistake).
+Progress is kept only in your own browser, with no sign-up. A different browser or device starts from scratch. On a shared computer, use “Clear progress” on the map page when you’re done (and “Undo” if you clicked it by mistake).
+
+## Ask Xiao Qing: the assistant on the site
+
+You can ask Xiao Qing from any page. Select a sentence on the page and press “Ask Xiao Qing about this”, or press the speech-bubble corner on the right edge. On a computer you can also press `/`.
+
+The assistant runs the code from the book: keyword search, ten tools, the entry and exit checks, and the handoff to a human. Under every answer there is one line that says which passages that turn used, what it cost and how long it took. Open it to see whether each step was done by the program or the model, and the full text that was sent to the model.
+
+- The site spends at most US$1 a day on model calls. Once the day’s budget is used up, the assistant switches to a version with no model: it shows the document text and the tool results, and does not make up words for Xiao Qing.
+- What you type in the assistant is sent to this site’s backend and to OpenAI. For questions about Qingyi Select or the book, the backend removes personal details and keeps only the question and a count, to compile an FAQ. Other questions are not kept. The backend does not record IP addresses or store whole conversations.
+- The conversation is kept only in your current tab and is cleared when you close it.
+- If you would rather not send anything, leave the assistant closed. The nine stations work the same without it.
 
 ## About the book
 

@@ -1,0 +1,29 @@
+# 「問小晴」的後端。部署步驟在 worker/README.md。
+# 金鑰不寫在這裡：OPENAI_API_KEY 和 ADMIN_TOKEN 用 `npx wrangler secret put` 設定。
+name = "agentmap-assistant"
+main = "src/entry.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# 每天最多花多少美元（台北時間換日）
+DAILY_BUDGET_USD = "1"
+OPENAI_MODEL = "gpt-5.5-2026-04-23"
+OPENAI_REASONING_EFFORT = "low"
+# gpt-5.5 每一百萬 token 的美元單價（2026-12-26 對照 developers.openai.com/api/docs/models/gpt-5.5）
+PRICE_INPUT_PER_M = "5"
+PRICE_CACHED_INPUT_PER_M = "0.5"
+PRICE_OUTPUT_PER_M = "30"
+# 只有這個來源的網頁可以呼叫；要多個就用逗號分開。部署前改成網站正式的網址。
+ALLOWED_ORIGIN = "https://agentmap.example"
+# 同一個 IP 一分鐘最多幾次
+RATE_PER_MINUTE = "10"
+
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "BudgetLedger"
+
+# 帳本是 SQLite 的 Durable Object（免費方案只能用這一種）。
+# 這是 Cloudflare 文件現在的寫法；exports 和舊的 [[migrations]] 只能擇一，部署過 exports 就不能改回去。
+[exports.BudgetLedger]
+type = "durable-object"
+storage = "sqlite"

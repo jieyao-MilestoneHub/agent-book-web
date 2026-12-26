@@ -24,6 +24,10 @@ function allText(locale: Locale): { path: string; text: string }[] {
     ...strings(c.stations, 'stations'),
     ...strings(c.ui, 'ui'),
     ...strings(c.practice, 'practice'),
+    ...strings(c.assistant.ui, 'assistant'),
+    ...strings(c.assistant.trace, 'assistant-trace'),
+    ...strings(c.assistant.kb, 'assistant-kb'),
+    ...strings(c.assistant.faq.reviewed, 'faq'),
   ];
 }
 
@@ -233,4 +237,26 @@ describe('資訊量：一個畫面只放一個重點', () => {
       });
     expect(dup).toEqual([]);
   });
+});
+
+describe('智能客服：三種語言的內容檔長得一樣', () => {
+  /** 只留形狀：物件的鍵、陣列的長度，字串本身不比。 */
+  const shape = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(shape)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, v]) => [k, shape(v)]),
+          )
+        : typeof value;
+
+  for (const file of ['ui', 'trace', 'kb'] as const) {
+    for (const locale of ['zh-hans', 'en'] as const) {
+      it(`${locale} 的 ${file}：鍵和段數跟繁中原稿相同`, () => {
+        expect(shape(content(locale).assistant[file])).toEqual(shape(content('zh-hant').assistant[file]));
+      });
+    }
+  }
 });

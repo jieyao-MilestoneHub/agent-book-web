@@ -1,0 +1,260 @@
+{
+  "unit": {
+    "secs": "{n} 秒",
+    "ms": "{n} 毫秒",
+    "about": "約 {n} token",
+    "listSep": "、",
+    "quoteOpen": "「",
+    "quoteClose": "」",
+    "comma": "，"
+  },
+  "actor": {
+    "program": "程式",
+    "model": "模型"
+  },
+  "subject": {
+    "program": "程式",
+    "model": "模型"
+  },
+  "receipt": {
+    "lead": "參考了",
+    "none": "這一輪沒有查資料",
+    "more": "+{n}",
+    "moreLabel": "列出這一輪參考的全部 {n} 項",
+    "allTitle": "這一輪參考的全部內容",
+    "toggle": "看過程",
+    "running": "小晴正在處理這一輪",
+    "waiting": "程式停下來，等你按確認",
+    "stopped": "這一輪沒有跑完",
+    "repeat": "{label} ×{n}"
+  },
+  "now": {
+    "budget": "{who}正在檢查今天的額度",
+    "entry": "{who}正在做入口檢查與分流",
+    "retrieve": "{who}正在找資料",
+    "think": "{who}正在想下一步",
+    "tool": "{who}正在執行工具：{tool}",
+    "confirm": "{who}正在準備請你確認",
+    "exit-links": "{who}正在拿掉外部連結",
+    "exit-promise": "{who}正在做承諾檢查",
+    "stop": "{who}正在停下這一輪",
+    "handoff": "{who}正在轉真人",
+    "compact": "{who}正在整理記憶",
+    "log": "{who}正在記錄這個問題"
+  },
+  "ref": {
+    "rank": "BM25 第 {rank} 名，分數 {score}",
+    "from": "出自{doc}",
+    "kb": {
+      "shop": "晴衣選物的店內文件",
+      "site": "本書導覽的知識"
+    },
+    "inContext": "程式把這一段原文放進了 context。",
+    "toolBy": "程式執行了這個工具，下面是送進去的參數和拿回來的原文。",
+    "kbTag": {
+      "shop": "店內文件",
+      "site": "本書導覽"
+    },
+    "args": "參數",
+    "result": "回傳"
+  },
+  "path": {
+    "label": "這一輪走過的路"
+  },
+  "status": {
+    "blocked": "擋下",
+    "failed": "失敗",
+    "waiting": "等你確認",
+    "declined": "先不要",
+    "retry": "重試"
+  },
+  "title": {
+    "budget": "額度檢查",
+    "entry": "入口檢查與分流",
+    "retrieve": "找資料",
+    "think": "想下一步",
+    "answer": "寫回答",
+    "tool": "執行工具",
+    "confirm": "請你確認",
+    "exit-links": "出口：拿掉外部連結",
+    "exit-promise": "出口：承諾檢查",
+    "stop": "停下來",
+    "handoff": "轉真人",
+    "compact": "整理記憶",
+    "log": "記錄"
+  },
+  "outcome": {
+    "budget": "今天全站已用 {spent}／{cap}，這一輪預留 {reserved}",
+    "budgetBlocked": "今天全站已用 {spent}／{cap}，再加這一輪預留的 {reserved} 會超過上限，所以這一輪不呼叫模型",
+    "entryPass": "放行。{route}",
+    "entryBlock": "擋下這句話，不往下走",
+    "routeShop": "這句在問店裡的事，交給小晴",
+    "routeGuide": "這句在問這本書，交給本書導覽",
+    "routeNone": "這句跟店裡和這本書都無關",
+    "retrieve": "放進 context 的前 {n} 段：{names}",
+    "retrieveNone": "沒有找到可以放進 context 的片段",
+    "thinkTools": "要呼叫工具：{tools}",
+    "thinkAnswer": "不用再呼叫工具，直接寫回答",
+    "tool": "{tool}",
+    "toolWrite": "{tool}（這個工具會改資料）",
+    "confirmWaiting": "{tools}會改資料，程式先停下來等你按確認",
+    "confirmYes": "你按了確認：{tools}",
+    "confirmNo": "你按了先不要：{tools}",
+    "linksNone": "沒有要拿掉的連結",
+    "links": "拿掉了 {n} 個外部連結",
+    "promisePass": "放行",
+    "promiseHandoff": "回答裡有小晴不能自己答應的事，改成轉真人",
+    "stop": "{tool}連續失敗 {n} 次，程式停下這一輪",
+    "handoff": "交給真人客服，預計回覆時間：{replyBy}",
+    "compact": "把前面 {before} 輪壓成一段摘要，留下最近 {kept} 輪。對話從約 {tokensBefore} token 變成約 {tokensAfter} token",
+    "logYes": "記下這個問題，用來整理常見問答",
+    "logNo": "沒有記錄這句話",
+    "rules": "這一步由固定規則決定，沒有呼叫模型。"
+  },
+  "totals": {
+    "label": "合計",
+    "partial": "到目前為止",
+    "calls": "模型呼叫 {n} 次",
+    "input": "輸入 {n} token",
+    "output": "輸出 {n} token",
+    "match": "這幾個數字跟各步驟加起來一致。",
+    "mismatch": "{field}：各步驟加起來比這一輪回傳的合計{dir} {diff}。",
+    "field": {
+      "modelCalls": "模型呼叫次數",
+      "inputTokens": "輸入 token",
+      "outputTokens": "輸出 token",
+      "costUsd": "花費",
+      "ms": "時間"
+    },
+    "more": "多",
+    "less": "少",
+    "split": "花費分給 {n} 次模型呼叫，最多的是{title}，佔 {pct}%。",
+    "splitOne": "花費都在{title}這一步。",
+    "splitLabel": "每次模型呼叫佔這一輪花費的比例"
+  },
+  "fact": {
+    "actor": "誰做的",
+    "status": "狀態",
+    "statusOk": "完成",
+    "model": "模型版本",
+    "rules": "固定規則，沒有呼叫模型",
+    "noModel": "程式執行，沒有呼叫模型",
+    "reasoningTokens": "其中的推理 token",
+    "cachedInputTokens": "其中從快取讀的輸入 token",
+    "cost": "花費",
+    "latency": "延遲",
+    "source": "書裡的程式",
+    "latencyExact": "{secs}（{ms}）",
+    "formula": "輸入 {input} + 輸出 {output} token，花費 {cost}",
+    "formulaNote": "程式照 API 回傳的 token 數計價。事件沒有帶單價。",
+    "formulaNone": "沒有呼叫模型，花費 {cost}",
+    "formulaRules": "由固定規則決定，沒有呼叫模型，花費 {cost}"
+  },
+  "data": {
+    "spentUsd": "今天全站已用",
+    "capUsd": "每日上限",
+    "reservedUsd": "這一輪預留",
+    "day": "日期",
+    "verdict": "判斷",
+    "route": "分流",
+    "reason": "理由",
+    "query": "問句",
+    "kb": "查哪一份資料",
+    "decision": "決定",
+    "toolCalls": "要呼叫的工具",
+    "tool": "工具",
+    "args": "參數",
+    "write": "會不會改資料",
+    "approved": "你的回覆",
+    "removed": "拿掉的連結",
+    "fails": "連續失敗次數",
+    "replyBy": "預計回覆時間",
+    "turnsBefore": "壓縮前的輪數",
+    "turnsKept": "留下的輪數",
+    "tokensBefore": "壓縮前約幾個 token",
+    "tokensAfter": "壓縮後約幾個 token",
+    "recorded": "有沒有記錄",
+    "question": "記下的問句"
+  },
+  "value": {
+    "pass": "放行",
+    "block": "擋下",
+    "handoff": "轉真人",
+    "shop": "晴衣選物客服小晴",
+    "guide": "本書導覽",
+    "none": "都無關",
+    "answer": "直接回答",
+    "tools": "呼叫工具",
+    "yes": "會",
+    "no": "不會",
+    "recordedYes": "有",
+    "recordedNo": "沒有",
+    "approvedYes": "確認",
+    "approvedNo": "先不要",
+    "approvedNull": "還沒回覆",
+    "empty": "沒有"
+  },
+  "section": {
+    "system": "系統提示",
+    "passages": "放進 context 的文件",
+    "history": "對話紀錄",
+    "tools": "工具定義",
+    "input": "輸入",
+    "output": "原始輸出",
+    "args": "送進工具的參數",
+    "result": "工具回傳",
+    "rule": "程式套用的規則",
+    "ranking": "全部片段的排名",
+    "tokens": "問句切出的詞",
+    "summary": "摘要"
+  },
+  "retrieve": {
+    "tokens": "程式把問句切成這些詞",
+    "ranking": "全部 {n} 段的排名",
+    "rank": "名次",
+    "name": "片段",
+    "score": "分數",
+    "inContext": "放進 context",
+    "passage": "第 {rank} 名：{name}"
+  },
+  "tool": {
+    "get_order": "查訂單",
+    "get_shipping": "查物流進度",
+    "search_docs": "查店內文件",
+    "check_return_eligibility": "查退換貨資格",
+    "create_return": "建立退貨單",
+    "cancel_return": "取消退貨單",
+    "create_exchange": "建立換貨單",
+    "upload_photo": "上傳照片",
+    "send_confirmation": "寄確認信",
+    "ask_refund_agent": "問退款 Agent",
+    "search_site": "查本書導覽的知識",
+    "open_station": "附上前往站頁的按鈕"
+  },
+  "ledger": {
+    "conversation": "這段對話 {cost}，{secs}",
+    "budget": "今天全站已用 {spent}／{cap}",
+    "noBudget": "還沒有今天的額度資料",
+    "progress": "今天全站的額度用了多少",
+    "how": "花費是程式照 API 回傳的 token 數算的，秒數是實際計時。沒有呼叫模型的步驟花費是 US$0。",
+    "download": "下載這段對話的完整紀錄（JSON）",
+    "downloadNote": "檔案裡是這段對話的每一個事件，你可以自己核對上面的數字。",
+    "fallback": {
+      "budget": "今天全站的額度用完了。現在沒有接模型，每一步由固定規則決定。",
+      "unconfigured": "這個網站的後端還沒有設定。現在沒有接模型，每一步由固定規則決定。",
+      "unreachable": "瀏覽器連不上後端。現在沒有接模型，每一步由固定規則決定。",
+      "rate-limited": "後端收到太多請求，先限流。現在沒有接模型，每一步由固定規則決定。",
+      "unsigned": "這段對話先前有一輪沒接模型，後端不接續它沒有簽過的紀錄。這一步沒有接模型，由固定規則決定。",
+      "error": "後端出錯了。現在沒有接模型，每一步由固定規則決定。"
+    }
+  },
+  "tag": {
+    "rules": "固定規則"
+  },
+  "axis": {
+    "zero": "0"
+  },
+  "sheet": {
+    "back": "回到過程"
+  }
+}

@@ -8,6 +8,11 @@ updates:
       dev-dependencies:
         dependency-type: development
     open-pull-requests-limit: 5
+  # 智能客服的後端：只有部署用的 wrangler
+  - package-ecosystem: npm
+    directory: /worker
+    schedule:
+      interval: weekly
   - package-ecosystem: github-actions
     directory: /
     schedule:
