@@ -424,3 +424,32 @@ describe('其他', () => {
     expect(run.events.at(-1)).toMatchObject({ totals: { ms: 21 } });
   });
 });
+
+describe('沒接模型的版本回傳的狀態', () => {
+  const STALE_SIG = '1798000000000.' + 'ab'.repeat(32);
+
+  it('一般的一輪：回傳的狀態沒有 sig 欄位，就算送進來的狀態帶著 Worker 上一輪的簽章', async () => {
+    const run = await offline(turnInput('運費多少？', { ...initialState(), sig: STALE_SIG }));
+    expect(run.state).toBeDefined();
+    expect(run.state).not.toHaveProperty('sig');
+  });
+
+  it('停在等確認、再按確認：兩段回傳的狀態都沒有 sig 欄位', async () => {
+    const ask = `我要退 ${DEMO_ORDER} 的鞋子。`;
+    const first = await offline(turnInput(ask, { ...initialState(), sig: STALE_SIG }));
+    expect(first.state?.pending).toBeDefined();
+    expect(first.state).not.toHaveProperty('sig');
+    const id = first.state?.pending?.id ?? '';
+    const second = await offline(
+      turnInput('', { ...first.state!, sig: STALE_SIG }, { confirm: { id, approved: true } }),
+    );
+    expect(second.state).not.toHaveProperty('sig');
+  });
+
+  it('沒有事情可做（空的訊息、對不上的確認編號）：原樣回來的狀態也沒有 sig 欄位（邊界）', async () => {
+    const run = await offline(
+      turnInput('', { ...initialState(), sig: STALE_SIG }, { confirm: { id: 'nope', approved: true } }),
+    );
+    expect(run.state).not.toHaveProperty('sig');
+  });
+});

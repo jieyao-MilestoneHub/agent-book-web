@@ -152,8 +152,9 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
       try {
         if (!model || !stateKey) return emit({ type: 'fallback', reason: 'unconfigured' });
         const trusted = await trustedInput(input, stateKey, nowMs, MAX_MODEL_CALLS);
-        // 狀態的簽章對不上，這一次又只是在回覆確認：不接，瀏覽器用自己的狀態在本地接續
-        if (!trusted) return emit({ type: 'fallback', reason: 'error' });
+        // 狀態的簽章對不上，這一次又只是在回覆確認：不接，瀏覽器用自己的狀態在本地接續。
+        // 沒簽、偽造、過期對外都是同一個原因，不告訴呼叫的人是哪一種
+        if (!trusted) return emit({ type: 'fallback', reason: 'unsigned' });
         await runChat(
           trusted,
           {

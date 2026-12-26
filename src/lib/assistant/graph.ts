@@ -298,7 +298,10 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
     if (deps.signal?.aborted) throw new Aborted();
   };
 
-  const state = input.state;
+  // 簽章是 Worker 對「它上一次回傳的那份狀態」簽的。這一輪狀態會變，舊簽章不能跟著新狀態出去；
+  // 接了模型的版本會在 Worker 重新簽，沒接模型的版本回傳的狀態就沒有簽章
+  const { sig: _oldSig, ...state } = input.state;
+  void _oldSig;
   const bo = Backoffice.fromState(state.backoffice, deps.backoffice);
   const by = replyBy(bo.today);
   const handedAtStart = !!state.handoff;

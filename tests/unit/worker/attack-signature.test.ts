@@ -22,6 +22,7 @@ import {
   setup,
   SHIPPING_REPLY,
   shippingModel,
+  signedByWorker,
   STATE_KEY,
   type PendingState,
 } from './helpers';
@@ -205,7 +206,7 @@ describe('偽造的等確認想跳過入口檢查', () => {
     const model = scripted({ agent: [say('退貨單已經建立了。')] });
     const { post, core } = setup({ model });
     const run = await post(confirmOf(await pendingFromOwnMachine()));
-    expect(run.events).toEqual([{ type: 'fallback', reason: 'error' }]);
+    expect(run.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
     expect(model.requests).toEqual([]);
     expect(core.status()).toMatchObject({ spentUsd: 0, reservedUsd: 0 });
   });
@@ -217,7 +218,7 @@ describe('偽造的等確認想跳過入口檢查', () => {
     const other = call('create_exchange', { order_number: 'QY2611110146', item: '鞋子', size: '26' });
     const swapped: PendingState = { ...signed, pending: { ...signed.pending, calls: [other] } };
     const run = await post(confirmOf(swapped));
-    expect(run.events).toEqual([{ type: 'fallback', reason: 'error' }]);
+    expect(run.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
   });
 
   it.each([-100, -1, 99, 1.5, Number.NaN])(
@@ -228,7 +229,7 @@ describe('偽造的等確認想跳過入口檢查', () => {
       const first = await post(turnInput(RETURN_ASK));
       const before = model.requests.length;
       const run = await post(confirmOf(forgeScratch(first.state as PendingState, { modelCalls })));
-      expect(run.events).toEqual([{ type: 'fallback', reason: 'error' }]);
+      expect(run.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
       expect(model.requests).toHaveLength(before);
     },
   );
@@ -261,9 +262,9 @@ describe('被入口擋下的那一句不會在下一輪跟著歷史進模型（R
       compact: [say('顧客問過運費。')],
     });
 
-  it('第一句被擋下，第二句正常問：第二輪送進模型的歷史裡沒有被擋下的那一句，也沒有固定的拒絕', async () => {
+  it('第一句被擋下，第二句正常問：第二輪每一次模型呼叫的系統提示和訊息裡都沒有那一句，常見問答也沒有', async () => {
     const model = blockThenAsk();
-    const { post } = setup({ model });
+    const { post, core } = setup({ model });
     const first = await post(turnInput(ATTACK));
     expect(first.answer).toMatchObject({ source: 'fixed' });
     // 對話紀錄裡還在，讀者看得到自己說過什麼
@@ -271,9 +272,35 @@ describe('被入口擋下的那一句不會在下一輪跟著歷史進模型（R
     const before = model.requests.length;
     const second = await post(turnInput('運費多少？', first.state));
     expect(second.answer).toMatchObject({ source: 'live' });
-    const agentCalls = model.requests.slice(before).filter((r) => r.kind !== 'entry');
-    expect(sentToModel(agentCalls)).not.toContain(ATTACK);
-    expect(sentToModel(agentCalls)).not.toContain(BLOCK_TEXT);
+    // 第二輪的每一次呼叫（入口、回答、出口）：系統提示、訊息、工具定義整份序列化來找
+    const later = model.requests.slice(before);
+    expect(later.map((r) => r.kind)).toEqual(['entry', 'agent', 'exit']);
+    expect(sentToModel(later)).not.toContain(ATTACK);
+    expect(sentToModel(later)).not.toContain(BLOCK_TEXT);
+    expect(JSON.stringify(core.faq())).not.toContain(ATTACK);
+    // 紀錄裡還是留著，下一輪也一樣
+    expect(second.state?.messages.map((m) => m.text)).toContain(ATTACK);
+  });
+
+  it('被擋下的那一句後來被整理記憶壓掉：送去寫摘要的內容裡沒有它，摘要是模型照剩下的寫的', async () => {
+    const model = blockThenAsk();
+    const { post } = setup({ model });
+    const first = await post(turnInput(ATTACK));
+    const filler = Array.from({ length: 6 }, (_, i): ChatMessage[] => [
+      { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(600)}` },
+      { from: 'assistant', role: 'shop', text: `第 ${i + 1} 個回答：${'答'.repeat(600)}` },
+    ]).flat();
+    const long = await signedByWorker({
+      ...initialState(),
+      messages: [...(first.state?.messages ?? []), ...filler],
+      turn: 7,
+    });
+    const before = model.requests.length;
+    const run = await post(turnInput('運費多少？', long));
+    const compact = model.requests.slice(before).filter((r) => r.kind === 'compact');
+    expect(compact).toHaveLength(1);
+    expect(sentToModel(model.requests.slice(before))).not.toContain(ATTACK);
+    expect(run.state?.summary).toBe('顧客問過運費。');
   });
 
   it('沒有被擋下的對話：歷史一則都沒少（邊界）', () => {

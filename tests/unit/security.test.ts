@@ -163,7 +163,7 @@ describe('R4、R7、R8 上限只能更嚴，不能放寬', () => {
     const confirmed = await post(
       turnInput('', pending, { confirm: { id: pending.pending.id, approved: true } }),
     );
-    expect(confirmed.events).toEqual([{ type: 'fallback', reason: 'error' }]);
+    expect(confirmed.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
   });
   it('R7：模型呼叫失敗或預留過期時，帳本記的花費不是 0', async () => {
     // 完整的攻擊測試在 tests/unit/worker/attack-budget.test.ts；這裡守住最核心的兩件事
