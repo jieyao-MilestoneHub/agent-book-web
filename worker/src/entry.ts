@@ -29,5 +29,6 @@ export default createWorker<Bindings>((env) => {
         }
       : {}),
     ...(env.ADMIN_TOKEN ? { adminToken: env.ADMIN_TOKEN } : {}),
+    ...(env.STATE_KEY ? { stateKey: env.STATE_KEY } : {}),
   };
 });

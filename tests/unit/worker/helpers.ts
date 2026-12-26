@@ -14,9 +14,13 @@ import type {
 import { configOf, type Env } from '../../../worker/src/config';
 import { createWorker } from '../../../worker/src/index';
 import { createMemoryStore, LedgerCore, localLedger, type Ledger } from '../../../worker/src/ledger';
+import { signState } from '../../../worker/src/sign';
 import { call, entryJson, offline, say, scripted, seen, turnInput, USAGE } from '../assistant/helpers';
 
 export const ORIGIN = 'https://agentmap.example';
+/** 測試用的假金鑰，不是真的。 */
+export const STATE_KEY = 's'.repeat(32);
+export const ADMIN_TOKEN = 'a'.repeat(32);
 /** 2026-12-26 12:00（台北）。 */
 export const NOON = Date.UTC(2026, 11, 26, 4);
 /** 假模型每一次呼叫回報的用量，照 gpt-5.5 的單價算是多少錢。 */
@@ -55,6 +59,10 @@ export const pendingFromOwnMachine = async (): Promise<PendingState> => {
   return { ...state, pending: state.pending };
 };
 
+/** 用測試的金鑰簽章，等於「這份狀態是 Worker 發出去的」。用來單獨測簽章後面的那幾層防護。 */
+export const signedByWorker = <S extends ConversationState>(state: S, nowMs: number = NOON): Promise<S> =>
+  signState(state, STATE_KEY, nowMs) as Promise<S>;
+
 /** 把狀態裡的 scratch 換掉幾個欄位。 */
 export const forgeScratch = (state: PendingState, fields: Record<string, unknown>): PendingState => ({
   ...state,
@@ -67,6 +75,8 @@ export interface SetupOptions {
   capUsd?: number;
   ratePerMinute?: number;
   adminToken?: string | null;
+  /** null 是沒有設定簽章金鑰的 Worker。 */
+  stateKey?: string | null;
   wrapLedger?: (ledger: Ledger) => Ledger;
   env?: Env;
 }
@@ -84,7 +94,8 @@ export const setup = (options: SetupOptions = {}) => {
     config,
     ledger,
     ...(options.model === null ? {} : { model: options.model ?? scripted({}) }),
-    ...(options.adminToken === null ? {} : { adminToken: options.adminToken ?? 'admin-secret' }),
+    ...(options.adminToken === null ? {} : { adminToken: options.adminToken ?? ADMIN_TOKEN }),
+    ...(options.stateKey === null ? {} : { stateKey: options.stateKey ?? STATE_KEY }),
     clock: () => clock.t,
   }));
   /** Worker 交給 ctx.waitUntil 的工作：讀者斷線之後，測試等這些跑完再看帳本。 */

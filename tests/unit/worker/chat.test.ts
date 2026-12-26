@@ -50,6 +50,8 @@ import {
   setup,
   SHIPPING_REPLY,
   shippingModel,
+  ADMIN_TOKEN,
+  signedByWorker,
 } from './helpers';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -468,11 +470,9 @@ describe('記憶', () => {
       { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(chars)}` },
       { from: 'assistant', role: 'shop', text: `第 ${i + 1} 個回答：${'答'.repeat(chars)}` },
     ]).flat();
-  const withHistory = (messages: ChatMessage[]): ConversationState => ({
-    ...initialState(),
-    messages,
-    turn: messages.length / 2,
-  });
+  /** 一段已經聊了幾輪的對話，簽章是對的（等於 Worker 上一輪發回來的狀態）。 */
+  const withHistory = (messages: ChatMessage[]): Promise<ConversationState> =>
+    signedByWorker({ ...initialState(), messages, turn: messages.length / 2 });
   const model = () =>
     scripted({
       entry: [say(entryJson('小晴', '運費怎麼算？'))],
@@ -482,7 +482,7 @@ describe('記憶', () => {
 
   it('對話還短：不整理', async () => {
     const m = model();
-    const run = await setup({ model: m }).post(turnInput('運費多少？', withHistory(long(6, 100))));
+    const run = await setup({ model: m }).post(turnInput('運費多少？', await withHistory(long(6, 100))));
     expect(run.kinds).not.toContain('compact');
     expect(m.requests.some((r) => r.kind === 'compact')).toBe(false);
     expect(run.state?.messages).toHaveLength(14);
@@ -492,7 +492,7 @@ describe('記憶', () => {
   it(`估計超過 ${COMPACT_OVER_TOKENS} 個 token：呼叫一次模型壓成摘要，最近 4 個回合原樣留下`, async () => {
     const m = model();
     const history = long(6, 600);
-    const run = await setup({ model: m }).post(turnInput('運費多少？', withHistory(history)));
+    const run = await setup({ model: m }).post(turnInput('運費多少？', await withHistory(history)));
     expect(problems(run.events, 'live')).toEqual([]);
     expect(run.kinds.slice(-2)).toEqual(['compact', 'log']);
     expect(m.requests.filter((r) => r.kind === 'compact')).toHaveLength(1);
@@ -512,7 +512,7 @@ describe('記憶', () => {
   it('下一輪把摘要接在系統提示後面', async () => {
     const m = model();
     const { post } = setup({ model: m });
-    const first = await post(turnInput('運費多少？', withHistory(long(6, 600))));
+    const first = await post(turnInput('運費多少？', await withHistory(long(6, 600))));
     await post(turnInput('運費多少？', first.state));
     const agent = m.requests.filter((r) => r.kind === 'agent').at(-1);
     expect(agent?.system).toContain('以下是這段對話先前的摘要：\n顧客先前問過六個問題，都已經回答。');
@@ -521,7 +521,7 @@ describe('記憶', () => {
 
   it('回合數不到 4 個就不整理，再長也一樣', async () => {
     const m = model();
-    const run = await setup({ model: m }).post(turnInput('運費多少？', withHistory(long(3, 3000))));
+    const run = await setup({ model: m }).post(turnInput('運費多少？', await withHistory(long(3, 3000))));
     expect(run.kinds).not.toContain('compact');
   });
 });
@@ -826,7 +826,7 @@ describe('入口與出口檢查用另一個模型', () => {
       compact: [say('顧客問過運費。')],
     });
     const run = await setup({ model, env: CHECKS_ENV }).post(
-      turnInput('運費多少？', { ...initialState(), messages: history, turn: 6 }),
+      turnInput('運費多少？', await signedByWorker({ ...initialState(), messages: history, turn: 6 })),
     );
     expect(run.steps.find((s) => s.kind === 'compact')).toMatchObject({
       model: MODEL,
@@ -849,7 +849,7 @@ describe('GET /admin/faq', () => {
     const { request } = setup();
     expect((await request('/admin/faq')).status).toBe(401);
     expect((await request('/admin/faq', { headers: { authorization: 'Bearer wrong' } })).status).toBe(401);
-    expect((await request('/admin/faq', { headers: { authorization: 'admin-secret' } })).status).toBe(401);
+    expect((await request('/admin/faq', { headers: { authorization: ADMIN_TOKEN } })).status).toBe(401);
     const unset = setup({ adminToken: null });
     expect((await unset.request('/admin/faq', { headers: { authorization: 'Bearer ' } })).status).toBe(401);
     expect(
@@ -860,7 +860,7 @@ describe('GET /admin/faq', () => {
   it('金鑰對了：回候選清單，只有問法、角色、語系、次數、日期', async () => {
     const { post, request } = setup({ model: shippingModel() });
     await post(turnInput('運費多少？'));
-    const response = await request('/admin/faq', { headers: { authorization: 'Bearer admin-secret' } });
+    const response = await request('/admin/faq', { headers: { authorization: `Bearer ${ADMIN_TOKEN}` } });
     expect(response.status).toBe(200);
     expect(response.headers.get('access-control-allow-origin')).toBeNull();
     expect(await response.json()).toEqual({

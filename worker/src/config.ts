@@ -1,6 +1,6 @@
 /**
  * Worker 的設定：全部從 wrangler.toml 的 [vars] 和 secrets 讀進來，值都是字串。
- * 金鑰（OPENAI_API_KEY、ADMIN_TOKEN）只放 secrets，不寫進任何檔案。
+ * 金鑰（OPENAI_API_KEY、ADMIN_TOKEN、STATE_KEY）只放 secrets，不寫進任何檔案。
  */
 import { GPT_5_5_PRICING, type Pricing } from '../../src/lib/assistant/pricing';
 import type { ModelCallKind } from '../../src/lib/assistant/types';
@@ -9,6 +9,8 @@ import type { ModelCallKind } from '../../src/lib/assistant/types';
 export interface Env {
   OPENAI_API_KEY?: string;
   ADMIN_TOKEN?: string;
+  /** 簽對話狀態用的金鑰。 */
+  STATE_KEY?: string;
   DAILY_BUDGET_USD?: string;
   OPENAI_MODEL?: string;
   /** 入口與出口檢查用的模型；沒設定就跟 OPENAI_MODEL 相同。 */

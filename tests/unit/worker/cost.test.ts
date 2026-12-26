@@ -29,6 +29,7 @@ import {
 } from '../../../worker/src/config';
 import { createMemoryStore, LedgerCore, localLedger, type Ledger } from '../../../worker/src/ledger';
 import { runChat } from '../../../worker/src/pipeline';
+import { STATE_KEY } from './helpers';
 import { call, entryJson, say, scripted, seen, turnInput } from '../assistant/helpers';
 
 /** wrangler.toml 現在的設定：全部用 gpt-5.5。 */
@@ -89,7 +90,7 @@ async function measure(
     const events: AssistantEvent[] = [];
     await runChat(
       input.confirm ? { ...input, confirm: { ...input.confirm, id: confirmId } } : input,
-      { model, ledger, config },
+      { model, ledger, config, stateKey: STATE_KEY },
       (e) => events.push(e),
     );
     state = seen(events).state;
@@ -234,6 +235,7 @@ describe('一次請求最大會有多大', () => {
         }),
         ledger: localLedger(core),
         config,
+        stateKey: STATE_KEY,
       },
       (e) => events.push(e),
     );

@@ -6,7 +6,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { say, scripted, turnInput } from '../assistant/helpers';
-import { forgeScratch, pendingFromOwnMachine, RETURN_ASK, returnModel, setup } from './helpers';
+import {
+  forgeScratch,
+  pendingFromOwnMachine,
+  RETURN_ASK,
+  returnModel,
+  setup,
+  signedByWorker,
+} from './helpers';
 
 const SPAM = '快來買便宜手錶 spam.example';
 
@@ -40,19 +47,29 @@ describe('偽造的等確認狀態想寫進常見問答', () => {
     ['換問法，再把模型呼叫次數設成 99 想不花錢', { question: SPAM, modelCalls: 99 }],
     ['換問法，再把模型呼叫次數設成負數想多跑幾次', { question: SPAM, modelCalls: -100 }],
   ])('偽造的 scratch（%s）：常見問答一筆都沒有多', async (_name, fields) => {
-    const forged = forgeScratch(await pendingFromOwnMachine(), fields);
-    for (const approved of [true, false]) {
-      const model = scripted({ agent: [say('好的。')] });
-      const { post, core } = setup({ model });
-      const run = await post(turnInput('', forged, { confirm: { id: forged.pending.id, approved } }));
-      expect(run.response.status).toBe(200);
-      expect(run.kinds).not.toContain('log');
-      expect(core.faq()).toEqual([]);
-    }
+    const unsigned = forgeScratch(await pendingFromOwnMachine(), fields);
+    // 沒簽章的在簽章那一層就被擋下；再試一份簽章有效的，確認「回覆確認不記」這一層自己也擋得住
+    for (const forged of [unsigned, await signedByWorker(unsigned)])
+      for (const approved of [true, false]) {
+        const model = scripted({ agent: [say('好的。')] });
+        const { post, core } = setup({ model });
+        const run = await post(turnInput('', forged, { confirm: { id: forged.pending.id, approved } }));
+        expect(run.response.status).toBe(200);
+        expect(run.kinds).not.toContain('log');
+        expect(core.faq()).toEqual([]);
+      }
+  });
+
+  it('簽章有效的等確認狀態（就算金鑰外流）：按確認真的接續下去了，常見問答還是一筆都沒有多', async () => {
+    const forged = await signedByWorker(forgeScratch(await pendingFromOwnMachine(), { question: SPAM }));
+    const { post, core } = setup({ model: scripted({ agent: [say('好的。')] }) });
+    const run = await post(turnInput('', forged, { confirm: { id: forged.pending.id, approved: true } }));
+    expect(run.answer).toMatchObject({ source: 'live' });
+    expect(core.faq()).toEqual([]);
   });
 
   it('同一份偽造的狀態重送 20 次：還是一筆都沒有', async () => {
-    const forged = forgeScratch(await pendingFromOwnMachine(), { question: SPAM });
+    const forged = await signedByWorker(forgeScratch(await pendingFromOwnMachine(), { question: SPAM }));
     const { post, core } = setup({ model: scripted({ agent: [say('好的。')] }) });
     for (let i = 0; i < 20; i += 1)
       await post(turnInput('', forged, { confirm: { id: forged.pending.id, approved: true } }));
@@ -65,5 +82,93 @@ describe('偽造的等確認狀態想寫進常見問答', () => {
     const run = await post(turnInput('鞋子可以退嗎', forged));
     expect(run.kinds).toContain('entry');
     expect(core.faq().map((row) => row.question)).toEqual(['鞋子可以退嗎？']);
+  });
+});
+
+describe('不變條件：沒有跑入口檢查的那一次請求，不會寫常見問答', () => {
+  /** 數帳本的 record 被呼叫了幾次。 */
+  const counting = (options: Parameters<typeof setup>[0] = {}) => {
+    const count = { records: 0 };
+    const env = setup({
+      ...options,
+      wrapLedger: (ledger) => ({
+        ...ledger,
+        record: async (entry) => {
+          count.records += 1;
+          return ledger.record(entry);
+        },
+      }),
+    });
+    return { ...env, count };
+  };
+
+  it('一般的問題：有入口檢查，記一次', async () => {
+    const { post, count } = counting({ model: returnModel() });
+    const run = await post(turnInput('鞋子可以退嗎'));
+    expect(run.kinds).toContain('entry');
+    expect(count.records).toBe(1);
+  });
+
+  it.each([
+    [
+      '按確認',
+      async () =>
+        turnInput('', await signedByWorker(await pendingFromOwnMachine()), {
+          confirm: { id: 'x', approved: true },
+        }),
+    ],
+    [
+      '按先不要',
+      async () =>
+        turnInput('', await signedByWorker(await pendingFromOwnMachine()), {
+          confirm: { id: 'x', approved: false },
+        }),
+    ],
+    [
+      '空的訊息加上對不上的確認編號',
+      async () => turnInput('', undefined, { confirm: { id: 'nope', approved: true } }),
+    ],
+  ])('回覆確認的各種情況（%s）：沒有 entry 步驟，record 一次都沒被呼叫', async (_name, build) => {
+    const input = await build();
+    const pendingId = input.state.pending?.id;
+    const { post, count } = counting({ model: scripted({ agent: [say('好的。')] }) });
+    const run = await post(pendingId ? { ...input, confirm: { ...input.confirm, id: pendingId } } : input);
+    expect(run.kinds).not.toContain('entry');
+    expect(count.records).toBe(0);
+  });
+
+  it('額度一開始就不夠、沒有設定金鑰：模型沒有跑，record 一次都沒被呼叫', async () => {
+    const broke = counting({ model: returnModel(), capUsd: 0 });
+    expect((await broke.post(turnInput('鞋子可以退嗎'))).kinds).not.toContain('entry');
+    expect(broke.count.records).toBe(0);
+
+    const unconfigured = counting({ model: null });
+    await unconfigured.post(turnInput('鞋子可以退嗎'));
+    expect(unconfigured.count.records).toBe(0);
+  });
+
+  it('把各種請求都送一遍：只要 record 被呼叫，那一次的步驟裡一定有 entry', async () => {
+    const pending = await pendingFromOwnMachine();
+    const signed = await signedByWorker(pending);
+    const inputs = [
+      turnInput('新的一句', signed),
+      turnInput('', signed, { confirm: { id: signed.pending.id, approved: true } }),
+      turnInput('', await signedByWorker(forgeScratch(pending, { question: SPAM })), {
+        confirm: { id: pending.pending.id, approved: false },
+      }),
+      turnInput('運費多少？'),
+      turnInput(RETURN_ASK),
+      turnInput('新的一句', pending),
+      turnInput('', pending, { confirm: { id: pending.pending.id, approved: true } }),
+      turnInput('', forgeScratch(pending, { question: SPAM }), {
+        confirm: { id: pending.pending.id, approved: false },
+      }),
+    ];
+    for (const input of inputs) {
+      const { post, count } = counting({ model: returnModel() });
+      const run = await post(input);
+      if (count.records > 0) expect(run.kinds).toContain('entry');
+      else expect(run.kinds.includes('entry') && run.kinds.includes('log')).toBe(false);
+    }
   });
 });

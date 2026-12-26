@@ -28,6 +28,7 @@ import {
 } from './guards';
 import { bookLang, type Knowledge, type RuleKey } from './kb';
 import { entryInput } from './mock-model';
+import { withoutBlocked } from './history';
 import { estimateTokens, roundUsd } from './pricing';
 import { Backoffice, buildSystem, BUSY, progressOf, runTool, TOOL_LABEL, WRITE_TOOLS } from './shop';
 import type { BackofficeOptions } from './shop';
@@ -268,9 +269,9 @@ const showMessages = (messages: ModelMessage[]): string =>
 
 const ROUTES: Record<string, Route> = { 小晴: 'shop', 導覽: 'guide', 無關: 'none' };
 
-/** 前幾輪的對話，轉成送進模型的訊息。沒有字的回答（只放文件原文的那種）不帶。 */
+/** 前幾輪的對話，轉成送進模型的訊息。沒有字的回答（只放文件原文的那種）和被入口擋下的那幾句不帶。 */
 const historyOf = (messages: ChatMessage[]): ModelMessage[] =>
-  messages
+  withoutBlocked(messages)
     .filter((m) => m.text)
     .map((m): ModelMessage => ({ role: m.from === 'reader' ? 'user' : 'assistant', content: m.text }));
 

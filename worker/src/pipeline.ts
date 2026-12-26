@@ -21,6 +21,7 @@ import {
   type LiveConfig,
   type Trace,
 } from '../../src/lib/assistant/graph';
+import { withoutBlocked } from '../../src/lib/assistant/history';
 import { fragmentsOf, knowledgeOf, type Faq, type Kb, type Knowledge } from '../../src/lib/assistant/kb';
 import { entryInput, RULES_MODEL } from '../../src/lib/assistant/mock-model';
 import { costOf, estimateTokens, roundUsd, worstCaseUsd } from '../../src/lib/assistant/pricing';
@@ -54,6 +55,7 @@ import {
 } from './config';
 import { logQuestion, type Asked } from './log';
 import type { BudgetView, Ledger } from './ledger';
+import { signState } from './sign';
 
 const CONTENT: Record<AssistantLocale, [Kb, Faq]> = {
   'zh-hant': [hantKb as Kb, hantFaq as Faq],
@@ -122,6 +124,8 @@ export interface PipelineDeps {
   model: ModelClient;
   ledger: Ledger;
   config: Config;
+  /** 簽對話狀態用的金鑰。 */
+  stateKey: string;
   /** 量每一步花了幾毫秒。 */
   now?: () => number;
   clock?: () => number;
@@ -149,7 +153,7 @@ async function compact(
   const older = state.messages.slice(0, cut);
   let next = state;
   await trace.step('compact', 'model', async () => {
-    const body = `【先前的摘要】\n${state.summary || '（無）'}\n\n【較早的回合】\n${transcript(older)}`;
+    const body = `【先前的摘要】\n${state.summary || '（無）'}\n\n【較早的回合】\n${transcript(withoutBlocked(older))}`;
     const response = await model.invoke({
       kind: 'compact',
       system: COMPACT_PROMPT,
@@ -277,5 +281,10 @@ export async function runChat(
     emit({ type: 'fallback', reason: 'error' });
     return;
   }
-  finishTurn(trace, result, budgetEvent(await ledger.status()));
+  // 回給瀏覽器的狀態一律簽章：下一次帶上來，簽章對得上才信裡面的對話紀錄和等確認
+  const signed: GraphResult = {
+    ...result,
+    state: await signState(result.state, deps.stateKey, (deps.clock ?? Date.now)()),
+  };
+  finishTurn(trace, signed, budgetEvent(await ledger.status()));
 }

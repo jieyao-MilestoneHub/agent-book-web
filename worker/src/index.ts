@@ -8,10 +8,12 @@ import type {
   ModelClient,
   TurnInput,
 } from '../../src/lib/assistant/types';
-import { MAX_BODY_BYTES, MAX_MESSAGE_CHARS, type Config } from './config';
+import { MAX_BODY_BYTES, MAX_MESSAGE_CHARS, MAX_MODEL_CALLS, type Config } from './config';
 import type { Ledger } from './ledger';
 import { runChat } from './pipeline';
+import { toHex } from './sign';
 import { openEventStream } from './stream';
+import { trustedInput } from './trust';
 
 export interface Services {
   config: Config;
@@ -19,6 +21,8 @@ export interface Services {
   /** 沒有設定金鑰時是 undefined：/chat 只回一個 fallback 事件，瀏覽器自己跑沒接模型的版本。 */
   model?: ModelClient;
   adminToken?: string;
+  /** 簽對話狀態用的金鑰（secret STATE_KEY）。沒有設定就不接模型：沒辦法分辨狀態是不是自己發出去的。 */
+  stateKey?: string;
   now?: () => number;
   clock?: () => number;
 }
@@ -62,10 +66,8 @@ export const parseInput = (body: unknown): TurnInput | string => {
   };
 };
 
-const hex = (buffer: ArrayBuffer): string =>
-  [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async (text: string): Promise<string> =>
-  hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
 /** 比對管理金鑰：比雜湊，不讓比對的時間洩漏金鑰有幾個字對了。 */
 const sameToken = async (given: string, expected: string): Promise<boolean> => {
@@ -142,30 +144,36 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
     const input = parseInput(body);
     if (typeof input === 'string') return json(400, { error: input }, cors);
 
-    const { model } = services;
+    const { model, stateKey } = services;
+    const nowMs = (services.clock ?? Date.now)();
     const events = openEventStream();
     const { emit } = events;
     const turn = (async () => {
       try {
-        if (!model) emit({ type: 'fallback', reason: 'unconfigured' });
-        else
-          await runChat(
-            input,
-            {
-              model,
-              ledger,
-              config,
-              // 連線中止或讀者不再讀回應，後面的步驟就不做了；進行中的那一次模型呼叫照樣回來結算
-              signal: AbortSignal.any([request.signal, events.signal]),
-              ...(services.now ? { now: services.now } : {}),
-              ...(services.clock ? { clock: services.clock } : {}),
-            },
-            emit,
-          );
+        if (!model || !stateKey) return emit({ type: 'fallback', reason: 'unconfigured' });
+        const trusted = await trustedInput(input, stateKey, nowMs, MAX_MODEL_CALLS);
+        // 狀態的簽章對不上，這一次又只是在回覆確認：不接，瀏覽器用自己的狀態在本地接續
+        if (!trusted) return emit({ type: 'fallback', reason: 'error' });
+        await runChat(
+          trusted,
+          {
+            model,
+            ledger,
+            config,
+            stateKey,
+            // 連線中止或讀者不再讀回應，後面的步驟就不做了；進行中的那一次模型呼叫照樣回來結算
+            signal: AbortSignal.any([request.signal, events.signal]),
+            ...(services.now ? { now: services.now } : {}),
+            ...(services.clock ? { clock: services.clock } : {}),
+          },
+          emit,
+        );
       } catch {
         emit({ type: 'fallback', reason: 'error' });
+      } finally {
+        // 上面有提早結束的路，回應串流一定要關，不然瀏覽器會一直等
+        events.close();
       }
-      events.close();
     })();
     ctx?.waitUntil(turn);
     return new Response(events.body, {
