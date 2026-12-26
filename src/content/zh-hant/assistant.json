@@ -26,6 +26,7 @@
       "unconfigured": "這個網站還沒接上後端",
       "unreachable": "連不上後端",
       "rate-limited": "你問得太頻繁，這一輪先照固定規則回答",
+      "unsigned": "這段對話有一輪沒接模型，這一步照固定規則接著做",
       "error": "後端出錯了"
     },
     "source": {

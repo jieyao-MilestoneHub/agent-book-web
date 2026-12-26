@@ -26,6 +26,7 @@
       "unconfigured": "this site has no backend connected yet",
       "unreachable": "the backend can’t be reached",
       "rate-limited": "you’re asking too often, so fixed rules answer this turn",
+      "unsigned": "one turn of this conversation ran without a model, so fixed rules carry on from here",
       "error": "the backend returned an error"
     },
     "source": {
