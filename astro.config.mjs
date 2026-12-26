@@ -7,6 +7,7 @@ const site = process.env.SITE_URL ?? 'https://jieyao-milestonehub.github.io';
 
 // 智能客服的後端網址。有設定時，CSP 只多放行這一個來源；沒設定時網站完全不連外，客服只走瀏覽器內、沒接模型的版本。
 const assistantApi = process.env.PUBLIC_ASSISTANT_API;
+/** @type {`connect-src${string}`} */
 const connectSrc = assistantApi
   ? `connect-src 'self' ${new URL(assistantApi, site).origin}`
   : "connect-src 'self'";
