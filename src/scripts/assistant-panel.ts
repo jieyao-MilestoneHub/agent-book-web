@@ -7,15 +7,18 @@
  */
 import { SEL, type CreatePanel, type TraceView } from '../lib/assistant/contract';
 import { DEMO_ORDER, MEMBER } from '../lib/assistant/state';
-import type { AssistantEvent, ConversationState, FallbackReason, Mode, Role } from '../lib/assistant/types';
+import type { AssistantEvent, ConversationState, Role } from '../lib/assistant/types';
+import { modeLine, type ModeNow } from './assistant-ui/mode';
 import { answerNodes, confirmBox, icon, sourceNote, type RenderContext } from './assistant-ui/render';
+import { replay } from './assistant-ui/restore';
 import { loadSaved, save, type SavedTurn } from './assistant-ui/store';
 import { fill, loadStations, loadStrings } from './assistant-ui/strings';
 import { $, h } from './dom';
 
 /** 跟 assistant.css 的斷點一致：這個寬度以下是底部抽屜。 */
 const SHEET = '(max-width: 40rem)';
-const MAX_LENGTH = 500;
+/** 一句話最多幾個字：輸入框擋一次，送出前再截一次（選字帶入和程式設值不經過輸入框的限制）。 */
+const MAX_MESSAGE_CHARS = 500;
 
 interface TurnView {
   record: SavedTurn;
@@ -30,7 +33,7 @@ interface TurnView {
 export const createPanel: CreatePanel = async (host, deps) => {
   const [s, stations] = await Promise.all([loadStrings(deps.locale), loadStations(deps.locale)]);
   const ctx: RenderContext = { locale: deps.locale, s, stations };
-  const saved = loadSaved();
+  const saved = loadSaved(deps.initialState());
 
   let state: ConversationState = saved?.state ?? deps.initialState();
   const turns: SavedTurn[] = saved?.turns ?? [];
@@ -40,9 +43,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
   let awaiting: string | null = null;
   /** 打開視窗之前焦點在哪裡，關閉時還回去。 */
   let opener: Element | null = null;
-  const mode: { mode: Mode | null; model?: string | undefined; reason?: FallbackReason | undefined } = {
-    mode: null,
-  };
+  const mode: ModeNow = { mode: null };
 
   // ---- 骨架 ----
   const roleEl = h('p', { class: 'aq-role', 'data-assistant-role': '' });
@@ -100,7 +101,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
     class: 'aq-input',
     'data-assistant-input': '',
     rows: 1,
-    maxlength: MAX_LENGTH,
+    maxlength: MAX_MESSAGE_CHARS,
     'aria-label': s.inputLabel,
     'aria-describedby': 'aq-notice',
     placeholder: s.placeholder,
@@ -142,14 +143,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
     if (!mode.mode) return;
     modeEl.hidden = false;
     modeEl.dataset.mode = mode.mode;
-    modeEl.textContent =
-      mode.mode === 'live'
-        ? mode.model
-          ? fill(s.mode.live, { model: mode.model })
-          : s.mode.liveNoModel
-        : mode.reason
-          ? fill(s.mode.offlineBecause, { reason: s.fallback[mode.reason] })
-          : s.mode.offline;
+    modeEl.textContent = modeLine(s, mode);
   };
 
   /** 送出鈕、建議問題、說明文字跟著現在的狀態走。 */
@@ -284,7 +278,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
   };
 
   const ask = (text: string) => {
-    const message = text.trim().slice(0, MAX_LENGTH);
+    const message = text.trim().slice(0, MAX_MESSAGE_CHARS);
     if (!message || busy || awaiting !== null) return false;
     const record: SavedTurn = { ask: message, events: [], decisions: {} };
     turns.push(record);
@@ -295,21 +289,22 @@ export const createPanel: CreatePanel = async (host, deps) => {
   };
 
   // ---- 還原換頁前的對話 ----
-  let last: TurnView | null = null;
-  showRole(state.role);
-  for (const record of turns) {
-    const view = mount(record);
-    for (const event of record.events) apply(view, event, false);
-    view.trace.finish();
-    view.article.setAttribute('aria-busy', 'false');
-    last = view;
-  }
-  if (turns.length) settle();
-  if (saved) {
+  const views = replay(turns, mount, (view, event) => apply(view, event, false));
+  let last: TurnView | null = views?.[views.length - 1] ?? null;
+  if (!views) {
+    // 有一輪畫不出來：replay 已經把畫面收掉，這裡把狀態也回到開場，存檔一起換掉
+    turns.length = 0;
+    state = deps.initialState();
+    awaiting = null;
+    Object.assign(mode, { mode: null, model: undefined, reason: undefined });
+    modeEl.hidden = true;
+    save(state, turns);
+  } else if (saved) {
     state = saved.state;
-    showRole(state.role);
     ledger.restore(turns.flatMap((t) => t.events));
   }
+  showRole(state.role);
+  if (turns.length) settle();
   sync();
 
   // ---- 開關 ----
@@ -322,30 +317,10 @@ export const createPanel: CreatePanel = async (host, deps) => {
     document.documentElement.toggleAttribute('data-aq-open', true);
     if (launcher) launcher.hidden = true;
   };
-  const handle = {
-    open(prefill?: string) {
-      if (!dialog.open) {
-        opener = document.activeElement;
-        show();
-        if (last) follow(last);
-      }
-      if (prefill) input.value = prefill.slice(0, MAX_LENGTH);
-      grow();
-      input.focus();
-    },
-    close() {
-      if (!dialog.open) return;
-      dialog.close();
-      // close 事件晚一拍才到：頁面讓出的位置現在就還回去，不留一格「視窗不見了、頁面還是窄的」
-      document.documentElement.toggleAttribute('data-aq-open', false);
-    },
-    get isOpen() {
-      return dialog.open;
-    },
-  };
-  dialog.addEventListener('close', () => {
+  /** 關掉之後的收尾，跟 show() 對稱。讀者按關閉時馬上做；瀏覽器自己關的（Esc）等 close 事件，做過就不再做。 */
+  const hide = () => {
     // 換成另一種版面（側欄、抽屜）時會先關再開，那不算讀者關掉
-    if (dialog.open) return;
+    if (dialog.open || dialog.dataset.open !== 'true') return;
     dialog.dataset.open = 'false';
     document.documentElement.toggleAttribute('data-aq-open', false);
     if (launcher) launcher.hidden = false;
@@ -355,7 +330,28 @@ export const createPanel: CreatePanel = async (host, deps) => {
         : launcher;
     opener = null;
     back?.focus();
-  });
+  };
+  const handle = {
+    open(prefill?: string) {
+      if (!dialog.open) {
+        opener = document.activeElement;
+        show();
+        if (last) follow(last);
+      }
+      if (prefill) input.value = prefill.slice(0, MAX_MESSAGE_CHARS);
+      grow();
+      input.focus();
+    },
+    close() {
+      if (dialog.open) dialog.close();
+      // close 事件晚一拍才到：現在就收尾，不留一格「視窗不見了、頁面還是窄的」
+      hide();
+    },
+    get isOpen() {
+      return dialog.open;
+    },
+  };
+  dialog.addEventListener('close', hide);
   sheet.addEventListener('change', () => {
     if (!dialog.open) return;
     dialog.close();

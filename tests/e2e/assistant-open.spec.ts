@@ -1,16 +1,39 @@
 /**
  * 智能客服的入口和視窗（UIUX 線）：三個入口、焦點、角色與模式標籤、確認、來源標籤、
- * 換頁後還原、無障礙和版面。用 e2e 建置才有的範例串流（網址帶 ?af=<名稱>），不會呼叫任何模型。
- * 桌機和手機兩種畫面各跑一次。
+ * 換頁後還原、無障礙、鍵盤操作和版面。桌機和手機兩種畫面各跑一次，都不會呼叫任何模型。
+ *
+ * 大部分測試用 e2e 建置才有的範例串流（網址帶 ?af=<名稱>），畫面才固定。
+ * 長對話、輸入長度、壞掉的存檔和「沒有後端的說明」不帶 ?af=：走的是瀏覽器裡真的那一條固定規則。
+ * 跟 src/scripts/assistant-launcher.ts、assistant-panel.ts 配對；回答怎麼產生的由 assistant.spec.ts 測。
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SEL, SESSION_KEY } from '../../src/lib/assistant/contract';
 
 test.use({ reducedMotion: 'reduce' });
-// 十個 worker 同時跑的時候，一頁要載入好幾 MB 的字體，光是載入就可能花掉十幾秒。
-// 一支測試只開一頁（多頁的拆成多支），整支的時限放寬到 120 秒；每一步的等待照舊。
-test.describe.configure({ timeout: 120_000 });
+
+// 下面幾個時限都是「最多等多久」，不是產品的規則：平常幾百毫秒就過。
+// 十個 worker 同時跑時，一頁要搶著下載好幾 MB 的字體，實測最慢的一支跑了 78 秒。
+/** 一支測試的時限。一支最多開兩頁（換頁還原的那幾支），所以不用再更長。 */
+const TEST_TIMEOUT_MS = 120_000;
+/** 開一頁之後，等入口的程式跑起來。 */
+const LAUNCHER_TIMEOUT_MS = 30_000;
+/** 視窗的程式第一次打開時才下載，排在字體後面：實測忙的時候超過 20 秒。 */
+const OPEN_TIMEOUT_MS = 60_000;
+/** 一輪回答（範例串流或瀏覽器裡的固定規則）結束。 */
+const TURN_TIMEOUT_MS = 20_000;
+/** 「等待」那支測試把範例串流放慢：每個事件隔這麼久，機器再忙，檢查時也還在這一輪裡。 */
+const SLOW_EVENT_GAP_MS = 800;
+/** 放慢的那一輪大約十幾個事件，全部走完的時限。 */
+const SLOW_TURN_TIMEOUT_MS = 40_000;
+/** 確認「沒有出現」之前先等一下：選字的按鈕在選取停下來之後才出現。 */
+const ABSENT_WAIT_MS = 400;
+/** 輸入框一句話的字數上限，跟 assistant-panel.ts 的 MAX_MESSAGE_CHARS 一致。 */
+const MAX_MESSAGE_CHARS = 500;
+/** 十二輪的存檔不該超過這麼多字元：sessionStorage 的上限大約是五百萬。 */
+const MAX_SAVED_CHARS = 1_000_000;
+
+test.describe.configure({ timeout: TEST_TIMEOUT_MS });
 
 /**
  * 開一頁：不等字體和圖片全部下載完（load），等到入口的程式跑起來（泡泡角出現）就開始。
@@ -20,7 +43,7 @@ const visit = async (page: Page, path: string, keep = false) => {
   if (!keep && page.url().startsWith('http'))
     await page.evaluate((key) => sessionStorage.removeItem(key), SESSION_KEY);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator(SEL.launcher)).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(SEL.launcher)).toBeVisible({ timeout: LAUNCHER_TIMEOUT_MS });
   // 預覽伺服器是 HTTP/1.1，一次只下載六個檔案：視窗的程式是點了才載入的，會排在字體後面。
   // 先等這一頁用到的字體下載完，後面打開視窗、量位置才不受下載順序影響
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -36,8 +59,8 @@ const settled = (page: Page) =>
   }, SEL.panel);
 
 const panel = (page: Page) => page.locator(SEL.panel);
-/** 視窗的程式在第一次打開時才載入；很多測試同時跑、機器的記憶體吃緊時，這一步可能要等幾十秒。 */
-const isOpen = (page: Page) => expect(panel(page)).toHaveAttribute('data-open', 'true', { timeout: 60_000 });
+const isOpen = (page: Page) =>
+  expect(panel(page)).toHaveAttribute('data-open', 'true', { timeout: OPEN_TIMEOUT_MS });
 
 const openByLauncher = async (page: Page) => {
   await page.locator(SEL.launcher).click();
@@ -45,13 +68,30 @@ const openByLauncher = async (page: Page) => {
   await settled(page);
 };
 
-/** 送出一句話，等這一輪結束（送出鈕恢復可以按，或停在確認）。 */
+/** 這一輪結束了：最後一則回答不再是進行中（回答完，或停在確認），版面也停下來。 */
+const turnDone = async (page: Page) => {
+  await expect(page.locator(SEL.answer).last()).toHaveAttribute('aria-busy', 'false', {
+    timeout: TURN_TIMEOUT_MS,
+  });
+  await settled(page);
+};
+
+/** 送出一句話，等這一輪結束。 */
 const send = async (page: Page, text: string) => {
   await page.locator(SEL.input).fill(text);
   await page.locator(SEL.send).click();
-  await expect(page.locator(SEL.answer).last()).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
-  await settled(page);
+  await turnDone(page);
 };
+
+/** 對話區。契約的 SEL 沒有這一個，這支測試自己取名。 */
+const LOG = '[role="log"]';
+
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+/** 跑一次 axe，回傳違規的規則和元素；沒有就是空的。 */
+const axe = async (page: Page) =>
+  (await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations.map(
+    (v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`,
+  );
 
 /** 用 Selection API 選取一個元素裡的文字（手機上的長按選字也是走 selectionchange）。 */
 const select = (page: Page, selector: string, from = 0, to?: number) =>
@@ -156,7 +196,7 @@ test.describe('三個入口', () => {
     await expect(page.locator(SEL.input)).toHaveValue(picked.text.replace(/\s+/g, ' ').trim());
     await expect(page.locator(SEL.input)).toBeFocused();
     // 沒有自動送出：沒有讀者的泡泡，也沒有回答
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(ABSENT_WAIT_MS);
     await expect(page.locator(SEL.ask)).toHaveCount(0);
     await expect(page.locator(SEL.answer)).toHaveCount(0);
     await expect(ask).toBeHidden();
@@ -166,7 +206,7 @@ test.describe('三個入口', () => {
     await visit(page, '/');
     const ask = page.locator(SEL.askSelection);
     const quiet = async () => {
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(ABSENT_WAIT_MS);
       await expect(ask).toBeHidden();
     };
     await select(page, '#hero-title', 0, 1);
@@ -239,7 +279,7 @@ test.describe('視窗', () => {
     await openByLauncher(page);
     const first = page.locator(SEL.suggestion).first();
     const row = (await first.boundingBox())!;
-    const log = (await page.locator('[role="log"]').boundingBox())!;
+    const log = (await page.locator(LOG).boundingBox())!;
     expect(row.height).toBeGreaterThanOrEqual(44);
     expect(row.width).toBeGreaterThanOrEqual(log.width - 2);
     await first.click();
@@ -255,7 +295,7 @@ test.describe('視窗', () => {
     const ask = (await page.locator(SEL.ask).boundingBox())!;
     const bar = (await menu.boundingBox())!;
     expect(ask.y - (bar.y + bar.height)).toBeLessThan(40);
-    expect(await within(page, SEL.answer, '[role="log"]')).toBe(true);
+    expect(await within(page, SEL.answer, LOG)).toBe(true);
     // 資料說明收成一行，其餘可以再展開
     await expect(panel(page).getByText('你打的字會送到這個網站的後端和 OpenAI。')).toBeVisible();
     await expect(panel(page).getByText(MORE)).toBeHidden();
@@ -268,7 +308,7 @@ test.describe('視窗', () => {
     await expect(page.locator(SEL.ask)).toHaveCount(2);
     await expect(page.locator(SEL.suggestion).first()).toBeHidden();
     await expect(page.locator(SEL.answer).last()).toHaveAttribute('aria-busy', 'false');
-    expect(await within(page, SEL.answer, '[role="log"]')).toBe(true);
+    expect(await within(page, SEL.answer, LOG)).toBe(true);
   });
 
   test('輸入框：一行起跳、跟送出鈕等高；打字才長高，送出後縮回一行', async ({ page }) => {
@@ -294,8 +334,7 @@ test.describe('視窗', () => {
   });
 
   test('等待：一輪進行中不能再送，結束後才恢復', async ({ page }) => {
-    // 每個事件隔 0.8 秒：機器再忙，下面這幾步也還在這一輪裡
-    await visit(page, '/?af=shipping&afd=800');
+    await visit(page, `/?af=shipping&afd=${SLOW_EVENT_GAP_MS}`);
     await openByLauncher(page);
     await page.locator(SEL.input).fill('運費多少？');
     await page.locator(SEL.send).click();
@@ -308,7 +347,9 @@ test.describe('視窗', () => {
     await page.locator(SEL.input).press('Enter');
     await expect(page.locator(SEL.answer)).toHaveAttribute('aria-busy', 'true');
     await expect(page.locator(SEL.ask)).toHaveCount(1);
-    await expect(page.locator(SEL.answer)).toHaveAttribute('aria-busy', 'false', { timeout: 40_000 });
+    await expect(page.locator(SEL.answer)).toHaveAttribute('aria-busy', 'false', {
+      timeout: SLOW_TURN_TIMEOUT_MS,
+    });
     await expect(page.locator(SEL.send)).toBeEnabled();
     await expect(page.locator(SEL.answer)).not.toContainText('正在回答');
     await expect(page.locator(SEL.answer)).toHaveCount(1);
@@ -447,7 +488,7 @@ test.describe('視窗', () => {
     await expect(page.locator(SEL.mode)).toHaveAttribute('data-mode', 'live');
     await expect(panel(page).getByText(MORE)).toBeHidden();
     await expect(page.locator(SEL.suggestion).first()).toBeHidden();
-    expect(await within(page, SEL.answer, '[role="log"]')).toBe(true);
+    expect(await within(page, SEL.answer, LOG)).toBe(true);
     await expect(page.locator(SEL.send)).toBeEnabled();
   });
 
@@ -468,17 +509,12 @@ test.describe('品質', () => {
     test(`無障礙：視窗打開時 ${path}`, async ({ page }) => {
       await visit(page, `${path}?af=return-shoes`);
       await openByLauncher(page);
-      const tags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
-      const run = async () =>
-        (await new AxeBuilder({ page }).withTags(tags).analyze()).violations.map(
-          (v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`,
-        );
-      expect(await run(), '開場').toEqual([]);
+      expect(await axe(page), '開場').toEqual([]);
       await send(page, '我要退 QY2611110146 的鞋子。');
-      expect(await run(), '確認中').toEqual([]);
+      expect(await axe(page), '確認中').toEqual([]);
       await page.locator(SEL.confirmYes).click();
       await expect(page.locator(SEL.answer)).toContainText('R1117001');
-      expect(await run(), '回答完成').toEqual([]);
+      expect(await axe(page), '回答完成').toEqual([]);
     });
   }
 
@@ -733,11 +769,6 @@ test.describe('品質', () => {
     await settled(page);
     return trace;
   };
-  const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
-  const axe = async (page: Page) =>
-    (await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations.map(
-      (v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`,
-    );
 
   for (const path of ['/', '/stations/02/', '/en/']) {
     test(`無障礙：過程每一層都展開 ${path}`, async ({ page, isMobile }) => {
@@ -812,7 +843,7 @@ test.describe('品質', () => {
     // 問：打字，按 Enter
     await page.keyboard.type('我要退 QY2611110146 的鞋子。');
     await page.keyboard.press('Enter');
-    await expect(page.locator(SEL.confirmYes)).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator(SEL.confirmYes)).toBeVisible({ timeout: TURN_TIMEOUT_MS });
     await expect(page.locator(SEL.answer)).toHaveAttribute('aria-busy', 'false');
     // 展開過程：往回 Tab 到過程的開關，按 Enter
     await tabTo(page, 'Shift+Tab', `${SEL.trace} summary`, 40);
@@ -821,7 +852,7 @@ test.describe('品質', () => {
     // 確認：再往回 Tab 到「確認」，按 Enter；焦點回到輸入框，同一則回答接下去
     await tabTo(page, 'Shift+Tab', SEL.confirmYes, 40);
     await page.keyboard.press('Enter');
-    await expect(page.locator(SEL.answer)).toContainText('R1117001', { timeout: 20_000 });
+    await expect(page.locator(SEL.answer)).toContainText('R1117001', { timeout: TURN_TIMEOUT_MS });
     await expect(page.locator(SEL.input)).toBeFocused();
     await expect(page.locator(SEL.answer)).toHaveCount(1);
     // 關閉：Esc，焦點回到泡泡角
@@ -879,18 +910,24 @@ test.describe('品質', () => {
     ];
     // 十三輪加一次換頁：時限照一般測試的三倍
     test.slow();
-    const log = page.locator('[role="log"]');
+    const log = page.locator(LOG);
     const menu = panel(page).locator('summary', { hasText: '可以問什麼' });
     /** 最後一輪讀者那句話的上緣，離對話區的上緣多遠。 */
     const gap = () =>
-      page.evaluate((sel) => {
-        const box = document.querySelector('[role="log"]')!;
-        const all = box.querySelectorAll(sel);
-        const pad = parseFloat(getComputedStyle(box).paddingTop);
-        return Math.round(
-          all[all.length - 1]!.getBoundingClientRect().top - box.getBoundingClientRect().top - pad,
-        );
-      }, SEL.ask);
+      page.evaluate(
+        ([sel, logSel]) => {
+          const box = document.querySelector(logSel)!;
+          const all = box.querySelectorAll(sel);
+          const pad = parseFloat(getComputedStyle(box).paddingTop);
+          return Math.round(
+            all[all.length - 1]!.getBoundingClientRect().top - box.getBoundingClientRect().top - pad,
+          );
+        },
+        [SEL.ask, LOG] as const,
+      );
+    /** 最後一句在對話區最上面（差兩個像素以內）。 */
+    const atTop = (when = '') =>
+      expect.poll(async () => Math.abs(await gap()), { message: when }).toBeLessThanOrEqual(2);
 
     await visit(page, '/');
     await openByLauncher(page);
@@ -904,25 +941,21 @@ test.describe('品質', () => {
           .nth(i % asks.length)
           .click();
         await expect(page.locator(SEL.ask)).toHaveCount(i + 1);
-        await expect(page.locator(SEL.answer).last()).toHaveAttribute('aria-busy', 'false', {
-          timeout: 20_000,
-        });
-        await settled(page);
+        await turnDone(page);
       } else await send(page, text);
       await expect(page.locator(SEL.ask)).toHaveCount(i + 1);
       await expect(page.locator(SEL.ask).last()).toHaveText(text);
       await expect(menu).toBeVisible();
       await expect(page.locator(SEL.suggestion).first()).toBeHidden();
       // 讀者那句話在對話區最上面，回答從開頭看得到
-      await expect.poll(gap, { message: `第 ${i + 1} 句` }).toBeLessThanOrEqual(2);
-      expect(await gap(), `第 ${i + 1} 句`).toBeGreaterThanOrEqual(-2);
+      await atTop(`第 ${i + 1} 句`);
       await expect(page.locator(SEL.answer).last()).toBeInViewport();
       await expect(page.locator(SEL.send)).toBeEnabled();
     }
     // 一個分頁一份；十二輪離 sessionStorage 的上限（約 5MB）還很遠
-    const bytes = await page.evaluate((key) => sessionStorage.getItem(key)!.length, SESSION_KEY);
-    test.info().annotations.push({ type: 'sessionStorage', description: `12 輪 ${bytes} 個字元` });
-    expect(bytes).toBeLessThan(1_000_000);
+    const savedChars = await page.evaluate((key) => sessionStorage.getItem(key)!.length, SESSION_KEY);
+    test.info().annotations.push({ type: 'sessionStorage', description: `12 輪 ${savedChars} 個字元` });
+    expect(savedChars).toBeLessThan(MAX_SAVED_CHARS);
     const before = {
       asks: await page.locator(SEL.ask).allTextContents(),
       answers: await page.locator(`${SEL.answer} .aq-answer__body`).allTextContents(),
@@ -940,8 +973,7 @@ test.describe('品質', () => {
     await expect(menu).toBeVisible();
     await expect(page.locator(SEL.suggestion).first()).toBeHidden();
     // 打開時停在最後一輪
-    await expect.poll(gap).toBeLessThanOrEqual(2);
-    expect(await gap()).toBeGreaterThanOrEqual(-2);
+    await atTop('換頁後');
     expect(await log.evaluate((el) => el.scrollTop)).toBeGreaterThan(1000);
     // 往回捲得到第一句
     await page.locator(SEL.ask).first().scrollIntoViewIfNeeded();
@@ -949,8 +981,117 @@ test.describe('品質', () => {
     // 接著問第十三句
     await send(page, '運費多少？');
     await expect(page.locator(SEL.ask)).toHaveCount(13);
-    await expect.poll(gap).toBeLessThanOrEqual(2);
+    await atTop('第 13 句');
     expect(await overflowX(page)).toBeLessThanOrEqual(0);
+  });
+
+  // ---- 輸入長度和壞掉的存檔：真的對話 ----
+
+  for (const [name, typedChars] of [
+    ['剛好到上限的一句話整句送出', MAX_MESSAGE_CHARS],
+    ['超過上限的只留前面到上限為止', MAX_MESSAGE_CHARS + 1],
+  ] as const)
+    test(`輸入長度：${name}，對話區不被撐寬`, async ({ page }) => {
+      await visit(page, '/');
+      await openByLauncher(page);
+      // fill 直接設值，繞過輸入框自己的 maxlength：測的是送出那一步的上限
+      await send(page, '運'.repeat(typedChars));
+      const sent = (await page.locator(SEL.ask).textContent()) ?? '';
+      expect(sent).toBe('運'.repeat(MAX_MESSAGE_CHARS));
+      await expect(page.locator(SEL.send)).toBeEnabled();
+      // 五百個字的泡泡比對話區高，所以只看左右：沒有超出對話區，對話區也沒有橫向捲動
+      const [bubble, log] = [
+        (await page.locator(SEL.ask).boundingBox())!,
+        (await page.locator(LOG).boundingBox())!,
+      ];
+      expect(bubble.x).toBeGreaterThanOrEqual(log.x);
+      expect(bubble.x + bubble.width).toBeLessThanOrEqual(log.x + log.width + 1);
+      expect(await page.locator(LOG).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+        0,
+      );
+      expect(await overflowX(page)).toBeLessThanOrEqual(0);
+    });
+
+  test('輸入長度：只有空白的一句話送不出去', async ({ page }) => {
+    await visit(page, '/');
+    await openByLauncher(page);
+    await page.locator(SEL.input).fill('   \n  ');
+    // 送不送在按下去的那一刻就決定了，不用等
+    await page.locator(SEL.input).press('Enter');
+    await expect(page.locator(SEL.ask)).toHaveCount(0);
+    await expect(page.locator(SEL.suggestion).first()).toBeVisible();
+  });
+
+  // 存檔在讀者自己的瀏覽器裡，誰都改得到：讀出來的東西不能信。
+  // 每一支先真的問一句，再只改存檔裡的一個地方，換頁後看視窗怎麼處理。
+  interface Stored {
+    state: Record<string, unknown>;
+    turns: { ask: string; events: unknown[]; decisions: unknown }[];
+  }
+  const edit = (change: (stored: Stored) => void) => (raw: string) => {
+    const stored = JSON.parse(raw) as Stored;
+    change(stored);
+    return JSON.stringify(stored);
+  };
+  /** 問一句、照 tamper 改存檔、換到另一頁再打開視窗。 */
+  const reopenWith = async (page: Page, tamper: (raw: string) => string) => {
+    await visit(page, '/');
+    await openByLauncher(page);
+    await send(page, '運費多少？');
+    const raw = await page.evaluate((key) => sessionStorage.getItem(key)!, SESSION_KEY);
+    await page.evaluate(([key, value]) => sessionStorage.setItem(key, value), [
+      SESSION_KEY,
+      tamper(raw),
+    ] as const);
+    await visit(page, '/stations/02/', true);
+    await openByLauncher(page);
+  };
+
+  for (const [name, tamper] of [
+    ['不是 JSON', (raw: string) => raw.slice(0, raw.length / 2)],
+    ['版本不對', (raw: string) => raw.replace('{"v":1', '{"v":2')],
+    ['狀態少了欄位', edit((stored) => delete stored.state.backoffice)],
+    ['狀態裡的角色沒看過', edit((stored) => (stored.state.role = 'boss'))],
+    ['狀態裡後台的資料是空的', edit((stored) => (stored.state.backoffice = null))],
+    ['狀態裡後台的資料少了庫存', edit((stored) => (stored.state.backoffice = { today: '2026-11-17' }))],
+    [
+      '換角色的事件裡角色沒看過',
+      edit((stored) => stored.turns[0]!.events.push({ type: 'role', role: 'boss', previous: 'shop' })),
+    ],
+    [
+      '多了一個沒有人在等的確認',
+      edit((stored) => stored.turns[0]!.events.push({ type: 'confirm', id: 'c9', calls: [{ name: 'x' }] })),
+    ],
+    ['事件是空的', edit((stored) => (stored.turns[0]!.events = [null]))],
+    ['確認的回答不是「是」或「否」', edit((stored) => (stored.turns[0]!.decisions = { c1: 'yes' }))],
+    // 外層都對，要到視窗把它畫出來的時候才知道畫不出來
+    ['回答的事件沒有內容', edit((stored) => stored.turns[0]!.events.push({ type: 'answer' }))],
+    ['確認的事件沒有要改什麼', edit((stored) => stored.turns[0]!.events.push({ type: 'confirm', id: 7 }))],
+  ] as const)
+    test(`存檔被改壞（${name}）：視窗照樣打開，不畫出半套對話，還能從頭問`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await reopenWith(page, tamper);
+      await expect(page.locator(SEL.ask)).toHaveCount(0);
+      await expect(page.locator(SEL.answer)).toHaveCount(0);
+      await expect(page.locator(SEL.suggestion)).toHaveCount(6);
+      await expect(page.locator(SEL.suggestion).first()).toBeVisible();
+      await expect(page.locator(SEL.mode)).toBeHidden();
+      await send(page, '運費多少？');
+      await expect(page.locator(SEL.ask)).toHaveText('運費多少？');
+      await expect(page.locator(SEL.answer)).toContainText('NT$');
+      expect(errors).toEqual([]);
+    });
+
+  test('存檔裡讀者那句話被換成標籤：照原樣當成文字畫出來，不變成元素', async ({ page }) => {
+    const tag = '<img src=x onerror=alert(1)>';
+    await reopenWith(
+      page,
+      edit((stored) => (stored.turns[0]!.ask = tag)),
+    );
+    await expect(page.locator(SEL.ask)).toHaveText(tag);
+    await expect(page.locator(SEL.answer)).toContainText('NT$');
+    await expect(panel(page).locator('img')).toHaveCount(0);
   });
 
   // ---- 沒有後端時的說明 ----
@@ -993,24 +1134,15 @@ test.describe('品質', () => {
               clipped: sum.scrollWidth > sum.clientWidth + 1,
             };
           });
-        expect(await measure(), '展開').toEqual({
-          inside: true,
-          clearOfArrow: true,
-          aboveInput: true,
-          clipped: false,
-        });
+        const fits = { inside: true, clearOfArrow: true, aboveInput: true, clipped: false };
+        expect(await measure(), '展開').toEqual(fits);
         // 對話區至少還留得下開場白
-        const room = (await page.locator('[role="log"]').boundingBox())!;
+        const room = (await page.locator(LOG).boundingBox())!;
         expect(room.height).toBeGreaterThan(160);
         await send(page, question);
         await expect(notice.locator('p')).toBeHidden();
         await expect(summary).toBeVisible();
-        expect(await measure(), '收成一行').toEqual({
-          inside: true,
-          clearOfArrow: true,
-          aboveInput: true,
-          clipped: false,
-        });
+        expect(await measure(), '收成一行').toEqual(fits);
         expect(await overflowX(page)).toBeLessThanOrEqual(0);
       });
 });
