@@ -130,7 +130,9 @@
     "less": "less",
     "split": "The cost is split across {n} model calls. The largest is {title}, at {pct}%.",
     "splitOne": "All of the cost is in {title}.",
-    "splitLabel": "Each model call’s share of this turn’s cost"
+    "splitLabel": "Each model call’s share of this turn’s cost",
+    "noWait": "Time: the total leaves out the {secs} spent waiting for you to confirm.",
+    "tail": "This turn fell back to the no-model version partway through. The reported total only covers the steps after that, so the total here is the sum of every step."
   },
   "fact": {
     "actor": "Done by",
@@ -251,7 +253,8 @@
     "rules": "Fixed rules"
   },
   "axis": {
-    "zero": "0"
+    "zero": "0",
+    "flat": "The whole turn took under {limit}. Every step is too short to draw to scale, so there are no time bars."
   },
   "sheet": {
     "back": "Back to the steps"

@@ -47,5 +47,26 @@ export function fitCount(
   return Math.max(1, fit);
 }
 
+/** 名稱裡文件和小標之間的分隔：中文是「・」，英文是冒號加空白。 */
+const SEPS = ['・', ': '];
+
+/**
+ * 「九站在學什麼・02 找資料：RAG」切成文件名、分隔符號、小標。切在第一個分隔符號；
+ * 沒有分隔符號時整個名稱都是小標（doc 是空的）。三段接起來就是原來的名稱。
+ */
+export function splitName(name: string): { doc: string; sep: string; title: string } {
+  let at = -1;
+  let sep = '';
+  for (const s of SEPS) {
+    const i = name.indexOf(s);
+    if (i > 0 && (at < 0 || i < at)) {
+      at = i;
+      sep = s;
+    }
+  }
+  if (at < 0 || at + sep.length >= name.length) return { doc: '', sep: '', title: name };
+  return { doc: name.slice(0, at), sep, title: name.slice(at + sep.length) };
+}
+
 /** 「運費說明・運費」的前半是文件名稱。沒有分隔符號時整個名稱就是文件。 */
-export const docOf = (name: string): string => name.split('・')[0] ?? name;
+export const docOf = (name: string): string => splitName(name).doc || name;

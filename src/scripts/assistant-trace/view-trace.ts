@@ -2,7 +2,7 @@
 import type { MountTrace } from '../../lib/assistant/contract';
 import type { AssistantEvent, DetailSection, RetrieveStep, TraceStep } from '../../lib/assistant/types';
 import { h } from '../dom';
-import { collectRefs, docOf, fitCount, type Ref } from './chips';
+import { collectRefs, docOf, fitCount, splitName, type Ref } from './chips';
 import {
   costText,
   dataFacts,
@@ -18,12 +18,15 @@ import { count, percent, score, secs, secsDiff, usd } from './format';
 import {
   costSegments,
   emptyTurn,
+  FLAT_MS,
+  isFlat,
   isRetry,
   reconcile,
   reduceTurn,
   shownTotals,
   stopTurn,
   sumSteps,
+  waitMs,
   waterfall,
   type Mismatch,
   type TurnModel,
@@ -280,8 +283,10 @@ function stepRow(S: Strings, step: TraceStep, open: boolean, retry: boolean): HT
 }
 
 /** 合計對不上時只說差多少：時間用秒，其餘用各自的單位。 */
-const mismatchText = (S: Strings, m: Mismatch): string => {
+const mismatchText = (S: Strings, m: Mismatch, wait: number): string => {
   const gap = Math.abs(m.sum - m.total);
+  if (m.field === 'ms' && wait > 0 && m.sum - m.total === wait)
+    return fill(S.totals.noWait, { secs: secs(S, wait) });
   const diff = m.field === 'ms' ? secsDiff(S, gap) : m.field === 'costUsd' ? usd(gap) : count(gap);
   return fill(S.totals.mismatch, {
     field: S.totals.field[m.field],
@@ -301,6 +306,7 @@ class Controller {
   private readonly ref = h('div', { class: 'at__ref', id: `${this.id}-ref`, hidden: true });
   private readonly toggle = h('summary', { class: 'at__toggle' });
   private readonly axisEnd = h('span', { class: 'at-n' });
+  private readonly flat = h('p', { class: 'at-flat', 'data-at-flat-note': '' });
   private readonly list = h('ol', { class: 'at__steps' });
   private readonly totals = h('div', { class: 'at__totals' });
   private readonly root: HTMLElement;
@@ -344,6 +350,7 @@ class Controller {
             h('span', { class: 'at-n' }, S.axis.zero),
             this.axisEnd,
           ),
+          this.flat,
           this.list,
           this.totals,
         ),
@@ -465,9 +472,18 @@ class Controller {
     this.clock(running);
     this.fit();
 
+    // 整輪太短就不畫比例橫條：1 毫秒的那一步不該佔滿整條。還在跑的時候先不畫，也先不下結論
+    const flat = isFlat(model.steps, totals.ms);
+    this.root.dataset['atFlat'] = !flat ? 'false' : settled ? 'true' : 'pending';
+    this.flat.textContent = flat && settled ? fill(S.axis.flat, { limit: secs(S, FLAT_MS) }) : '';
     // 瀑布圖：每一步的橫條在同一條時間軸上，起點是它開始的時間
     for (const span of waterfall(model.steps, totals.ms, MIN_BAR)) {
       const row = this.rows.get(span.id);
+      if (flat) {
+        row?.style.removeProperty('--at-start');
+        row?.style.removeProperty('--at-len');
+        continue;
+      }
       row?.style.setProperty('--at-start', span.start.toFixed(4));
       row?.style.setProperty('--at-len', span.len.toFixed(4));
     }
@@ -478,7 +494,7 @@ class Controller {
   /** 合計：秒數和花費對齊上面每一列的欄位，下面是模型呼叫與 token，再來是花費的佔比和核對。 */
   private renderTotals(): void {
     const { S, model } = this;
-    const { totals, partial } = shownTotals(model);
+    const { totals, partial, tailOnly } = shownTotals(model);
     const line = h(
       'p',
       { class: 'at-total' },
@@ -522,13 +538,17 @@ class Controller {
       );
     }
 
-    if (!partial) {
+    if (tailOnly) {
+      // 跑到一半退回：回傳的合計只算了退回之後的步驟，上面的數字是全部步驟加起來的
+      out.push(h('p', { class: 'at-total__note', 'data-at-check': 'tail' }, S.totals.tail));
+    } else if (!partial) {
       const diffs = reconcile(model);
+      const wait = waitMs(model.steps);
       out.push(
         h(
           'p',
           { class: 'at-total__note', 'data-at-check': diffs.length ? 'mismatch' : 'match' },
-          diffs.length ? diffs.map((m) => mismatchText(S, m)).join(' ') : S.totals.match,
+          diffs.length ? diffs.map((m) => mismatchText(S, m, wait)).join(' ') : S.totals.match,
         ),
       );
     }
@@ -554,7 +574,18 @@ class Controller {
   }
 
   private chipLabel(ref: Ref): HTMLElement {
-    if (ref.type === 'doc') return raw(ref.passage.name, ref.passage.lang, 'at-chip__pill');
+    if (ref.type === 'doc') {
+      // 文件名和小標分兩段：放不下時先截文件名，小標那一半留著
+      const { name, lang } = ref.passage;
+      const { doc, sep, title } = splitName(name);
+      const pill = h(
+        'span',
+        { class: 'at-chip__pill', 'data-at-raw': '', lang: langOf(name, lang), title: name },
+        doc ? h('span', { class: 'at-chip__doc' }, doc) : null,
+        h('span', { class: 'at-chip__sec' }, `${sep}${title}`),
+      );
+      return pill;
+    }
     const tool = toolLabel(this.S, ref.name);
     const text =
       ref.steps.length > 1
@@ -615,7 +646,14 @@ class Controller {
     if (available === 0) return items.length;
     const widths = items.map((li) => {
       const pill = li.querySelector<HTMLElement>('.at-chip__pill');
-      return pill ? pill.scrollWidth + (pill.offsetWidth - pill.clientWidth) : li.offsetWidth;
+      if (!pill) return li.offsetWidth;
+      const border = pill.offsetWidth - pill.clientWidth;
+      const parts = [...pill.children] as HTMLElement[];
+      if (parts.length === 0) return pill.scrollWidth + border;
+      // 分成兩段的標籤：每一段沒被截短時的寬度加起來，再加上內距
+      const style = getComputedStyle(pill);
+      const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      return parts.reduce((a, p) => a + p.scrollWidth, 0) + pad + border + 1;
     });
     const gap = parseFloat(getComputedStyle(this.chips).columnGap) || 0;
     return fitCount(widths, available, more.offsetWidth, gap);

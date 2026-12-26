@@ -30,6 +30,8 @@ export interface TurnModel {
   /** turn-end 回報的合計。 */
   totals?: TurnTotals;
   fallback?: FallbackReason;
+  /** 跑到一半才退回沒接模型的版本：退回時已經回報了幾步。一開始就退回的沒有這一欄。 */
+  fallbackAt?: number;
 }
 
 export const emptyTurn = (): TurnModel => ({ phase: 'idle', steps: [] });
@@ -51,7 +53,11 @@ export function reduceTurn(turn: TurnModel, event: AssistantEvent): TurnModel {
         ...(event.model === undefined ? {} : { model: event.model }),
       };
     case 'fallback':
-      return { ...base, fallback: event.reason };
+      return {
+        ...base,
+        fallback: event.reason,
+        ...(base.steps.length > 0 ? { fallbackAt: base.steps.length } : {}),
+      };
     case 'step-start':
       return {
         ...base,
@@ -104,25 +110,47 @@ export function sumSteps(steps: readonly TraceStep[]): TurnTotals {
   return totals;
 }
 
-/** 畫面上的合計：有 turn-end 就用它回報的，沒有就用各步驟加起來的（partial）。 */
-export function shownTotals(turn: TurnModel): { totals: TurnTotals; partial: boolean } {
-  return turn.totals
-    ? { totals: turn.totals, partial: false }
-    : { totals: sumSteps(turn.steps), partial: true };
+export type TotalField = keyof TurnTotals;
+const FIELDS: TotalField[] = ['modelCalls', 'inputTokens', 'outputTokens', 'costUsd', 'ms'];
+const same = (a: TurnTotals, b: TurnTotals): boolean => FIELDS.every((f) => Math.abs(a[f] - b[f]) <= 1e-9);
+
+/**
+ * 跑到一半退回時，接手的那一段是從零開始算合計的：turn-end 回報的只有退回之後的步驟。
+ * 回報的合計剛好等於退回之後各步驟加起來、又跟全部步驟加起來不同，才算這種情況。
+ */
+export function tailOnly(turn: TurnModel): boolean {
+  if (!turn.totals || !turn.fallbackAt) return false;
+  const tail = sumSteps(turn.steps.slice(turn.fallbackAt));
+  return same(turn.totals, tail) && !same(turn.totals, sumSteps(turn.steps));
 }
 
-export type TotalField = keyof TurnTotals;
+export interface Shown {
+  totals: TurnTotals;
+  /** 還沒收到 turn-end，合計是目前各步驟加起來的。 */
+  partial: boolean;
+  /** 回報的合計只算了退回之後的步驟，這裡改用全部步驟加起來的。 */
+  tailOnly?: true;
+}
+
+/**
+ * 畫面上的合計：有 turn-end 就用它回報的，沒有就用各步驟加起來的（partial）。
+ * 跑到一半退回、回報的合計漏了前面接模型的步驟時，用全部步驟加起來的，花費才不會少算。
+ */
+export function shownTotals(turn: TurnModel): Shown {
+  if (!turn.totals) return { totals: sumSteps(turn.steps), partial: true };
+  if (tailOnly(turn)) return { totals: sumSteps(turn.steps), partial: false, tailOnly: true };
+  return { totals: turn.totals, partial: false };
+}
+
 export interface Mismatch {
   field: TotalField;
   sum: number;
   total: number;
 }
 
-const FIELDS: TotalField[] = ['modelCalls', 'inputTokens', 'outputTokens', 'costUsd', 'ms'];
-
 /** turn-end 的合計跟各步驟加起來核對，回傳對不上的欄位。 */
 export function reconcile(turn: TurnModel): Mismatch[] {
-  if (!turn.totals) return [];
+  if (!turn.totals || tailOnly(turn)) return [];
   const sum = sumSteps(turn.steps);
   const out: Mismatch[] = [];
   for (const field of FIELDS) {
@@ -131,6 +159,22 @@ export function reconcile(turn: TurnModel): Mismatch[] {
     if (Math.abs(a - b) > 1e-9) out.push({ field, sum: a, total: b });
   }
   return out;
+}
+
+/** 等讀者按確認花掉的時間。 */
+export const waitMs = (steps: readonly TraceStep[]): number =>
+  steps.reduce((a, s) => a + (s.kind === 'confirm' ? s.ms : 0), 0);
+
+/** 整輪不到這麼久（毫秒），每一步的差別就畫不出來。 */
+export const FLAT_MS = 50;
+
+/**
+ * 整輪太短：不畫比例橫條。沒接模型時每一步只有 0 到幾毫秒，
+ * 照比例放大會讓 1 毫秒的那一步佔滿整條，看起來像花了很久。
+ */
+export function isFlat(steps: readonly TraceStep[], totalMs: number): boolean {
+  if (steps.length === 0) return false;
+  return Math.max(totalMs, sumSteps(steps).ms) < FLAT_MS;
 }
 
 /** 把一串事件直接整理成一輪（測試和還原用）。 */

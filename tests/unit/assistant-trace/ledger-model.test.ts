@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIXTURES } from '../../../src/lib/assistant/fixtures';
 import type { AssistantEvent } from '../../../src/lib/assistant/types';
 import { ledgerOf } from '../../../src/scripts/assistant-trace/ledger-model';
+import { midway } from './midway';
 
 /** 把一段範例改成第 n 輪，拼成多輪的對話。 */
 const asTurn = (events: AssistantEvent[], turn: number): AssistantEvent[] =>
@@ -60,6 +61,21 @@ describe('整段對話的花費列', () => {
     expect(ledgerOf(events).fallback).toBeUndefined();
     const reversed = [...asTurn(FIXTURES.shipping.flat(), 1), ...asTurn(FIXTURES['over-budget'].flat(), 2)];
     expect(ledgerOf(reversed).fallback).toBe('budget');
+  });
+
+  it('跑到一半退回：前面接模型的花費算進這段對話，並帶著退回的原因', () => {
+    const { events, head, tail } = midway('tail');
+    const spent = head.reduce((a, s) => a + (s.costUsd ?? 0), 0);
+    const ledger = ledgerOf(events);
+    expect(ledger.fallback).toBe('error');
+    expect(ledger.costUsd).toBeCloseTo(spent, 9);
+    expect(ledger.costUsd).toBeGreaterThan(0);
+    expect(ledger.ms).toBe([...head, ...tail].reduce((a, s) => a + s.ms, 0));
+    // 回報的合計本來就完整時，結果一樣
+    expect(ledgerOf(midway('whole').events)).toEqual(ledger);
+    // 後面再接一輪，前一輪的花費還在
+    const next = asTurn(FIXTURES.blocked.flat(), 2);
+    expect(ledgerOf([...events, ...next]).costUsd).toBeCloseTo(spent + 0.0005, 9);
   });
 
   it('還原（一次給全部事件）跟逐一餵進來的結果一樣', () => {
