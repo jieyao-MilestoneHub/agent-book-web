@@ -17,6 +17,12 @@ Every problem belongs to one standard. Hold each screen against these four:
 
 Truthfulness comes before all four: every line from Xiao Qing or the customer, and every number, must match the book’s test records. If it doesn’t, leave it out, or label it “simulated” and say why.
 
+The assistant is the only place where text is produced on the spot, so three more rules apply to it:
+
+- Every answer is labelled with its source: generated live, measured in the book, document text / tool result, or fixed reply. Text generated live does not go into levels, station cards or site copy.
+- With no model connected, an answer holds only document text, tool results and the fixed replies written in the book’s code.
+- The cost, tokens and seconds the assistant shows are measured on that run. A step that called no model shows US$0 and says it was decided by fixed rules.
+
 ## Severity
 
 - **High**: the reader will misunderstand, stop trusting the site or get stuck. For example, a quote or number that doesn’t match the records, levels that contradict each other, placeholder text on screen, or no visible next step on the first screen.

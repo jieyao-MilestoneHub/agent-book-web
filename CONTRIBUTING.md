@@ -28,6 +28,23 @@ CI 會跑同一套檢查，另外還會確認簡體中文內容和繁體同步�
 - 小晴和顧客的話只能用書的 `02_全書設定檔` 登記過的實測原文，**不要自己編**，也不要做書裡沒有實測過的組合。
 - 標點用全形；英文用彎引號（’ “ ”）。全站不用破折號。
 
+## 智能客服「問小晴」
+
+客服視窗跟關卡不一樣：關卡只放實測原文，客服會當場回答。所以每一則回答都要標出來源，讀者才分得出哪些是書裡的紀錄：
+
+- **現場生成**：模型當下寫的，標出模型名稱。這類文字不能複製到關卡、站卡或任何文案裡。
+- **書裡實測的原話**：問題剛好是書裡登記過的句子時，放站內既有的 `answer.quote`。
+- **文件原文／工具回傳**、**固定回覆**：沒有接模型時只放這兩種，不替小晴編話。
+
+其他規則：
+
+- 書的程式移植在 `src/lib/assistant/`，瀏覽器和 `worker/` 共用同一份。書改版時執行 `python scripts/gen-assistant-fixtures.py` 重新產生對照資料，單元測試會指出哪裡跟書不一樣。
+- 每一步都要發出事件（`src/lib/assistant/types.ts`），寫出是程式還是模型做的、花了幾秒、多少 token、多少錢，並附上送進模型和拿回來的原文。不可以有讀者看不到的步驟。
+- 收起來的時候，每則回答下面只有一行：參考了哪幾段、花費、秒數。細節一層一層展開。
+- 測試不呼叫真的模型。e2e 用範例串流（網址帶 `?af=<名稱>`），Worker 的測試用假模型。
+- 常見問答（`src/content/zh-hant/faq.json`）只收人工看過的內容：`npm run faq:pull` 拉回候選問題，作者對照書稿寫答案，開 pull request。
+- 後端怎麼部署、每日花費上限怎麼設定，見 [`worker/README.md`](worker/README.md)。
+
 ## 新增一站
 
 1. 在書的設定檔裡找到這一章登記過的原話和實測結果。
@@ -65,6 +82,7 @@ src/
     zh-hans/          #   由 npm run gen:zh-hans 從繁體產生，再人工校對
     en/               #   英文翻譯
   lib/
+    assistant/        # 智能客服：書的程式移植（找資料、工具、檢查）與事件型別，瀏覽器和 worker 共用
     schema.ts         # 內容的 Zod schema，資料有錯 build 就失敗
     station-machine.ts# 一站三關的狀態（純函式，有單元測試）
     progress.ts       # 進度存檔
@@ -73,6 +91,7 @@ src/
   scripts/            # 瀏覽器端互動，原生 TypeScript，不用前端框架
   styles/             # tokens.css（書的 C 風格）、base.css、site.css
   pages/              # 路由：/、/zh-hans/、/en/
+worker/               # 智能客服的後端（Cloudflare Worker）：呼叫模型、每日花費上限、常見問題紀錄
 docs/design/          # 原始設計交接稿（Claude Design 畫布匯出）
 tests/                # unit（Vitest）、e2e（Playwright）
 ```
