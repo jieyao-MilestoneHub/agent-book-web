@@ -22,6 +22,7 @@ import {
 } from './model';
 import { fill, type Strings } from './strings';
 import { Chips } from './view-chips';
+import type { Page } from './view-raw';
 import { wireSheet } from './view-sheet';
 import { chev, stepRow } from './view-step';
 import { totalsBlock } from './view-totals';
@@ -54,11 +55,14 @@ export class Controller {
   /** 格式不對、沒有顯示的事件有幾個。 */
   private skipped = 0;
 
+  private readonly page: Page;
   private readonly S: Strings;
 
-  constructor(S: Strings, container: HTMLElement) {
+  constructor(page: Page, container: HTMLElement) {
+    const { S } = page;
+    this.page = page;
     this.S = S;
-    this.chips = new Chips(S, `${this.id}-ref`, (shown) => {
+    this.chips = new Chips(page, `${this.id}-ref`, (shown) => {
       this.root.dataset['atLead'] = shown ? 'show' : 'hide';
     });
     // 收起時只露一個箭頭；文字留給螢幕閱讀器和滑鼠停留時的提示
@@ -125,7 +129,7 @@ export class Controller {
     const old = this.rows.get(step.id);
     const index = this.model.steps.findIndex((s) => s.id === step.id);
     const row = stepRow(
-      this.S,
+      this.page,
       step,
       old?.querySelector('details')?.open ?? false,
       isRetry(this.model.steps, index),

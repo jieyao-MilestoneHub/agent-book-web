@@ -8,7 +8,7 @@ import { h } from '../dom';
 import { costText, dataFacts, describeStep, nodeOf, statusMark, stepFacts, type Fact } from './describe';
 import { count, score, secs } from './format';
 import { fill, fillParts, type Strings } from './strings';
-import { langOf, paper, raw, renderParts } from './view-raw';
+import type { Page, RawKit } from './view-raw';
 
 /** 可以展開的那一列右邊的箭頭。「看過程」的那一列（view-trace.ts）也用同一個。 */
 export const chev = (): HTMLElement => h('span', { class: 'at-chev', 'aria-hidden': 'true' });
@@ -20,7 +20,7 @@ const isWide = (fact: Fact): boolean =>
   fact.wide === true || fact.as === 'verbatim' || fact.value.length > 20 || fact.value.includes('\n');
 
 /** 重點數字：緊湊的兩欄，長的值佔整列。 */
-function factGrid(facts: readonly Fact[]): HTMLElement {
+function factGrid(kit: RawKit, facts: readonly Fact[]): HTMLElement {
   const dl = h('dl', { class: 'at-kv' });
   for (const fact of facts) {
     const cls = fact.as === 'code' ? 'mono' : 'at-n';
@@ -31,20 +31,20 @@ function factGrid(facts: readonly Fact[]): HTMLElement {
           fact.value,
         )
       : fact.as
-        ? raw(fact.value, undefined, cls)
+        ? kit.raw(fact.value, undefined, cls)
         : h('span', { class: cls }, fact.value);
     dl.append(
       h(
         'div',
         { 'data-wide': isWide(fact) ? '' : null },
         // 轉真人摘要的欄位名稱是事件帶來的字，不是這一頁的語言時要標出來
-        h('dt', { lang: langOf(fact.label) }, fact.label),
+        h('dt', { lang: kit.langOf(fact.label) }, fact.label),
         h(
           'dd',
           {},
           value,
           fact.tail ? ' ' : null,
-          fact.tail ? raw(fact.tail, undefined, 'mono') : null,
+          fact.tail ? kit.raw(fact.tail, undefined, 'mono') : null,
           fact.note ? h('span', { class: 'at-kv__note' }, fact.note) : null,
         ),
       ),
@@ -78,16 +78,16 @@ const fold = ({ key, title, side, body, open }: Fold): HTMLElement =>
     body,
   );
 
-const section = (S: Strings, sec: DetailSection): HTMLElement =>
+const section = ({ S, kit }: Page, sec: DetailSection): HTMLElement =>
   fold({
     key: sec.key,
     title: [S.section[sec.key]],
     side: sec.tokens === undefined ? null : fill(S.unit.about, { n: count(sec.tokens) }),
-    body: paper(sec.text, S.section[sec.key], sec.lang),
+    body: kit.paper(sec.text, S.section[sec.key], sec.lang),
     open: !FOLDED.has(sec.key),
   });
 
-function rankingTable(S: Strings, step: RetrieveStep): HTMLElement {
+function rankingTable({ S, kit }: Page, step: RetrieveStep): HTMLElement {
   const top = new Set(step.data.top.map((p) => p.name));
   const R = S.retrieve;
   return h(
@@ -119,7 +119,7 @@ function rankingTable(S: Strings, step: RetrieveStep): HTMLElement {
             h(
               'td',
               {},
-              raw(row.name),
+              kit.raw(row.name),
               top.has(row.name) ? h('span', { class: 'at-tag' }, R.inContext) : null,
             ),
             h('td', { class: 'at-n' }, score(row.score)),
@@ -131,7 +131,7 @@ function rankingTable(S: Strings, step: RetrieveStep): HTMLElement {
 }
 
 /** 找資料才有的兩樣：問句切出的詞（一顆一顆的標籤），和放進 context 的每一段原文。 */
-function retrieveExtras(S: Strings, step: RetrieveStep): HTMLElement[] {
+function retrieveExtras({ S, kit }: Page, step: RetrieveStep): HTMLElement[] {
   const R = S.retrieve;
   return [
     h(
@@ -141,15 +141,15 @@ function retrieveExtras(S: Strings, step: RetrieveStep): HTMLElement[] {
       h(
         'ul',
         { class: 'at-toks' },
-        step.data.tokens.map((t) => h('li', { 'data-at-raw': '', lang: langOf(t) }, t)),
+        step.data.tokens.map((t) => h('li', { 'data-at-raw': '', lang: kit.langOf(t) }, t)),
       ),
     ),
     ...step.data.top.map((p) =>
       fold({
         key: 'passage',
-        title: renderParts(fillParts(R.passage, { rank: p.rank, name: [{ raw: p.name }] })),
+        title: kit.renderParts(fillParts(R.passage, { rank: p.rank, name: [{ raw: p.name }] })),
         side: R.inContext,
-        body: paper(p.text, p.name, p.lang),
+        body: kit.paper(p.text, p.name, p.lang),
         open: false,
       }),
     ),
@@ -170,33 +170,35 @@ const sheetHead = (S: Strings, step: TraceStep, title: string): HTMLElement =>
     ),
   );
 
-function stepBody(S: Strings, step: TraceStep, title: string): HTMLElement {
+function stepBody(page: Page, step: TraceStep, title: string): HTMLElement {
+  const { S, kit } = page;
   const body = h(
     'div',
     { class: 'at-step__body' },
     sheetHead(S, step, title),
-    factGrid([...stepFacts(S, step), ...dataFacts(S, step)]),
+    factGrid(kit, [...stepFacts(S, step), ...dataFacts(S, step)]),
   );
   if (step.kind !== 'retrieve') {
-    body.append(...step.sections.map((sec) => section(S, sec)));
+    body.append(...step.sections.map((sec) => section(page, sec)));
     return body;
   }
   // 找資料：切出的詞和排名用資料畫成標籤和表格，取代同一份內容的純文字段落
-  body.append(...retrieveExtras(S, step));
+  body.append(...retrieveExtras(page, step));
   let ranked = false;
   for (const sec of step.sections) {
     if (sec.key === 'tokens') continue;
     if (sec.key === 'ranking') {
-      if (!ranked) body.append(rankingTable(S, step));
+      if (!ranked) body.append(rankingTable(page, step));
       ranked = true;
-    } else body.append(section(S, sec));
+    } else body.append(section(page, sec));
   }
-  if (!ranked) body.append(rankingTable(S, step));
+  if (!ranked) body.append(rankingTable(page, step));
   return body;
 }
 
 /** 時間線上的一列。open：重畫之前這一步是不是開著；retry：是不是同一個工具失敗後的重試。 */
-export function stepRow(S: Strings, step: TraceStep, open: boolean, retry: boolean): HTMLLIElement {
+export function stepRow(page: Page, step: TraceStep, open: boolean, retry: boolean): HTMLLIElement {
+  const { S, kit } = page;
   const text = describeStep(S, step);
   const mark = statusMark(S, step);
   const stopped = step.status === 'blocked' || step.status === 'failed';
@@ -216,7 +218,7 @@ export function stepRow(S: Strings, step: TraceStep, open: boolean, retry: boole
     h('span', { class: 'at-n at-step__t', 'data-at-num': 't' }, secs(S, step.ms)),
     h('span', { class: 'at-n at-step__c', 'data-at-num': 'c' }, costText(step)),
     chev(),
-    h('span', { class: 'at-step__out' }, renderParts(text.outcome)),
+    h('span', { class: 'at-step__out' }, kit.renderParts(text.outcome)),
     h('span', { class: 'at-wf', 'aria-hidden': 'true' }, h('span', { class: 'at-wf__bar' })),
   );
   return h(
@@ -228,6 +230,6 @@ export function stepRow(S: Strings, step: TraceStep, open: boolean, retry: boole
       'data-status': step.status,
       'data-node': nodeOf(step),
     },
-    h('details', { class: 'at-step', open }, summary, stepBody(S, step, text.title)),
+    h('details', { class: 'at-step', open }, summary, stepBody(page, step, text.title)),
   );
 }

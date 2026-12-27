@@ -9,13 +9,17 @@ import { collectRefs, docOf, fitCount, pillWidthPx, splitName, type Ref } from '
 import { toolLabel } from './describe';
 import { score } from './format';
 import { fill, fillParts, type Strings } from './strings';
-import { langOf, raw, renderParts } from './view-raw';
+import type { Page, RawKit } from './view-raw';
 
 /** 點了「+N」：展開的那一段列出全部標籤。跟任何一顆標籤的 key 都不會相同。 */
 const ALL = 'all';
 
-/** 全站那張紙上的一行：左邊的小標、右邊的原文。 */
-function line(tag: string, body: (Node | string)[], lang?: string): HTMLElement {
+/** 全站那張紙上的一行：左邊的小標（tag）、右邊的原文（body）。 */
+function line(
+  kit: RawKit,
+  row: { tag: string; body: (Node | string)[]; lang?: string | undefined },
+): HTMLElement {
+  const { tag, body, lang } = row;
   const text = body.map((b) => (typeof b === 'string' ? b : b.textContent)).join('');
   return h(
     'li',
@@ -24,26 +28,30 @@ function line(tag: string, body: (Node | string)[], lang?: string): HTMLElement 
       'div',
       { class: 'line' },
       h('span', { class: 'line__side' }, h('span', { class: 'line__tag' }, tag)),
-      h('span', { class: 'line__body', 'data-at-raw': '', lang: langOf(text, lang) }, body),
+      h('span', { class: 'line__body', 'data-at-raw': '', lang: kit.langOf(text, lang) }, body),
     ),
   );
 }
 
 /** 文件標籤點開：一字不差的原文、名次和分數、出自哪一份文件。 */
-function docDetail(S: Strings, ref: Extract<Ref, { type: 'doc' }>): HTMLElement[] {
+function docDetail({ S, kit }: Page, ref: Extract<Ref, { type: 'doc' }>): HTMLElement[] {
   const p = ref.passage;
   return [
     h(
       'ol',
       { class: 'paper', 'data-at-paper': 'doc' },
-      line(S.ref.kbTag[p.kb], [h('span', { class: 'line__name' }, p.name), p.text], p.lang),
+      line(kit, {
+        tag: S.ref.kbTag[p.kb],
+        body: [h('span', { class: 'line__name' }, p.name), p.text],
+        lang: p.lang,
+      }),
     ),
     h(
       'p',
       { class: 'at-ref__meta', 'data-at-meta': '' },
       h('span', { class: 'at-n' }, fill(S.ref.rank, { rank: p.rank, score: score(p.score) })),
       S.unit.comma,
-      ...renderParts(
+      ...kit.renderParts(
         fillParts(S.ref.from, { doc: [{ raw: docOf(p.name), ...(p.lang ? { lang: p.lang } : {}) }] }),
       ),
     ),
@@ -52,7 +60,7 @@ function docDetail(S: Strings, ref: Extract<Ref, { type: 'doc' }>): HTMLElement[
 }
 
 /** 工具標籤點開：每一次呼叫的參數和回傳原文。 */
-function toolDetail(S: Strings, ref: Extract<Ref, { type: 'tool' }>): HTMLElement[] {
+function toolDetail({ S, kit }: Page, ref: Extract<Ref, { type: 'tool' }>): HTMLElement[] {
   const tool = toolLabel(S, ref.name);
   return [
     h(
@@ -60,14 +68,17 @@ function toolDetail(S: Strings, ref: Extract<Ref, { type: 'tool' }>): HTMLElemen
       { class: 'at-ref__name' },
       tool.known ? tool.text : null,
       tool.known ? ' ' : null,
-      raw(ref.name, undefined, 'mono at-ref__code'),
+      kit.raw(ref.name, undefined, 'mono at-ref__code'),
     ),
     h(
       'ol',
       { class: 'paper', 'data-at-paper': 'tool' },
       ref.steps.flatMap((step) => [
-        line(S.ref.args, [h('span', { class: 'mono' }, JSON.stringify(step.data.call.args))]),
-        line(S.ref.result, [step.data.result]),
+        line(kit, {
+          tag: S.ref.args,
+          body: [h('span', { class: 'mono' }, JSON.stringify(step.data.call.args))],
+        }),
+        line(kit, { tag: S.ref.result, body: [step.data.result] }),
       ]),
     ),
     h('p', { class: 'at-ref__note' }, S.ref.toolBy),
@@ -75,13 +86,13 @@ function toolDetail(S: Strings, ref: Extract<Ref, { type: 'tool' }>): HTMLElemen
 }
 
 /** 標籤上的字。文件名和小標分兩段：放不下時先截文件名，小標那一半留著。 */
-function chipLabel(S: Strings, ref: Ref): HTMLElement {
+function chipLabel({ S, kit }: Page, ref: Ref): HTMLElement {
   if (ref.type === 'doc') {
     const { name, lang } = ref.passage;
     const { doc, sep, title } = splitName(name);
     return h(
       'span',
-      { class: 'at-chip__pill', 'data-at-raw': '', lang: langOf(name, lang), title: name },
+      { class: 'at-chip__pill', 'data-at-raw': '', lang: kit.langOf(name, lang), title: name },
       doc ? h('span', { class: 'at-chip__doc' }, doc) : null,
       h('span', { class: 'at-chip__sec' }, `${sep}${title}`),
     );
@@ -106,12 +117,14 @@ export class Chips {
   /** 開著的那一顆的 key；ALL 是「+N」；null 是都沒開。 */
   private selected: string | null = null;
 
+  private readonly page: Page;
   private readonly S: Strings;
   private readonly showLead: (shown: boolean) => void;
 
   /** showLead：這一行放不放得下「參考了」那幾個字，由透視窗寫到自己的屬性上。 */
-  constructor(S: Strings, detailId: string, showLead: (shown: boolean) => void) {
-    this.S = S;
+  constructor(page: Page, detailId: string, showLead: (shown: boolean) => void) {
+    this.page = page;
+    this.S = page.S;
     this.showLead = showLead;
     this.detail = h('div', { class: 'at__ref', id: detailId, hidden: true });
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fit()).observe(this.list);
@@ -160,7 +173,7 @@ export class Chips {
         'aria-expanded': String(this.selected === ref.key),
         'aria-controls': this.detail.id,
       },
-      chipLabel(this.S, ref),
+      chipLabel(this.page, ref),
     );
     button.addEventListener('click', () => this.select(this.selected === ref.key ? null : ref.key));
     return button;
@@ -233,8 +246,8 @@ export class Chips {
           this.refs.map((r) => h('li', {}, this.chipButton(r))),
         ),
       );
-    } else if (ref?.type === 'doc') this.detail.replaceChildren(...docDetail(this.S, ref));
-    else if (ref?.type === 'tool') this.detail.replaceChildren(...toolDetail(this.S, ref));
+    } else if (ref?.type === 'doc') this.detail.replaceChildren(...docDetail(this.page, ref));
+    else if (ref?.type === 'tool') this.detail.replaceChildren(...toolDetail(this.page, ref));
     else this.detail.replaceChildren();
   }
 }
