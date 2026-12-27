@@ -23,9 +23,7 @@ export interface Asked {
 
 /** 發出記錄步驟。跟店裡或這本書有關、沒被擋下、模型有寫問法，才真的寫進清單。 */
 export async function logQuestion(
-  trace: Trace,
-  ledger: Ledger,
-  rules: Kb['rules'],
+  { trace, ledger, rules }: { trace: Trace; ledger: Ledger; rules: Kb['rules'] },
   asked: Asked & { locale: AssistantLocale },
 ): Promise<void> {
   const { route, blocked, locale } = asked;

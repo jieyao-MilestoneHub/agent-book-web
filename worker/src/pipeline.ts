@@ -149,9 +149,7 @@ const transcript = (messages: ChatMessage[]): string =>
 /** 對話太長時，把較早的回合壓成一段摘要，最近幾個回合原樣留下。回傳新的狀態；不用整理就回原本的。 */
 async function compact(
   state: ConversationState,
-  model: ModelClient,
-  trace: Trace,
-  config: Config,
+  { model, trace, config }: { model: ModelClient; trace: Trace; config: Config },
 ): Promise<ConversationState> {
   const tokensBefore = historyTokens(state);
   const readers = state.messages.flatMap((m, i) => (m.from === 'reader' ? [i] : []));
@@ -258,7 +256,7 @@ export async function runChat(
    * 一次請求只會走到下面兩個呼叫點的其中一個：要等確認就停在那裡，不會再走到回答。
    */
   const logAsked = async (asked: Asked): Promise<void> => {
-    if (!resuming) await logQuestion(trace, ledger, rules, { ...asked, locale: input.locale });
+    if (!resuming) await logQuestion({ trace, ledger, rules }, { ...asked, locale: input.locale });
   };
 
   let result: GraphResult;
@@ -286,7 +284,7 @@ export async function runChat(
       // ---------- 整理記憶 ----------
       // 讀者已經斷線就不整理了：不為沒有人收的狀態多呼叫一次模型
       if (!deps.signal?.aborted)
-        result = { ...result, state: await compact(result.state, model, trace, config) };
+        result = { ...result, state: await compact(result.state, { model, trace, config }) };
 
       await logAsked({ route: result.route, blocked: result.blocked, question: result.question });
     }
