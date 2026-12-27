@@ -25,7 +25,7 @@ What the assistant has to protect, how, and which test watches each item is in [
 - In the browser, content is built with `textContent` and DOM APIs only; ESLint forbids `innerHTML`
 - No cookies, analytics or external scripts; all fonts are self-hosted
 - The assistant connects only to its own backend: the CSP’s `connect-src` allows that one extra origin. The backend has a daily spend cap, a per-IP request limit and a message length limit; the key lives only in a Worker secret, never in the repository
-- The backend records only de-identified questions and counts, no IP addresses and no conversations; FAQ entries go live only through a reviewed pull request
+- The backend records only de-identified questions and counts. It stores no conversations and no IP address itself. To limit how many turns one IP address gets in a day, it keeps a hash of the address plus a random salt for that day, together with that day’s turn count, and deletes both along with the salt when the day changes in Taipei time; FAQ entries go live only through a reviewed pull request
 - Progress lives only in the reader’s own browser (localStorage) and holds no personal data; the assistant’s conversation is kept in sessionStorage and cleared when the tab closes
 - `main` is protected: changes go through pull requests and must pass CI; force pushes are blocked
 - GitHub Actions are pinned to commit SHAs with least privilege; Dependabot and secret scanning are on

@@ -25,7 +25,7 @@
 - 瀏覽器端只用 `textContent` 與 DOM API 建立內容，ESLint 禁止 `innerHTML`
 - 不使用 cookie、分析或任何外部腳本，字體全部自架
 - 智能客服只連自己的後端：CSP 的 `connect-src` 只多放行那一個來源。後端有每日花費上限、每個 IP 的請求上限與訊息長度上限；金鑰只放在 Worker 的 secret，不進 repo
-- 後端只記下去識別後的問題與次數，不記 IP、不存對話；常見問答要經過人工審查的 pull request 才會上線
+- 後端只記下去識別後的問題與次數，不存對話，也不存 IP 本身。為了限制每個 IP 每天能問幾輪，後端會暫存「IP 加當天隨機鹽」的雜湊和當天的輪數，台北時間換日時連同鹽一起刪掉；常見問答要經過人工審查的 pull request 才會上線
 - 進度只存在讀者自己瀏覽器的 localStorage，不含個人資料；客服的對話紀錄只放在 sessionStorage，關掉分頁就清掉
 - `main` 分支受保護：必須透過 pull request、CI 通過才能合併，禁止強制推送
 - GitHub Actions 釘在 commit SHA，權限最小化；Dependabot 與 secret scanning 已開啟
