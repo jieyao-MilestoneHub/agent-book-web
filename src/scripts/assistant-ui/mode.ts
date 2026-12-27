@@ -14,7 +14,13 @@ export interface ModeNow {
   reason?: FallbackReason | undefined;
 }
 
+/** 表裡自己有這個鍵才回它的字；「constructor」這種每個物件都繼承到的名字不算。 */
+const lookup = (table: Record<string, string>, key: string): string | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined;
+
 export const modeLine = (s: Strings, now: ModeNow): string => {
   if (now.mode === 'live') return now.model ? fill(s.mode.live, { model: now.model }) : s.mode.liveNoModel;
-  return now.reason ? fill(s.mode.offlineBecause, { reason: s.fallback[now.reason] }) : s.mode.offline;
+  // 原因是後端送來的，現場收到時沒有對照過列舉值：不認得的就只說沒有接模型，不把 undefined 印出來
+  const why = now.reason ? lookup(s.fallback, now.reason) : undefined;
+  return why ? fill(s.mode.offlineBecause, { reason: why }) : s.mode.offline;
 };

@@ -88,5 +88,12 @@ async function build(): Promise<PanelHandle> {
 /** 打開智能客服。prefill 是讀者選取的那句話。 */
 export function openAssistant(prefill?: string): void {
   panel ??= build();
-  void panel.then((p) => p.open(prefill));
+  const attempt = panel;
+  void attempt.then(
+    (p) => p.open(prefill),
+    // 視窗的程式沒載進來（斷線、網站剛好在更新）：不留著失敗的結果，讀者再按一次入口會重新下載
+    () => {
+      if (panel === attempt) panel = null;
+    },
+  );
 }
