@@ -1,5 +1,5 @@
 # 「問小晴」的後端。部署步驟在 worker/README.md。
-# 金鑰不寫在這裡：OPENAI_API_KEY 和 ADMIN_TOKEN 用 `npx wrangler secret put` 設定。
+# 金鑰不寫在這裡：OPENAI_API_KEY、ADMIN_TOKEN、STATE_KEY 用 `npx wrangler secret put` 設定。
 name = "agentmap-assistant"
 main = "src/entry.ts"
 compatibility_date = "2026-12-01"
@@ -22,7 +22,7 @@ PRICE_OUTPUT_PER_M = "30"
 # PRICE_CHECKS_OUTPUT_PER_M = "4.5"
 # 只有這個來源的網頁可以呼叫；要多個就用逗號分開。部署前改成網站正式的網址。
 ALLOWED_ORIGIN = "https://agentmap.example"
-# 同一個 IP 一分鐘最多幾次
+# 同一個 IP 一分鐘最多幾次（全站每分鐘 60 次、每個 IP 每天 40 輪寫在 src/rate.ts）
 RATE_PER_MINUTE = "10"
 
 [[durable_objects.bindings]]

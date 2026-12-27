@@ -18,6 +18,7 @@ import { MAX_MODEL_CALLS } from '../../../worker/src/config';
 import { canonicalJson, isStateTrusted, signState, STATE_TTL_MS } from '../../../worker/src/sign';
 import { call, entryJson, say, scripted, turnInput } from '../assistant/helpers';
 import {
+  CHECK,
   CREATE,
   forgeScratch,
   NOON,
@@ -389,5 +390,48 @@ describe('turn-start 的 restarted：先前的對話沒有帶給模型時照實�
     const start = turnStart(await post(turnInput('運費多少？', { ...initialState(), turn: 3 })));
     expect(start).toMatchObject({ type: 'turn-start', mode: 'offline' });
     expect(start).not.toHaveProperty('restarted');
+  });
+});
+
+describe('已知行為：簽章對不上時後台資料也從頭開始（worker/README.md）', () => {
+  const returnShoes = async (post: ReturnType<typeof setup>['post'], state?: ConversationState) => {
+    const paused = await post(turnInput(RETURN_ASK, state));
+    const id = paused.state?.pending?.id ?? '';
+    return post(turnInput('', paused.state, { confirm: { id, approved: true } }));
+  };
+  const shoeTickets = (state: ConversationState | undefined) =>
+    (state?.backoffice.tickets ?? []).filter((t) => t.品項 === '鞋子');
+
+  it('退貨單建好之後，中間有一輪沒接模型（狀態沒有簽章）：再說一次要退，同一件商品會再開一張同單號的單', async () => {
+    const first = await returnShoes(setup({ model: returnModel() }).post);
+    expect(shoeTickets(first.state)).toHaveLength(1);
+
+    // 沒接模型的那一輪回來的狀態沒有 sig
+    const { sig: _sig, ...unsigned } = first.state!;
+    void _sig;
+    const again = await returnShoes(setup({ model: returnModel() }).post, unsigned);
+    expect(again.events.find((e) => e.type === 'turn-start')).toBeUndefined();
+    // Worker 手上是一開始的後台，看不到第一張單，所以沒有「已經有一張進行中的單」可以擋
+    expect(shoeTickets(again.state)).toEqual(shoeTickets(first.state));
+  });
+
+  it('簽章有效時：第一張單還在，第二次要退會被「同一件商品不能有兩張進行中的單」擋下（對照組）', async () => {
+    // 同一個 Worker 連續兩次：模型兩次都照樣查資格、要建單
+    const twice = scripted({
+      entry: [say(entryJson('小晴', '鞋子可以退嗎？'))],
+      agent: [
+        say('', [CHECK]),
+        say('', [CREATE]),
+        say('退貨單已經建立了。'),
+        say('', [CHECK]),
+        say('', [CREATE]),
+        say('這件商品已經有一張進行中的退貨單。'),
+      ],
+    });
+    const { post } = setup({ model: twice });
+    const first = await returnShoes(post);
+    const again = await returnShoes(post, first.state);
+    expect(shoeTickets(again.state)).toHaveLength(1);
+    expect(JSON.stringify(again.steps)).toContain('已經有一張進行中的');
   });
 });
