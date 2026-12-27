@@ -462,10 +462,17 @@ describe('額度', () => {
 });
 
 describe('記憶', () => {
+  /** 測試用的對話裡，讀者一則最多填幾個字。 */
+  const READER_FILL = 400;
   const long = (turns: number, chars: number): ChatMessage[] =>
     Array.from({ length: turns }, (_, i): ChatMessage[] => [
-      { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(chars)}` },
-      { from: 'assistant', role: 'shop', text: `第 ${i + 1} 個回答：${'答'.repeat(chars)}` },
+      // 讀者的一則最多 500 個字（R3），多的字數算在回答那一則，一個回合的總字數不變
+      { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(Math.min(chars, READER_FILL))}` },
+      {
+        from: 'assistant',
+        role: 'shop',
+        text: `第 ${i + 1} 個回答：${'答'.repeat(2 * chars - Math.min(chars, READER_FILL))}`,
+      },
     ]).flat();
   /** 一段已經聊了幾輪的對話，簽章是對的（等於 Worker 上一輪發回來的狀態）。 */
   const withHistory = (messages: ChatMessage[]): Promise<ConversationState> =>
@@ -647,18 +654,16 @@ describe('CORS、限流、輸入檢查', () => {
 
 describe('請求大小的上限', () => {
   const sized = (bytes: number): string => {
-    const base = JSON.stringify({ ...turnInput('運費多少？'), padding: '' });
-    const body = JSON.stringify({
-      ...turnInput('運費多少？'),
-      padding: 'x'.repeat(bytes - byteLength(base)),
-    });
+    // 用 JSON 允許的空白補到指定的大小：內容本身每一欄都合格（R3 不收沒列出來的欄位）
+    const base = JSON.stringify(turnInput('運費多少？'));
+    const body = base + ' '.repeat(bytes - byteLength(base));
     expect(byteLength(body)).toBe(bytes);
     return body;
   };
   const byteLength = (text: string): number => new TextEncoder().encode(text).length;
 
-  it('上限是 64KB', () => {
-    expect(MAX_BODY_BYTES).toBe(64 * 1024);
+  it('上限是 32KB', () => {
+    expect(MAX_BODY_BYTES).toBe(32 * 1024);
   });
 
   it('剛好在上限可以；多一個位元組回 413，不呼叫模型', async () => {
@@ -813,8 +818,8 @@ describe('入口與出口檢查用另一個模型', () => {
 
   it('整理記憶用主模型的單價', async () => {
     const history = Array.from({ length: 6 }, (_, i): ChatMessage[] => [
-      { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(1000)}` },
-      { from: 'assistant', role: 'shop', text: `第 ${i + 1} 個回答：${'答'.repeat(1000)}` },
+      { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(400)}` },
+      { from: 'assistant', role: 'shop', text: `第 ${i + 1} 個回答：${'答'.repeat(700)}` },
     ]).flat();
     const model = scripted({
       entry: [mini(entryJson('小晴', '運費怎麼算？'))],

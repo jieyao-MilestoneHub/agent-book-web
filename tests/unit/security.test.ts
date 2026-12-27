@@ -112,10 +112,11 @@ describe('R4、R7、R8 上限只能更嚴，不能放寬', () => {
   it('訊息長度、每輪模型呼叫次數、請求大小', () => {
     expect(MAX_MESSAGE_CHARS).toBeLessThanOrEqual(500);
     expect(MAX_MODEL_CALLS).toBeLessThanOrEqual(6);
-    // R4 的目標是 32KB，完成後把這個數字改小
-    expect(MAX_BODY_BYTES).toBeLessThanOrEqual(256 * 1024);
   });
-  it.todo('R4：一次請求的大小上限不超過 32KB');
+
+  it('R4：一次請求的大小上限不超過 32KB', () => {
+    expect(MAX_BODY_BYTES).toBeLessThanOrEqual(32 * 1024);
+  });
 
   it('每種模型呼叫的輸出 token 上限', () => {
     const ceiling = { entry: 500, agent: 1500, exit: 500, wants: 300, compact: 800 };

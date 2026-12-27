@@ -2,18 +2,14 @@
  * Worker 的路由：POST /chat（一行一個事件的 NDJSON）、GET /admin/faq（要管理金鑰）、OPTIONS（CORS 預檢）。
  * 模型、帳本、設定都從外面注入：正式環境在 entry.ts 接 OpenAI 和 Durable Object，測試接假的。
  */
-import type {
-  AssistantLocale,
-  ConversationState,
-  ModelClient,
-  TurnInput,
-} from '../../src/lib/assistant/types';
-import { MAX_BODY_BYTES, MAX_MESSAGE_CHARS, MAX_MODEL_CALLS, type Config } from './config';
+import type { ModelClient } from '../../src/lib/assistant/types';
+import { MAX_BODY_BYTES, MAX_MODEL_CALLS, type Config } from './config';
 import type { Ledger } from './ledger';
 import { runChat } from './pipeline';
 import { toHex } from './sign';
 import { openEventStream } from './stream';
 import { trustedInput } from './trust';
+import { parseInput } from './validate';
 
 export interface Services {
   config: Config;
@@ -26,45 +22,6 @@ export interface Services {
   now?: () => number;
   clock?: () => number;
 }
-
-const LOCALES: AssistantLocale[] = ['zh-hant', 'zh-hans', 'en'];
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
-
-/** 檢查瀏覽器送來的內容長得像一輪的輸入。回字串就是錯在哪裡。 */
-export const parseInput = (body: unknown): TurnInput | string => {
-  if (!isObject(body)) return 'body';
-  const { locale, message, confirm, state, doneStations } = body;
-  if (!LOCALES.includes(locale as AssistantLocale)) return 'locale';
-  if (typeof message !== 'string') return 'message';
-  if ([...message].length > MAX_MESSAGE_CHARS) return 'message-too-long';
-  if (!isObject(state) || state.v !== 1) return 'state';
-  if (state.role !== 'shop' && state.role !== 'guide') return 'state';
-  if (!Number.isInteger(state.turn) || (state.turn as number) < 0) return 'state';
-  if (!isObject(state.backoffice)) return 'state';
-  if (
-    !Array.isArray(state.messages) ||
-    !state.messages.every(
-      (m) => isObject(m) && (m.from === 'reader' || m.from === 'assistant') && typeof m.text === 'string',
-    )
-  )
-    return 'state';
-  if (
-    confirm !== undefined &&
-    !(isObject(confirm) && typeof confirm.id === 'string' && typeof confirm.approved === 'boolean')
-  )
-    return 'confirm';
-  if (!confirm && !message.trim()) return 'message';
-  return {
-    locale: locale as AssistantLocale,
-    message,
-    state: state as unknown as ConversationState,
-    ...(confirm ? { confirm: { id: confirm.id as string, approved: confirm.approved as boolean } } : {}),
-    ...(Array.isArray(doneStations)
-      ? { doneStations: doneStations.filter((n): n is number => Number.isInteger(n)).slice(0, 20) }
-      : {}),
-  };
-};
 
 const sha256 = async (text: string): Promise<string> =>
   toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -156,7 +113,7 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
         // 沒簽、偽造、過期對外都是同一個原因，不告訴呼叫的人是哪一種
         if (!trusted) return emit({ type: 'fallback', reason: 'unsigned' });
         await runChat(
-          trusted,
+          trusted.input,
           {
             model,
             ledger,
@@ -168,6 +125,7 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
             ...(services.clock ? { clock: services.clock } : {}),
           },
           emit,
+          { restarted: trusted.restarted },
         );
       } catch {
         emit({ type: 'fallback', reason: 'error' });

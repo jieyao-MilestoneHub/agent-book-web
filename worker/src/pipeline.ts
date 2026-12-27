@@ -187,6 +187,8 @@ export async function runChat(
   input: TurnInput,
   deps: PipelineDeps,
   emit: (event: AssistantEvent) => void,
+  /** restarted：這一句是不是因為簽章對不上而從頭開始（trust.ts）。 */
+  options: { restarted?: boolean } = {},
 ): Promise<void> {
   const { config, ledger } = deps;
   const knowledge = knowledgeFor(input.locale);
@@ -231,6 +233,8 @@ export async function runChat(
       turn: trace.turn,
       mode: enough ? 'live' : 'offline',
       model: enough ? config.model : RULES_MODEL,
+      // 額度不夠時這一輪由瀏覽器用自己手上的狀態接續，先前的對話還在，不算從頭開始
+      ...(enough && options.restarted ? { restarted: true as const } : {}),
     });
   if (!enough) return giveUp(before);
   // 回覆確認是同一輪的後半段，額度那一步前半段已經列過了

@@ -44,8 +44,7 @@ describe('偽造的等確認狀態想寫進常見問答', () => {
   it.each([
     ['把問法換成任意文字', { question: SPAM }],
     ['換問法，再把角色換成本書導覽', { question: SPAM, route: 'guide' }],
-    ['換問法，再把模型呼叫次數設成 99 想不花錢', { question: SPAM, modelCalls: 99 }],
-    ['換問法，再把模型呼叫次數設成負數想多跑幾次', { question: SPAM, modelCalls: -100 }],
+    ['換問法，再把模型呼叫次數設成 0 想多跑幾次', { question: SPAM, modelCalls: 0 }],
   ])('偽造的 scratch（%s）：常見問答一筆都沒有多', async (_name, fields) => {
     const unsigned = forgeScratch(await pendingFromOwnMachine(), fields);
     // 沒簽章的在簽章那一層就被擋下；再試一份簽章有效的，確認「回覆確認不記」這一層自己也擋得住
@@ -59,6 +58,24 @@ describe('偽造的等確認狀態想寫進常見問答', () => {
         expect(core.faq()).toEqual([]);
       }
   });
+
+  it.each([
+    ['設成 99 想不花錢', 99],
+    ['設成負數想多跑幾次', -100],
+  ])(
+    '偽造的 scratch（換問法，再把模型呼叫次數%s）：不是 0 到上限之間的整數，簽不簽章都回 400，常見問答一筆都沒有多',
+    async (_name, modelCalls) => {
+      const unsigned = forgeScratch(await pendingFromOwnMachine(), { question: SPAM, modelCalls });
+      for (const forged of [unsigned, await signedByWorker(unsigned)]) {
+        const model = scripted({ agent: [say('好的。')] });
+        const { post, core } = setup({ model });
+        const run = await post(turnInput('', forged, { confirm: { id: forged.pending.id, approved: true } }));
+        expect(run.response.status).toBe(400);
+        expect(model.requests).toEqual([]);
+        expect(core.faq()).toEqual([]);
+      }
+    },
+  );
 
   it('簽章有效的等確認狀態（就算金鑰外流）：按確認真的接續下去了，常見問答還是一筆都沒有多', async () => {
     const forged = await signedByWorker(forgeScratch(await pendingFromOwnMachine(), { question: SPAM }));

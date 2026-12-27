@@ -4,6 +4,7 @@
  * 簽章對得上（sign.ts）：整份照用。
  * 對不上：這一句有文字，就丟掉對話紀錄、摘要和等確認，當成新對話的第一句，入口檢查照跑；
  * 這一次只是在回覆確認、沒有文字可以重新檢查，就整個不接，瀏覽器會用自己手上的狀態在本地接續。
+ * 丟掉的東西裡有先前的對話時，回傳的 restarted 是 true：畫面要照實告訴讀者這一句是從頭開始的。
  */
 import type { ConversationState, TurnInput } from '../../src/lib/assistant/types';
 import { initialState } from '../../src/lib/assistant/state';
@@ -33,18 +34,29 @@ const clampModelCalls = (state: ConversationState, maxModelCalls: number): Conve
   return { ...state, pending: { ...state.pending, scratch: { ...scratch, modelCalls: maxModelCalls } } };
 };
 
-/** 回傳這一輪真正要用的輸入；回 undefined 是這一次不接（沒有可信的東西可以接續）。 */
+/** 這一輪真正要用的輸入。 */
+export interface Trusted {
+  input: TurnInput;
+  /** 送來的狀態裡有先前的對話，但簽章對不上，所以這一句被當成新對話的第一句。 */
+  restarted: boolean;
+}
+
+/** 這份狀態裡有沒有先前的對話：有對話紀錄、已經過了至少一輪，或有摘要。 */
+const hasHistory = (state: ConversationState): boolean =>
+  state.messages.length > 0 || state.turn > 0 || !!state.summary;
+
+/** 回 undefined 是這一次不接（沒有可信的東西可以接續）。 */
 export const trustedInput = async (
   input: TurnInput,
   stateKey: string,
   nowMs: number,
   maxModelCalls: number,
-): Promise<TurnInput | undefined> => {
+): Promise<Trusted | undefined> => {
   if (await isStateTrusted(input.state, stateKey, nowMs))
-    return { ...input, state: clampModelCalls(input.state, maxModelCalls) };
+    return { input: { ...input, state: clampModelCalls(input.state, maxModelCalls) }, restarted: false };
   if (!input.message.trim()) return undefined;
   // 有文字：連同對不上的確認一起丟掉，只留這一句
   const { confirm: _confirm, ...rest } = input;
   void _confirm;
-  return { ...rest, state: withoutUntrusted(input.state) };
+  return { input: { ...rest, state: withoutUntrusted(input.state) }, restarted: hasHistory(input.state) };
 };
