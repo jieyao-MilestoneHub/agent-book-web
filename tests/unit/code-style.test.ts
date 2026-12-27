@@ -46,7 +46,7 @@ const LONG_FILES = new Set([
   'src/lib/assistant/shop.ts',
 ]);
 /** 規則訂下來時已經有 `as unknown as` 的檔案，各一處。同樣只能變短。 */
-const DOUBLE_CASTS = new Set(['src/lib/assistant/graph.ts', 'worker/src/index.ts']);
+const DOUBLE_CASTS = new Set(['src/lib/assistant/graph.ts']);
 
 describe('程式碼規範：智能客服', () => {
   it('找得到要檢查的檔案', () => {
