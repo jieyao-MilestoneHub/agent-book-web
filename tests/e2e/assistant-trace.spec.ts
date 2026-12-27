@@ -10,13 +10,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { E2E_API_PARAM, SEL } from '../../src/lib/assistant/contract';
 import { FIXTURES, type FixtureName } from '../../src/lib/assistant/fixtures';
 import type { AssistantEvent, TraceStep, TurnTotals } from '../../src/lib/assistant/types';
-import { count, secsNumber, usd } from '../../src/scripts/assistant-trace/format';
+import { count, secs, secsNumber, usd, usdCap, usdCents } from '../../src/scripts/assistant-trace/format';
 import {
   MIN_BAR_SHARE,
   MIN_DRAWABLE_TURN_MS,
   sumSteps,
   waterfall,
 } from '../../src/scripts/assistant-trace/model';
+import { fill, type Strings } from '../../src/scripts/assistant-trace/strings';
 
 test.use({ reducedMotion: 'reduce' });
 // 每個測試都要等視窗第一次載入，全部展開後還要跑 axe；幾條線同時跑測試時 30 秒不夠
@@ -118,6 +119,12 @@ async function openStep(trace: Locator, id: string): Promise<Locator> {
   return row;
 }
 
+/** 一步的細節裡收起的段落（送進模型的整包內容）全部打開。 */
+const openSections = (row: Locator): Promise<void> =>
+  row.evaluate((li) => {
+    for (const d of li.querySelectorAll<HTMLDetailsElement>('details.at-sec')) d.open = true;
+  });
+
 /**
  * 把每一層都打開：點第一顆標籤、看過程、花費列、每一步和它裡面收起的段落。
  * 手機一次只能開一步，開「想下一步／寫回答」那一步（段落最多）。
@@ -132,9 +139,7 @@ async function expandAll(page: Page) {
   if (!sheet) return;
   const row = page.locator('[data-at-step][data-kind="think"], [data-at-step]').first();
   await row.locator('> details > summary').click();
-  await row.evaluate((li) => {
-    for (const d of li.querySelectorAll<HTMLDetailsElement>('details.at-sec')) d.open = true;
-  });
+  await openSections(row);
 }
 
 /** 第一顆文件標籤的兩段（文件名、小標）有沒有被截掉。 */
@@ -227,6 +232,18 @@ async function sameAsRecord(trace: Locator, steps: TraceStep[], totals: TurnTota
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** 現在這個樣子的無障礙違規（axe），一項一行。預設看整張透視窗和花費列；only 只看其中一塊。 */
+async function axeViolations(page: Page, only?: string): Promise<string[]> {
+  const builder = new AxeBuilder({ page });
+  const scoped = only ? builder.include(only) : builder.include('.at').include('.al');
+  const results = await scoped.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  return results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`);
+}
+
+/** 這條線的字串原稿：新的測試拿畫面上的字跟它比，不在測試裡再抄一份。 */
+const stringsOf = async (locale: 'zh-hant' | 'en'): Promise<Strings> =>
+  JSON.parse(await readFile(`src/content/${locale}/assistant-trace.json`, 'utf8')) as Strings;
 
 test.describe('第 0 層：收據列', () => {
   test('收起來時，回答下方剛好一行：參考的文件、花費、秒數', async ({ page }) => {
@@ -798,6 +815,27 @@ test.describe('整段對話：視窗底部的花費列', () => {
     expect(await ledger.locator('progress').evaluate((p: HTMLProgressElement) => p.value)).toBe(0.9912);
   });
 
+  for (const name of Object.keys(FIXTURES) as FixtureName[]) {
+    test(`${name}：畫面上每一列、合計、花費列的數字，都等於下載的 JSON 裡的數字`, async ({ page }) => {
+      const trace = await run(page, name);
+      await trace.locator('.at__toggle').click();
+      const saved = await downloaded(page);
+      const totals = savedTotals(saved);
+      await sameAsRecord(trace, savedSteps(saved), totals);
+      const S = await stringsOf('zh-hant');
+      const ledger = page.locator(SEL.ledger);
+      await expect(ledger.locator('[data-al="conversation"]')).toHaveText(
+        fill(S.ledger.conversation, { cost: usd(totals.costUsd), secs: secs(S, totals.ms) }),
+      );
+      const budget = saved.findLast((e) => e.type === 'budget');
+      await expect(ledger.locator('[data-al="budget"]')).toHaveText(
+        budget?.type === 'budget'
+          ? fill(S.ledger.budget, { spent: usdCents(budget.spentUsd), cap: usdCap(budget.capUsd) })
+          : S.ledger.noBudget,
+      );
+    });
+  }
+
   for (const name of ['shipping', 'return-shoes', 'guide'] as const) {
     test(`${name}：下載的 JSON 等於餵進來的事件`, async ({ page }) => {
       await run(page, name);
@@ -815,19 +853,45 @@ test.describe('整段對話：視窗底部的花費列', () => {
 });
 
 test.describe('全部展開', () => {
-  for (const name of ['shipping', 'return-shoes', 'over-budget'] as const) {
+  for (const name of Object.keys(FIXTURES) as FixtureName[]) {
     test(`${name}：無障礙（axe）`, async ({ page }) => {
       await run(page, name);
       await expandAll(page);
       await expect(page.locator('.at-step__body').first()).toBeVisible();
-      const results = await new AxeBuilder({ page })
-        .include('.at')
-        .include('.al')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
+      expect(await axeViolations(page)).toEqual([]);
     });
   }
+
+  for (const prefix of ['', '/en']) {
+    test(`${prefix || '/'} 標籤收成「+N」：點開列出全部標籤的那一段也過 axe，英文頁沒有沒標 lang 的中文`, async ({
+      page,
+    }) => {
+      // 寬 360px 時退鞋子的四顆標籤一行放不下，一定有「+N」
+      await page.setViewportSize({ width: 360, height: 780 });
+      const trace = await run(page, 'return-shoes', { prefix });
+      const more = trace.locator('[data-at-chip="more"]');
+      await expect(more).toBeVisible();
+      await more.click();
+      await expect(trace.locator('.at__all [data-at-chip]')).toHaveCount(4);
+      expect(await axeViolations(page)).toEqual([]);
+      if (prefix) expect(await untagged(page)).toEqual([]);
+    });
+  }
+
+  test('手機 return-shoes：十二步逐一整片滑出，每一層各跑一次 axe', async ({ page }) => {
+    test.skip(!isSheet(page), '桌機全部展開時，上面那一條已經一次檢查完十二步');
+    const trace = await run(page, 'return-shoes');
+    await trace.locator('.at__toggle').click();
+    const ids = stepsOf('return-shoes').map((s) => s.id);
+    expect(ids).toHaveLength(12);
+    for (const id of ids) {
+      const row = await openStep(trace, id);
+      await openSections(row);
+      // 收據列和花費列上面那一條檢查過了，這裡只看滑出來的這一步
+      expect(await axeViolations(page, `[data-at-step="${id}"]`), id).toEqual([]);
+      await row.locator('> details').evaluate((d: HTMLDetailsElement) => (d.open = false));
+    }
+  });
 
   for (const width of [360, 400]) {
     for (const name of ['shipping', 'return-shoes', 'over-budget'] as const) {
@@ -911,6 +975,8 @@ test.describe('/en/：透視窗自己的標籤沒有中文', () => {
       // 原文（文件、提示、模型輸出、工具回傳）是中文的都標了 lang，不算；其餘都是這條線寫的字
       const leaks = await untagged(page);
       expect(leaks).toEqual([]);
+      // lang 的值要是瀏覽器認得的語言代碼（axe 的 valid-lang），其餘規則在英文頁也照過
+      expect(await axeViolations(page)).toEqual([]);
       await expect(trace.locator('.at__toggle')).toHaveText('Show the steps');
       await expect(trace.locator('.at-total strong')).toHaveText('Total');
       await expect(trace.locator('.at-step__sum .at-who').first()).toHaveText('Program');
@@ -1129,6 +1195,62 @@ test.describe('跑到一半才退回沒接模型的版本', () => {
     await expect(ledger.locator('[data-al="fallback"]')).toBeVisible();
     await expect(ledger.locator('[data-al="fallback"]')).toContainText('沒有接模型');
   });
+
+  test('/en/：先前接模型的步驟帶著繁中原文，全部展開沒有沒標 lang 的中文；退回的原因是英文', async ({
+    page,
+  }) => {
+    await serveLines(page, [asLines(head())]);
+    const trace = await converse(page, `/en${WITH_API}`, 'How much is shipping?');
+    await trace.locator('.at__toggle').click();
+    const saved = await downloaded(page);
+    await sameAsRecord(trace, savedSteps(saved), sumSteps(savedSteps(saved)), 's');
+    await expandAll(page);
+    expect(await untagged(page)).toEqual([]);
+    await expect(page.locator(SEL.ledger).locator('[data-al="fallback"]')).toHaveText(
+      (await stringsOf('en')).ledger.fallback.error,
+    );
+  });
+});
+
+test.describe('回覆確認時後端不接續沒有簽章的紀錄（unsigned）', () => {
+  // 第一句後端出錯，瀏覽器裡的固定規則跑到等確認；按確認時後端只回 unsigned，剩下的也由固定規則做完
+  const BATCHES = [
+    asLines([{ type: 'fallback', reason: 'error' }]),
+    asLines([{ type: 'fallback', reason: 'unsigned' }]),
+  ];
+
+  for (const [locale, prefix, unit] of [
+    ['zh-hant', '', '秒'],
+    ['en', '/en', 's'],
+  ] as const) {
+    test(`${locale}：花費列照字串原稿說明原因；等確認之前的步驟留著，數字等於下載的 JSON`, async ({
+      page,
+    }) => {
+      await serveLines(page, BATCHES);
+      const trace = await converse(page, `${prefix}${WITH_API}`, ASK['return-shoes'], true);
+      await trace.locator('.at__toggle').click();
+      const saved = await downloaded(page);
+      const reasons = saved.flatMap((e) => (e.type === 'fallback' ? [e.reason] : []));
+      expect(reasons).toEqual(['error', 'unsigned']);
+      // 一輪只有一個 turn-start；按確認之後的步驟接在等確認的後面
+      expect(saved.filter((e) => e.type === 'turn-start')).toHaveLength(1);
+      const steps = savedSteps(saved);
+      const confirmAt = steps.findIndex((s) => s.kind === 'confirm');
+      expect(confirmAt).toBeGreaterThan(0);
+      expect(steps.length).toBeGreaterThan(confirmAt + 1);
+      expect(steps.map((s) => s.id)).toEqual(steps.map((_, i) => `1-${i + 1}`));
+      // 整輪沒有任何一步呼叫模型
+      expect(sumSteps(steps)).toMatchObject({ modelCalls: 0, costUsd: 0 });
+      await sameAsRecord(trace, steps, savedTotals(saved), unit);
+
+      const why = page.locator(SEL.ledger).locator('[data-al="fallback"]');
+      await expect(why).toBeVisible();
+      await expect(why).toHaveText((await stringsOf(locale)).ledger.fallback.unsigned);
+      await expandAll(page);
+      if (locale === 'en') expect(await untagged(page)).toEqual([]);
+      expect(await axeViolations(page)).toEqual([]);
+    });
+  }
 });
 
 /**
