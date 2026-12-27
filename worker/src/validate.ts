@@ -26,7 +26,7 @@ import type {
   TurnInput,
   TurnTotals,
 } from '../../src/lib/assistant/types';
-import { MAX_MESSAGE_CHARS, MAX_MODEL_CALLS, MAX_OUTPUT_TOKENS } from './config';
+import { MAX_BODY_BYTES, MAX_MESSAGE_CHARS, MAX_MODEL_CALLS, MAX_OUTPUT_TOKENS } from './config';
 
 type Check = (value: unknown) => boolean;
 /** T 裡選填的欄位名稱、必填的欄位名稱。 */
@@ -40,11 +40,14 @@ const CHARS_PER_TOKEN = 8;
 export const MAX_TEXT_CHARS = MAX_OUTPUT_TOKENS.agent * CHARS_PER_TOKEN;
 /** 摘要最長幾個字元：整理記憶的輸出上限換算成字元。 */
 export const MAX_SUMMARY_CHARS = MAX_OUTPUT_TOKENS.compact * CHARS_PER_TOKEN;
+/** 最短的一則訊息 `{"from":"reader","text":""},` 佔的位元組數。 */
+const MIN_MESSAGE_BYTES = 27;
 /**
- * 對話紀錄最多幾則。簽章 12 小時到期，最多跨兩個台北日；每個 IP 每天 40 輪（R8），一輪兩則，
- * 所以接著模型的對話不會超過 160 則。取 200。
+ * 對話紀錄最多幾則：請求上限裝得下的最多則數。真正在管的是請求的大小（R4）。
+ * 不能設得比它小：沒接模型的回合不經過 Worker、也不整理記憶，短問題聊久了則數會一直長，
+ * 則數超過就回 400 的話，那段對話就再也接不回模型。
  */
-export const MAX_MESSAGES = 200;
+export const MAX_MESSAGES = Math.floor(MAX_BODY_BYTES / MIN_MESSAGE_BYTES);
 /** 名稱、編號這一類短字串的長度上限。 */
 const MAX_NAME_CHARS = 200;
 /** 工具參數（模型寫的 JSON）序列化之後最長幾個字元。工具自己會檢查內容，這裡只管大小。 */

@@ -16,6 +16,8 @@ import {
   type DailySalt,
   type RateStore,
 } from '../../../worker/src/rate';
+import { nextTaipeiMidnightMs } from '../../../worker/src/day';
+import { lineOf } from '../../../worker/src/rate';
 import { turnInput } from '../assistant/helpers';
 import {
   NOON,
@@ -165,6 +167,69 @@ describe('每分鐘的兩層', () => {
     for (let i = 0; i < 11; i += 1) results.push(await admitRequest(limiter, IP));
     expect(results).toEqual([...Array.from({ length: 10 }, () => true), false]);
     expect(await admitRequest(limiter, OTHER_IP)).toBe(true);
+  });
+});
+
+describe('一個 IP 不能替全站把名額用完', () => {
+  it('同一個 IP 一分鐘送 200 次：被自己的上限擋掉的那些不佔全站的名額，別人照樣進得來', async () => {
+    const limiter = new RateLimiter(createMemoryRateStore(), { perIpPerMinute: 10, now: () => NOON });
+    for (let i = 0; i < 200; i += 1) await admitRequest(limiter, IP);
+    const others = [];
+    for (let i = 0; i < SITE_REQUESTS_PER_MINUTE - 10; i += 1)
+      others.push(await admitRequest(limiter, ipOf(i)));
+    expect(others.every(Boolean)).toBe(true);
+    // 全站的 60 次這時才真的用完
+    expect(await admitRequest(limiter, OTHER_IP)).toBe(false);
+  });
+});
+
+describe('IPv6：同一條線路（/64）算同一個來源', () => {
+  it('在自己的 /64 裡每次換一個位址：每天的輪數和每分鐘的次數都還是同一份', async () => {
+    const { limiter } = limiterWith({ perIpPerMinute: 10 });
+    const address = (i: number): string => `2001:db8:1:2::${(i + 1).toString(16)}`;
+    const turns = [];
+    for (let i = 0; i < TURNS_PER_IP_PER_DAY + 1; i += 1) turns.push(await admitTurn(limiter, address(i)));
+    expect(turns.filter(Boolean)).toHaveLength(TURNS_PER_IP_PER_DAY);
+    const requests = [];
+    for (let i = 0; i < 11; i += 1) requests.push(await admitRequest(limiter, address(i)));
+    expect(requests.filter(Boolean)).toHaveLength(10);
+  });
+
+  it.each([
+    ['2001:db8:1:2::1', '2001:db8:1:2::/64'],
+    ['2001:DB8:0001:0002:aaaa:bbbb:cccc:dddd', '2001:db8:1:2::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['2001:db8:1:3::1', '2001:db8:1:3::/64'],
+    ['::ffff:203.0.113.7', '203.0.113.7'],
+    ['203.0.113.7', '203.0.113.7'],
+    ['unknown', 'unknown'],
+  ])('%s 算成 %s', (ip, line) => {
+    expect(lineOf(ip)).toBe(line);
+  });
+
+  it('隔壁的 /64 是另一個來源', async () => {
+    const { limiter } = limiterWith();
+    for (let i = 0; i < TURNS_PER_IP_PER_DAY; i += 1) await admitTurn(limiter, '2001:db8:1:2::1');
+    expect(await admitTurn(limiter, '2001:db8:1:3::1')).toBe(true);
+  });
+});
+
+describe('換日時的清除不必等下一個讀者', () => {
+  it('下一個台北午夜是哪一刻：中午的 12 小時後；剛好午夜時是 24 小時後（邊界）', () => {
+    expect(nextTaipeiMidnightMs(NOON)).toBe(NOON + DAY_MS / 2);
+    expect(nextTaipeiMidnightMs(NOON + DAY_MS / 2)).toBe(NOON + DAY_MS / 2 + DAY_MS);
+    expect(nextTaipeiMidnightMs(NOON + DAY_MS / 2 - 1)).toBe(NOON + DAY_MS / 2);
+  });
+
+  it('鬧鐘在午夜叫醒帳本、沒有任何請求進來：前一天的鹽和計數就刪掉了', async () => {
+    const { limiter, clock, store } = limiterWith();
+    await admitTurn(limiter, IP);
+    const yesterdayKey = await ipKey(IP, 'salt-1');
+    clock.t = nextTaipeiMidnightMs(clock.t);
+    limiter.saltOfToday();
+    expect(store.turns(yesterdayKey)).toBe(0);
+    expect(store.dailySalt()?.salt).not.toBe('salt-1');
   });
 });
 

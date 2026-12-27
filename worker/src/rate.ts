@@ -78,19 +78,20 @@ export class RateLimiter {
     return next;
   }
 
-  /** 這一分鐘還能不能再來一次：全站和這個鍵各算各的，被擋的那一次也算進次數。 */
+  /**
+   * 這一分鐘還能不能再來一次。先看這個鍵自己的上限，過了才算進全站的次數：
+   * 被自己的上限擋掉的請求不佔全站的名額，不然一個 IP 一直送就能讓所有人都進不來。
+   */
   allowRequest(key: string): boolean {
     const now = this.now();
     for (const [k, hits] of this.perIp) if (now - hits.from >= WINDOW_MS) this.perIp.delete(k);
     if (now - this.site.from >= WINDOW_MS) this.site = { from: now, count: 0 };
-    this.site.count += 1;
     const mine = this.perIp.get(key) ?? { from: now, count: 0 };
     mine.count += 1;
     this.perIp.set(key, mine);
-    return (
-      this.site.count <= (this.options.sitePerMinute ?? SITE_REQUESTS_PER_MINUTE) &&
-      mine.count <= this.options.perIpPerMinute
-    );
+    if (mine.count > this.options.perIpPerMinute) return false;
+    this.site.count += 1;
+    return this.site.count <= (this.options.sitePerMinute ?? SITE_REQUESTS_PER_MINUTE);
   }
 
   /**
@@ -105,9 +106,29 @@ export class RateLimiter {
   }
 }
 
-/** 一個 IP 今天的鍵：HMAC-SHA256(IP, 當天的鹽)，十六進位。 */
+/**
+ * 限流認的是哪一條線路。IPv4 就是整個位址；IPv6 的一條線路通常拿到一整個 /64，
+ * 在裡面換位址不用成本，所以只看前 64 位元，寫成「2001:db8:1:2::/64」。
+ */
+export const lineOf = (ip: string): string => {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
+  if (mapped) return mapped;
+  if (!ip.includes(':')) return ip;
+  // 「::」代表中間省略的 0，先補回來才數得到第四組
+  const [head = '', tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const omitted = ip.includes('::') ? Math.max(0, 8 - left.length - right.length) : 0;
+  const groups = [...left, ...Array.from({ length: omitted }, () => '0'), ...right];
+  return `${groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
+};
+
+/** 一條線路今天的鍵：HMAC-SHA256(線路, 當天的鹽)，十六進位。 */
 export const ipKey = async (ip: string, salt: string): Promise<string> =>
-  toHex(await crypto.subtle.sign('HMAC', await hmacKey(salt, 'sign'), new TextEncoder().encode(ip)));
+  toHex(await crypto.subtle.sign('HMAC', await hmacKey(salt, 'sign'), new TextEncoder().encode(lineOf(ip))));
 
 /** 這個 IP 這一分鐘還能不能再來一次。 */
 export const admitRequest = async (limiter: RateLimiter, ip: string): Promise<boolean> =>

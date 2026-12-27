@@ -105,9 +105,17 @@ describe('字串的長度上限', () => {
 });
 
 describe('陣列的筆數上限', () => {
-  it(`對話紀錄 ${MAX_MESSAGES} 則可以，多一則回 400`, async () => {
+  it(`對話紀錄 ${MAX_MESSAGES} 則可以，多一則不收`, () => {
     expect(typeof parseInput(withState({ messages: messages(MAX_MESSAGES) }))).toBe('object');
-    await rejected(withState({ messages: messages(MAX_MESSAGES + 1) }), 'state');
+    expect(parseInput(withState({ messages: messages(MAX_MESSAGES + 1) }))).toBe('state');
+  });
+
+  it('用沒接模型的版本聊了 101 輪短問題（202 則）再接回 Worker：照樣接，從新的一句開始', async () => {
+    const model = shippingModel();
+    const run = await setup({ model }).post(withState({ messages: messages(202), turn: 101 }));
+    expect(run.response.status).toBe(200);
+    expect(run.events.find((e) => e.type === 'turn-start')).toMatchObject({ mode: 'live', restarted: true });
+    expect(run.answer).toBeDefined();
   });
 
   it(`走完的站 ${MAX_DONE_STATIONS} 個可以，多一個、或裡面不是站號：回 400`, async () => {

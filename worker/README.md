@@ -136,8 +136,10 @@ npx wrangler login     # 開瀏覽器登入 Cloudflare
 | 每個 IP 每天   | 40 輪 | 帳本     |
 
 每一次交給流程的請求算一輪，回覆確認的那一次也算；格式不對（400）、沒接模型、簽章對不上的確認不算。
+被自己每分鐘 10 次擋掉的請求不算進全站的 60 次，所以一個 IP 一直送也只佔全站 10 次。IPv6 以 /64 當成一個 IP。
 帳本不存 IP。每天的輪數記在 `HMAC-SHA256(IP, 當天的鹽)` 這個鍵底下：鹽每天隨機產生、只存在帳本裡，
-台北時間換日時連同前一天的計數一起刪。共用同一個對外 IP 的讀者共用這 40 輪。
+台北時間換日時由帳本的鬧鐘連同前一天的計數一起刪；鬧鐘沒響的話，換日後第一個請求進來時刪。
+共用同一個對外 IP 的讀者共用這 40 輪。
 
 ## 對話狀態的簽章
 
@@ -236,12 +238,15 @@ ASSISTANT_API=https://<worker 的網址> ADMIN_TOKEN=<管理金鑰> npm run faq:
   測試：`tests/unit/worker/attack-signature.test.ts` 的「已知行為」。
 - **簽過的「等確認」可以原樣重送。** 每一次重送都從同一份狀態接下去，各自回一份「單已建立」的結果；
   它們互相看不到，但每一次都受額度、三層限流和每輪模型呼叫次數限制，也不會寫常見問答。
+- **後台的單據或確認信超過 50 筆的對話，Worker 不收**（回 400），之後由沒接模型的版本回答。
 - **一段對話的每一則都寫滿時會超過請求上限**（數字見上面「寫在程式裡的上限」），之後由沒接模型的版本回答。
 
 ## 還沒驗證過的事
 
 這個 Worker 的邏輯有單元測試（`tests/unit/worker/`，模型和帳本的儲存都是假的），但下面這些沒有實際跑過：
 
+- 帳本的鬧鐘（`src/do.ts` 的 `alarm`，台北午夜清掉前一天的鹽和計數）沒有在真的 Durable Object 上響過；
+  單元測試只測到「那一刻呼叫之後資料就刪了」和「下一個午夜是哪一刻」。
 - 沒有部署過。打包是實際跑過的（見下面「打包實測」），但 `[exports.BudgetLedger]` 這個寫法在 Cloudflare 那一端
   會不會照預期建立 SQLite 的 Durable Object，要真的部署才知道。如果部署時被拒絕，改用舊的寫法（兩者只能擇一）：
 
@@ -260,7 +265,7 @@ ASSISTANT_API=https://<worker 的網址> ADMIN_TOKEN=<管理金鑰> npm run faq:
 
 - `wrangler.toml` 被接受，沒有設定上的警告或錯誤（wrangler 另外印了一則推薦 `cf` 這個新 CLI 的公告，跟這份設定無關）；列出的綁定是 `LEDGER`（Durable Object `BudgetLedger`）和 `[vars]` 的每一項。
 - 從資料夾外面 import 的網站程式（`../../src/lib/assistant/*.ts`）和三個語系的 `assistant-kb.json`、`faq.json` 都打進去了。
-- 打包後一個檔案 `entry.js`，wrangler 回報 183.79 KiB、gzip 後 49.44 KiB（免費方案的上限是 gzip 後 3 MiB）。
+- 打包後一個檔案 `entry.js`，wrangler 回報 184.56 KiB、gzip 後 49.87 KiB（免費方案的上限是 gzip 後 3 MiB）。
 
 要自己重跑：在 `worker/` 裡 `npm install` 之後跑上面那個指令。
 
