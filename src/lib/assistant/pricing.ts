@@ -27,7 +27,10 @@ export const costOf = (usage: Usage, pricing: Pricing): number => {
   );
 };
 
-/** 粗估一段文字的 token 數：中日韓文字一個字算一個，其餘四個字元算一個。只用來顯示和預留，結算用 API 回報的數字。 */
+/**
+ * 粗估一段文字的 token 數：中日韓文字一個字算一個，其餘四個字元算一個。
+ * 只用來顯示和決定什麼時候整理記憶；預留額度用 maxTokens，結算用 API 回報的數字。
+ */
 export const estimateTokens = (text: string): number => {
   let wide = 0;
   for (const ch of text) if (ch >= '\u2e80') wide += 1;
@@ -44,14 +47,36 @@ export const estimateRequestTokens = (request: ModelRequest): number =>
   ) +
   estimateTokens(request.tools ? JSON.stringify(request.tools) : '');
 
-/** 估計值可能偏低，預留時多抓這個倍數。 */
-export const RESERVE_MARGIN = 1.5;
+const utf8 = new TextEncoder();
 
-/** 一次呼叫最壞會花多少：估計的輸入（多抓一些）全部照沒有快取的單價算，輸出用滿上限。 */
+/**
+ * 一段文字最多會是幾個 token：UTF-8 的位元組數。分詞器切出來的每個 token 至少佔一個位元組，
+ * 所以不管文字是什麼（密集的數字、標點、罕見的字、表情符號），token 數都不會超過這個數字。
+ * 預留額度用這個上界，不用上面的估計：估計偏低的話預留不夠，實際花的錢可能超過每日上限。
+ */
+export const maxTokens = (text: string): number => utf8.encode(text).length;
+
+/** 每一則訊息（含系統提示）在內容之外的格式開銷，預留時每則多算這麼多 token。 */
+export const MESSAGE_OVERHEAD_TOKENS = 8;
+
+/** 一次請求送進模型最多幾個 token：系統提示、每一則訊息、工具定義，各自取上界。 */
+export const maxRequestTokens = (request: ModelRequest): number =>
+  maxTokens(request.system) +
+  MESSAGE_OVERHEAD_TOKENS +
+  request.messages.reduce(
+    (sum, m) =>
+      sum +
+      MESSAGE_OVERHEAD_TOKENS +
+      maxTokens(m.content) +
+      maxTokens(m.toolCallId ?? '') +
+      maxTokens(m.toolCalls ? JSON.stringify(m.toolCalls) : ''),
+    0,
+  ) +
+  maxTokens(request.tools ? JSON.stringify(request.tools) : '');
+
+/** 一次呼叫最壞會花多少：輸入照上界、全部照沒有快取的單價算，輸出用滿上限。 */
 export const worstCaseUsd = (request: ModelRequest, maxOutputTokens: number, pricing: Pricing): number =>
-  (Math.ceil(estimateRequestTokens(request) * RESERVE_MARGIN) * pricing.inputPerM +
-    maxOutputTokens * pricing.outputPerM) /
-  1_000_000;
+  (maxRequestTokens(request) * pricing.inputPerM + maxOutputTokens * pricing.outputPerM) / 1_000_000;
 
 /** 花費顯示到小數第 6 位就夠了，避免浮點數的尾巴。 */
 export const roundUsd = (usd: number): number => Math.round(usd * 1e6) / 1e6;

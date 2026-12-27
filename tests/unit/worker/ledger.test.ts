@@ -1,31 +1,16 @@
 /**
  * 帳本：預留與結算、台北換日、超過上限就拒絕、同時進來的請求不會一起超支、限流、常見問題的累計。
+ * 想讓帳本少記錢的攻擊測試在 attack-budget.test.ts。
  */
 import { describe, expect, it } from 'vitest';
-import { GPT_5_5_PRICING, costOf } from '../../../src/lib/assistant/pricing';
 import type { ModelClient } from '../../../src/lib/assistant/types';
 import { configOf } from '../../../worker/src/config';
-import {
-  applyOp,
-  createMemoryStore,
-  LedgerCore,
-  localLedger,
-  remoteLedger,
-  RESERVATION_TTL_MS,
-  taipeiDay,
-  type LedgerOp,
-} from '../../../worker/src/ledger';
+import { applyOp, localLedger, remoteLedger, taipeiDay, type LedgerOp } from '../../../worker/src/ledger';
 import { BudgetExceeded, budgeted } from '../../../worker/src/pipeline';
-import { say, USAGE } from '../assistant/helpers';
+import { say } from '../assistant/helpers';
+import { CALL_USD, ledgerWith } from './helpers';
 
-/** 2026-12-26 12:00（台北）。 */
-const NOON = Date.UTC(2026, 11, 26, 4);
-const make = (capUsd = 1, ratePerMinute = 3) => {
-  const clock = { t: NOON };
-  const store = createMemoryStore();
-  const core = new LedgerCore(store, { capUsd, ratePerMinute, now: () => clock.t });
-  return { clock, store, core };
-};
+const make = (capUsd = 1, ratePerMinute = 3) => ledgerWith({ capUsd, ratePerMinute });
 
 describe('台北換日', () => {
   it('UTC 15:59 還是當天，16:00 就是台北的隔天', () => {
@@ -45,6 +30,8 @@ describe('台北換日', () => {
 
   it('跨了午夜才回來的呼叫，錢記在預留的那一天', () => {
     const { core, clock, store } = make();
+    // 台北 23:59:30 預留，隔天 00:00:30 才回來
+    clock.t = Date.UTC(2026, 11, 26, 15, 59, 30);
     const hold = core.reserve(0.2);
     clock.t = Date.UTC(2026, 11, 26, 16, 0, 30);
     expect(core.settle(hold.id, 0.1)).toMatchObject({ day: '2026-12-27', spentUsd: 0 });
@@ -71,7 +58,7 @@ describe('預留與結算', () => {
     expect(core.reserve(0.000001).ok).toBe(false);
   });
 
-  it('呼叫失敗：結算 0 元，預留放掉', () => {
+  it('結算 0 元：預留的全部退回，額度空出來', () => {
     const { core } = make();
     const hold = core.reserve(0.9);
     expect(core.reserve(0.2).ok).toBe(false);
@@ -80,16 +67,14 @@ describe('預留與結算', () => {
     expect(core.reserve(0.2).ok).toBe(true);
   });
 
-  it('預留太久沒結算就放掉，不會卡住一整天', () => {
-    const { core, clock } = make();
-    core.reserve(0.9);
-    clock.t += RESERVATION_TTL_MS + 1;
-    expect(core.status().reservedUsd).toBe(0);
-    expect(core.reserve(0.9).ok).toBe(true);
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])('金額不是正常的數字（%s）：不放行，帳上不動', (usd) => {
+    const { core } = make();
+    expect(core.reserve(usd).ok).toBe(false);
+    expect(core.status()).toMatchObject({ spentUsd: 0, reservedUsd: 0 });
   });
 
-  it('負數不放行', () => {
-    expect(make().core.reserve(-1).ok).toBe(false);
+  it('預留 0 元可以（邊界）', () => {
+    expect(make().core.reserve(0).ok).toBe(true);
   });
 });
 
@@ -124,19 +109,8 @@ describe('同時進來的請求', () => {
     expect(calls).toBe(ok);
     const after = core.status();
     expect(after.reservedUsd).toBe(0);
-    expect(after.spentUsd).toBeCloseTo(ok * costOf(USAGE, GPT_5_5_PRICING), 6);
+    expect(after.spentUsd).toBeCloseTo(ok * CALL_USD, 6);
     expect(after.spentUsd).toBeLessThanOrEqual(0.5);
-  });
-
-  it('模型丟錯：預留放掉，錯誤照樣往外丟', async () => {
-    const { core } = make();
-    const model = budgeted(
-      { invoke: async () => Promise.reject(new Error('boom')) },
-      localLedger(core),
-      configOf({}),
-    );
-    await expect(model.invoke({ kind: 'entry', system: '', messages: [] })).rejects.toThrow('boom');
-    expect(core.status()).toMatchObject({ spentUsd: 0, reservedUsd: 0 });
   });
 });
 

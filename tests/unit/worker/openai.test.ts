@@ -181,6 +181,52 @@ describe('createOpenAIModel', () => {
     expect(JSON.parse(String(init.body))).toEqual(JSON.parse(JSON.stringify(requestBody(REQUEST, OPTIONS))));
   });
 
+  it('model 是函式時：照呼叫的種類決定送哪個模型，回應沒寫模型就用同一個', async () => {
+    const sent: string[] = [];
+    const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push((JSON.parse(String(init.body)) as { model: string }).model);
+      return Response.json({ ...WIRE, model: undefined });
+    });
+    const model = createOpenAIModel({
+      apiKey: 'sk-test',
+      reasoningEffort: 'low',
+      model: (kind) =>
+        kind === 'entry' || kind === 'exit' ? 'gpt-5.4-mini-2026-03-17' : 'gpt-5.5-2026-04-23',
+      fetch: fetchSpy as unknown as typeof fetch,
+    });
+    const served: string[] = [];
+    for (const kind of ['entry', 'agent', 'exit', 'wants', 'compact'] as const)
+      served.push((await model.invoke({ ...REQUEST, kind })).model);
+    const expected = [
+      'gpt-5.4-mini-2026-03-17',
+      'gpt-5.5-2026-04-23',
+      'gpt-5.4-mini-2026-03-17',
+      'gpt-5.5-2026-04-23',
+      'gpt-5.5-2026-04-23',
+    ];
+    expect(sent).toEqual(expected);
+    expect(served).toEqual(expected);
+  });
+
+  it.each([
+    ['回應不是 JSON（連線在中途斷掉）', 'not json'],
+    ['回應沒有 usage', JSON.stringify({ ...WIRE, usage: undefined })],
+    ['usage 裡的 token 數不是數字', JSON.stringify({ ...WIRE, usage: { prompt_tokens: 'many' } })],
+    [
+      'usage 裡的 token 數是負的',
+      JSON.stringify({ ...WIRE, usage: { prompt_tokens: -5, completion_tokens: 1 } }),
+    ],
+  ])('HTTP 200 但%s：丟出 ModelError，不當成花了 0 元的成功呼叫', async (_name, body) => {
+    const model = createOpenAIModel({
+      ...OPTIONS,
+      apiKey: 'sk-test',
+      fetch: (async () => new Response(body, { status: 200 })) as unknown as typeof fetch,
+    });
+    const error = await model.invoke(REQUEST).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ModelError);
+    expect(error).toMatchObject({ status: 200, code: 'bad-response' });
+  });
+
   it.each([
     [
       429,

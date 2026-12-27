@@ -14,6 +14,7 @@
  *   /api/docs/guides/error-codes：錯誤在 error.message／type／code；額度與限流都是 429。
  */
 import type {
+  ModelCallKind,
   ModelClient,
   ModelMessage,
   ModelRequest,
@@ -59,11 +60,14 @@ const wire = (m: ModelMessage): WireMessage => {
     : { role: 'assistant', content: m.content };
 };
 
+const modelOf = (model: string | ((kind: ModelCallKind) => string), kind: ModelCallKind): string =>
+  typeof model === 'string' ? model : model(kind);
+
 export const requestBody = (
   request: ModelRequest,
-  options: { model: string; reasoningEffort: string },
+  options: { model: string | ((kind: ModelCallKind) => string); reasoningEffort: string },
 ): Record<string, unknown> => ({
-  model: options.model,
+  model: modelOf(options.model, request.kind),
   messages: [
     { role: 'developer', content: request.system } satisfies WireMessage,
     ...request.messages.map(wire),
@@ -118,9 +122,16 @@ export const parseResponse = (data: WireResponse, fallbackModel: string): ModelR
   };
 };
 
+const isCount = (value: unknown): boolean =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+/** 回應裡有沒有可以拿來算錢的用量。 */
+const hasUsage = (data: WireResponse): boolean =>
+  isCount(data.usage?.prompt_tokens) && isCount(data.usage?.completion_tokens);
+
 export const createOpenAIModel = (options: {
   apiKey: string;
-  model: string;
+  /** 一個模型，或是照呼叫的種類決定用哪個模型。 */
+  model: string | ((kind: ModelCallKind) => string);
   reasoningEffort: string;
   fetch?: typeof fetch;
   signal?: AbortSignal;
@@ -133,10 +144,12 @@ export const createOpenAIModel = (options: {
       ...(options.signal ? { signal: options.signal } : {}),
     });
     let data: WireResponse = {};
+    let isJson = true;
     try {
       data = (await response.json()) as WireResponse;
     } catch {
       // 不是 JSON：下面照狀態碼回報
+      isJson = false;
     }
     if (!response.ok || data.error)
       throw new ModelError(
@@ -144,6 +157,10 @@ export const createOpenAIModel = (options: {
         data.error?.code ?? data.error?.type ?? 'error',
         data.error?.message ?? `OpenAI 回了 ${response.status}`,
       );
-    return parseResponse(data, options.model);
+    // 回了 200 卻讀不出內容或用量：這一次很可能已經計費，不能當成花了 0 元的成功呼叫。
+    // 丟錯之後帳本會照預留的最壞金額記。
+    if (!isJson || !hasUsage(data))
+      throw new ModelError(response.status, 'bad-response', 'OpenAI 的回應缺少用量');
+    return parseResponse(data, modelOf(options.model, request.kind));
   },
 });

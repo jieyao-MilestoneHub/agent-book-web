@@ -28,6 +28,7 @@ import {
 } from './guards';
 import { bookLang, type Knowledge, type RuleKey } from './kb';
 import { entryInput } from './mock-model';
+import { withoutBlocked } from './history';
 import { estimateTokens, roundUsd } from './pricing';
 import { Backoffice, buildSystem, BUSY, progressOf, runTool, TOOL_LABEL, WRITE_TOOLS } from './shop';
 import type { BackofficeOptions } from './shop';
@@ -77,7 +78,8 @@ export interface LiveConfig {
   guideTools: ToolDef[];
   /** 出口檢查要看的全部店內文件（書的 ALL_DOCS，繁體中文原文）。 */
   allDocs: string;
-  costOf: (usage: Usage) => number;
+  /** 這一次呼叫花多少。入口、出口檢查可以用另一個模型，單價不同，所以要知道是哪一種呼叫。 */
+  costOf: (usage: Usage, kind: ModelCallKind) => number;
 }
 
 export interface GraphDeps {
@@ -96,6 +98,11 @@ export interface GraphDeps {
   maxFails?: number;
   /** 一輪最多呼叫幾次模型。 */
   maxModelCalls?: number;
+  /**
+   * 停下來等讀者確認之前呼叫，帶著入口檢查對這一句的判斷。
+   * Worker 用它在暫停之前把問法記進常見問答：等讀者按了再記，就得相信瀏覽器送回來的狀態。
+   */
+  beforeConfirm?: (asked: { route: Route; question: string }) => Promise<void>;
 }
 
 type StepOf<K extends StepKind> = Extract<TraceStep, { kind: K }>;
@@ -262,9 +269,9 @@ const showMessages = (messages: ModelMessage[]): string =>
 
 const ROUTES: Record<string, Route> = { 小晴: 'shop', 導覽: 'guide', 無關: 'none' };
 
-/** 前幾輪的對話，轉成送進模型的訊息。沒有字的回答（只放文件原文的那種）不帶。 */
+/** 前幾輪的對話，轉成送進模型的訊息。沒有字的回答（只放文件原文的那種）和被入口擋下的那幾句不帶。 */
 const historyOf = (messages: ChatMessage[]): ModelMessage[] =>
-  messages
+  withoutBlocked(messages)
     .filter((m) => m.text)
     .map((m): ModelMessage => ({ role: m.from === 'reader' ? 'user' : 'assistant', content: m.text }));
 
@@ -291,7 +298,10 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
     if (deps.signal?.aborted) throw new Aborted();
   };
 
-  const state = input.state;
+  // 簽章是 Worker 對「它上一次回傳的那份狀態」簽的。這一輪狀態會變，舊簽章不能跟著新狀態出去；
+  // 接了模型的版本會在 Worker 重新簽，沒接模型的版本回傳的狀態就沒有簽章
+  const { sig: _oldSig, ...state } = input.state;
+  void _oldSig;
   const bo = Backoffice.fromState(state.backoffice, deps.backoffice);
   const by = replyBy(bo.today);
   const handedAtStart = !!state.handoff;
@@ -349,14 +359,15 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       messages: msgs,
       ...(tools?.length ? { tools } : {}),
     });
-    served = resp.model;
+    // 回答上寫的是負責回答的那個模型；檢查用的模型可能不同，不讓它蓋掉
+    if (kind === 'agent' || !served) served = resp.model;
     return resp;
   };
   /** 模型那幾步共用的欄位：用量、花費、模型版本。沒接模型時只寫 model: 'rules'。 */
-  const billed = (resp: ModelResponse) =>
+  const billed = (resp: ModelResponse, kind: ModelCallKind) =>
     offline || !live
       ? { model: resp.model }
-      : { model: resp.model, usage: resp.usage, costUsd: roundUsd(live.costOf(resp.usage)) };
+      : { model: resp.model, usage: resp.usage, costUsd: roundUsd(live.costOf(resp.usage, kind)) };
   const canCall = () => s.modelCalls < maxModelCalls;
 
   // ---------- 入口檢查與分流 ----------
@@ -374,7 +385,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
         route === 'guide' ? 'routeGuide' : route === 'none' ? 'routeNone' : 'routeShop';
       return {
         status: blocked ? 'blocked' : 'ok',
-        ...billed(resp),
+        ...billed(resp, 'entry'),
         source: { file: XQ_PY, symbol: offline ? 'MockModel' : 'ENTRY_PROMPT' },
         sections:
           offline || !live
@@ -468,7 +479,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       const ran = s.msgs.some((m) => m.role === 'tool');
       return {
         status: 'ok',
-        ...billed(resp),
+        ...billed(resp, 'agent'),
         source: { file: XQ_PY, symbol: offline ? 'MockModel' : 'agent' },
         sections:
           offline || !live
@@ -595,6 +606,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       }
       const writes = role === 'shop' ? resp.toolCalls.filter((c) => WRITE_TOOLS.has(c.name)) : [];
       if (writes.length) {
+        await deps.beforeConfirm?.({ route: s.route, question: s.question });
         const waiting = await trace.step('confirm', 'program', () => ({
           status: 'waiting',
           source: { file: XQ_PY, symbol: 'confirm' },
@@ -761,7 +773,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
         }
         return {
           status: 'ok',
-          ...billed(resp),
+          ...billed(resp, 'exit'),
           source: { file: XQ_PY, symbol: 'EXIT_PROMPT' },
           sections: [
             sec('system', live.exit, { tokens: estimateTokens(live.exit), ...zh }),
@@ -787,7 +799,7 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
       const summary = handoffSummary(handoff, s.calls, s.created, null, resp?.text.trim() ?? '', by);
       return {
         status: 'ok',
-        ...(resp ? billed(resp) : {}),
+        ...(resp ? billed(resp, 'wants') : {}),
         source: { file: SHOP_PY, symbol: 'handoff_summary' },
         sections: [
           rule(resp ? 'handoff' : 'handoffNoModel'),
