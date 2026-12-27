@@ -6,7 +6,8 @@
  * 列舉值（步驟的種類、狀態、段落的種類）不認得的也整個退回：出錯就關閉，不猜它該怎麼畫。
  * 代價是後端多一種步驟而這裡沒跟上時，那一步不會出現，只會算進「格式不對」的個數。
  *
- * 只檢查這條線會讀的欄位。role、answer、state、confirm 的內容是視窗（UI 線）在讀，這裡只看 type。
+ * 只檢查這條線會讀的欄位。role、answer、state（含狀態的簽章 sig）、confirm 的內容是視窗（UI 線）在讀，這裡只看 type；
+ * turn-start 的 restarted 也是視窗在讀，這裡不看。
  * 文字的內容不檢查：不管裡面寫什麼，畫面都只用 textContent 放進去（R11）。
  * 配對：mount-trace.ts（每收到一個事件）和 view-ledger.ts（收到事件、還原對話時）呼叫；型別在 src/lib/assistant/types.ts。
  */
@@ -184,6 +185,7 @@ const isTotals = shape<TurnTotals>({
 
 /** 每一種事件怎麼檢查。只看 type 的四種，內容由視窗自己把關。 */
 const EVENT: Record<AssistantEvent['type'], Check> = {
+  // restarted 不列：那句固定文字是視窗在顯示，這條線不讀它。為了它退回整個 turn-start，這一輪反而會少了模式
   'turn-start': shape<EventOf<'turn-start'>>({ turn: isAmount, mode: isMode, model: optional(isText) }),
   fallback: shape<EventOf<'fallback'>>({ reason: isReason }),
   'step-start': shape<EventOf<'step-start'>>({

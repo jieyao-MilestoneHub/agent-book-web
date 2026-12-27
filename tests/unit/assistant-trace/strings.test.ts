@@ -50,7 +50,16 @@ const SECTIONS: SectionKey[] = [
   'tokens',
   'summary',
 ];
-const REASONS: FallbackReason[] = ['budget', 'unconfigured', 'unreachable', 'rate-limited', 'error'];
+/** 寫成每個原因都要列到的表：契約多一個退回原因而這裡沒跟上，編譯器會報錯。 */
+const REASON_TABLE: Record<FallbackReason, true> = {
+  budget: true,
+  unconfigured: true,
+  unreachable: true,
+  'rate-limited': true,
+  unsigned: true,
+  error: true,
+};
+const REASONS = Object.keys(REASON_TABLE) as FallbackReason[];
 const STATUSES: Exclude<StepStatus, 'ok'>[] = ['blocked', 'failed', 'waiting', 'declined'];
 /** 書的十個工具，加上本書導覽的兩個。 */
 const TOOLS = [

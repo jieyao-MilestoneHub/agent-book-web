@@ -296,6 +296,19 @@ describe('跑到一半才退回沒接模型的版本', () => {
   });
 });
 
+describe('後端把這一句當成新對話的第一句（turn-start 帶 restarted）', () => {
+  it('時間線、合計、核對都跟不帶 restarted 的同一輪一樣', () => {
+    const restarted = all('shipping').map((e) =>
+      e.type === 'turn-start' ? { ...e, restarted: true as const } : e,
+    );
+    const turn = turnOf(restarted);
+    expect(turn).toEqual(turnOf(all('shipping')));
+    expect(turn.steps.map((s) => s.id)).toEqual(stepIds('shipping'));
+    expect(shownTotals(turn)).toEqual({ totals: endOf('shipping'), partial: false });
+    expect(reconcile(turn)).toEqual([]);
+  });
+});
+
 describe('等讀者按確認的時間', () => {
   it('只算「請你確認」那一步', () => {
     expect(waitMs(turnOf(all('return-shoes')).steps)).toBe(6200);

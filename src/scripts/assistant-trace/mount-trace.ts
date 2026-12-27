@@ -6,7 +6,8 @@
 import type { MountTrace } from '../../lib/assistant/contract';
 import { checkEvent } from './guard';
 import type { Strings } from './strings';
-import { Controller, usePageLocale } from './view-trace';
+import { usePageLocale } from './view-raw';
+import { Controller } from './view-trace';
 
 export function createMountTrace(S: Strings, locale = 'zh-hant'): MountTrace {
   usePageLocale(locale);
