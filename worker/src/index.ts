@@ -6,6 +6,7 @@ import type { ModelClient } from '../../src/lib/assistant/types';
 import { MAX_BODY_BYTES, MAX_MODEL_CALLS, type Config } from './config';
 import type { Ledger } from './ledger';
 import { runChat } from './pipeline';
+import { configProblems } from './readiness';
 import { toHex } from './sign';
 import { openEventStream } from './stream';
 import { trustedInput } from './trust';
@@ -14,7 +15,7 @@ import { parseInput } from './validate';
 export interface Services {
   config: Config;
   ledger: Ledger;
-  /** 沒有設定金鑰時是 undefined：/chat 只回一個 fallback 事件，瀏覽器自己跑沒接模型的版本。 */
+  /** 沒有設定 OpenAI 金鑰時是 undefined：/chat 只回一個 fallback 事件，瀏覽器自己跑沒接模型的版本。 */
   model?: ModelClient;
   adminToken?: string;
   /** 簽對話狀態用的金鑰（secret STATE_KEY）。沒有設定就不接模型：沒辦法分辨狀態是不是自己發出去的。 */
@@ -53,6 +54,8 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
   async fetch(request: Request, env: E, ctx?: Background): Promise<Response> {
     const services = servicesOf(env);
     const { config, ledger } = services;
+    // 設定不合格（R2）：下面兩條路都關起來，不是放寬
+    const isReady = configProblems({ ...services, allowedOrigins: config.allowedOrigins }).length === 0;
     const url = new URL(request.url);
     const origin = request.headers.get('origin') ?? '';
     const allowed = !!origin && config.allowedOrigins.includes(origin.replace(/\/+$/, ''));
@@ -62,7 +65,7 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
 
     if (url.pathname === '/admin/faq' && request.method === 'GET') {
       const given = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? '';
-      if (!services.adminToken || !given || !(await sameToken(given, services.adminToken)))
+      if (!isReady || !services.adminToken || !given || !(await sameToken(given, services.adminToken)))
         return json(401, { error: 'unauthorized' });
       return json(200, { items: await ledger.faq() });
     }
@@ -107,7 +110,7 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
     const { emit } = events;
     const turn = (async () => {
       try {
-        if (!model || !stateKey) return emit({ type: 'fallback', reason: 'unconfigured' });
+        if (!isReady || !model || !stateKey) return emit({ type: 'fallback', reason: 'unconfigured' });
         const trusted = await trustedInput(input, stateKey, nowMs, MAX_MODEL_CALLS);
         // 狀態的簽章對不上，這一次又只是在回覆確認：不接，瀏覽器用自己的狀態在本地接續。
         // 沒簽、偽造、過期對外都是同一個原因，不告訴呼叫的人是哪一種

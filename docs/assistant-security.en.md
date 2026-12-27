@@ -35,7 +35,7 @@ Status: **Done** is implemented and tested; **To do** is assigned; **Settings** 
 | #   | Requirement                                                                                                                                                                                                                                                                    | Status |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | R1  | Keys live only in Worker secrets. They never appear in the repository, `wrangler.toml`, build output, the browser, or any response or event.                                                                                                                                   | Done   |
-| R2  | Bad configuration turns the model off; it never loosens anything. If `ALLOWED_ORIGIN` is empty, is `*` or is not https (localhost excepted), or `ADMIN_TOKEN` or `STATE_KEY` is shorter than 32 characters, `/chat` answers only with `fallback` and `/admin/faq` answers 401. | To do  |
+| R2  | Bad configuration turns the model off; it never loosens anything. If `ALLOWED_ORIGIN` is empty, is `*` or is not https (localhost excepted), or `ADMIN_TOKEN` or `STATE_KEY` is shorter than 32 characters, `/chat` answers only with `fallback` and `/admin/faq` answers 401. | Done   |
 
 ### Input
 

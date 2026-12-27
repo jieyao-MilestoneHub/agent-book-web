@@ -22,6 +22,7 @@
 | `src/trust.ts`     | 簽章對不上時，瀏覽器送來的狀態哪些留、哪些丟                                         |
 | `src/faq.ts`       | 記錄之前遮掉信箱、電話、長數字                                                       |
 | `src/validate.ts`  | 瀏覽器送來的內容照白名單逐欄檢查                                                     |
+| `src/readiness.ts` | 設定合不合格：來源清單、兩把金鑰的長度                                               |
 | `src/config.ts`    | 讀 `wrangler.toml` 的設定；各種上限也在這裡                                          |
 | `src/cf.d.ts`      | 用到的 Cloudflare 型別，照文件手寫（不安裝型別套件）                                 |
 
@@ -53,7 +54,9 @@ npx wrangler login     # 開瀏覽器登入 Cloudflare
    npx wrangler secret put STATE_KEY
    ```
 
-   `ADMIN_TOKEN` 和 `STATE_KEY` 各自產生一串夠長的亂數，例如 `openssl rand -hex 32`，兩把不要用同一串。`STATE_KEY` 用來替對話狀態簽章（見下面「對話狀態的簽章」）。`OPENAI_API_KEY` 或 `STATE_KEY` 沒有設定時，Worker 不會呼叫模型，網站自動用沒接模型的版本。
+   `ADMIN_TOKEN` 和 `STATE_KEY` 各自產生一串夠長的亂數，例如 `openssl rand -hex 32`，兩把不要用同一串。`STATE_KEY` 用來替對話狀態簽章（見下面「對話狀態的簽章」）。`OPENAI_API_KEY` 沒有設定時，Worker 不會呼叫模型，網站自動用沒接模型的版本。
+
+   設定不合格也一樣不呼叫模型（`src/readiness.ts`）：`ADMIN_TOKEN` 或 `STATE_KEY` 短於 32 個字，或 `ALLOWED_ORIGIN` 是空的、有 `*`、有不是 https 的網站（`http://localhost` 加埠號除外）。這時 `/chat` 只回 `fallback`，`/admin/faq` 回 401。
 
 4. 讓網站連到它：建置網站時設定環境變數 `PUBLIC_ASSISTANT_API` 為第 2 步的網址，重新建置、部署網站。
 

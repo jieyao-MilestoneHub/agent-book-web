@@ -78,13 +78,15 @@ export interface SetupOptions {
   /** null 是沒有設定簽章金鑰的 Worker。 */
   stateKey?: string | null;
   wrapLedger?: (ledger: Ledger) => Ledger;
+  /** wrangler.toml 的 ALLOWED_ORIGIN；沒給就是測試的網站加上本機。 */
+  allowedOrigin?: string;
   env?: Env;
 }
 
 export const setup = (options: SetupOptions = {}) => {
   const config = configOf({
     ...options.env,
-    ALLOWED_ORIGIN: `${ORIGIN}, http://localhost:4321`,
+    ALLOWED_ORIGIN: options.allowedOrigin ?? `${ORIGIN}, http://localhost:4321`,
     DAILY_BUDGET_USD: String(options.capUsd ?? 1),
     RATE_PER_MINUTE: String(options.ratePerMinute ?? 100),
   });
