@@ -195,6 +195,14 @@
 .at__cost {
   font-weight: 700;
 }
+/* 窄螢幕：標籤和數字之間、花費和秒數之間的間距收一半。寬 360px 時這一行原本只剩 1px，
+   同一個字型在不同系統畫出來差一兩個像素，第一顆標籤的文件名就會被截掉 */
+@media (max-width: 40rem) {
+  .at__row,
+  .at__nums {
+    gap: var(--space-2xs);
+  }
+}
 /* 進行中：這一行讓給「現在走到哪一步」，標籤縮到剩第一顆 */
 .at:is([data-at-state='running'], [data-at-state='waiting']) .at__nums {
   flex: 1 1 auto;
