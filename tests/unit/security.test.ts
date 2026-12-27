@@ -15,7 +15,7 @@ import {
   MAX_OUTPUT_TOKENS,
 } from '../../worker/src/config';
 import { MAX_FAQ_ROWS, MAX_QUESTION_CHARS } from '../../worker/src/faq';
-import { localLedger, RESERVATION_TTL_MS } from '../../worker/src/ledger';
+import { RESERVATION_TTL_MS } from '../../worker/src/ledger';
 import { SITE_REQUESTS_PER_MINUTE, TURNS_PER_IP_PER_DAY } from '../../worker/src/rate';
 import { MIN_SECRET_CHARS } from '../../worker/src/readiness';
 import { OPENAI_URL, requestBody } from '../../worker/src/openai';
@@ -23,11 +23,14 @@ import { budgeted } from '../../worker/src/pipeline';
 import { initialState } from '../../src/lib/assistant/state';
 import { entryJson, say, scripted, turnInput } from './assistant/helpers';
 import {
+  ADMIN_TOKEN,
+  CLIENT_IP,
   failingModel,
   forgeScratch,
   ledgerWith,
   pendingFromOwnMachine,
   setup,
+  shippingModel,
   signedByWorker,
   type SetupOptions,
 } from './worker/helpers';
@@ -155,16 +158,11 @@ describe('R4、R7、R8 上限只能更嚴，不能放寬', () => {
       { stateKey: 's'.repeat(31) },
     ];
     for (const options of bad) {
-      const model = scripted({
-        entry: [say(entryJson('小晴', '運費怎麼算？'))],
-        agent: [say('滿 NT$990 免運。')],
-      });
-      const { request, chatInit } = setup({ ...options, model });
-      // 來源是萬用字元時，隨便一個網站來呼叫也不會接模型
-      const origin = { origin: 'https://agentmap.example' };
-      await (await request('/chat', chatInit(turnInput('運費多少？'), origin))).text();
+      const model = shippingModel();
+      const { request, post } = setup({ ...options, model });
+      await post(turnInput('運費多少？'));
       expect(model.requests).toEqual([]);
-      const admin = await request('/admin/faq', { headers: { authorization: `Bearer ${'a'.repeat(32)}` } });
+      const admin = await request('/admin/faq', { headers: { authorization: `Bearer ${ADMIN_TOKEN}` } });
       expect(admin.status).toBe(401);
     }
   });
@@ -225,9 +223,8 @@ describe('R4、R7、R8 上限只能更嚴，不能放寬', () => {
     // 完整的攻擊測試在 tests/unit/worker/attack-rate.test.ts
     expect(TURNS_PER_IP_PER_DAY).toBeLessThanOrEqual(40);
     expect(SITE_REQUESTS_PER_MINUTE).toBeLessThanOrEqual(60);
-    const { core, clock } = ledgerWith({ ratePerMinute: 10 });
-    const ledger = localLedger(core);
-    const ip = '203.0.113.7';
+    const { ledger, clock } = ledgerWith({ ratePerMinute: 10 });
+    const ip = CLIENT_IP;
     const perMinute = [];
     for (let i = 0; i < 11; i += 1) perMinute.push(await ledger.allow(ip));
     expect(perMinute.filter(Boolean)).toHaveLength(10);

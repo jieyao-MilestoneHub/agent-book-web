@@ -10,10 +10,29 @@
  * 讀起來跟 types.ts 的型別一一對應。
  */
 import { ORDERS, WRITE_TOOLS } from '../../src/lib/assistant/shop';
-import type { AssistantLocale, ConversationState, TurnInput } from '../../src/lib/assistant/types';
+import type { Scratch } from '../../src/lib/assistant/graph';
+import type {
+  AnswerAction,
+  AssistantLocale,
+  BackofficeState,
+  ChatMessage,
+  ConversationState,
+  ModelMessage,
+  Paper,
+  Passage,
+  PendingConfirm,
+  Ticket,
+  ToolCall,
+  TurnInput,
+  TurnTotals,
+} from '../../src/lib/assistant/types';
 import { MAX_MESSAGE_CHARS, MAX_MODEL_CALLS, MAX_OUTPUT_TOKENS } from './config';
 
 type Check = (value: unknown) => boolean;
+/** T 裡選填的欄位名稱、必填的欄位名稱。 */
+type OptionalKeys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? K : never }[keyof T] & string;
+type RequiredKeys<T> = Exclude<keyof T, OptionalKeys<T>> & string;
+type Confirm = NonNullable<TurnInput['confirm']>;
 
 /** 一個輸出 token 最多算幾個字元。常見的是中文 1 個、英文 4 個；取 8 讓模型正常寫出來的回答一定放得進去。 */
 const CHARS_PER_TOKEN = 8;
@@ -51,7 +70,7 @@ const str =
 const int =
   (min: number, max: number): Check =>
   (v) =>
-    Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+    typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 /** 不是負數的有限數字（毫秒、金額、分數）。 */
 const amount: Check = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const bool: Check = (v) => typeof v === 'boolean';
@@ -75,9 +94,16 @@ const dict =
     isObject(v) &&
     Object.keys(v).length <= maxKeys &&
     Object.entries(v).every(([k, one]) => key(k) && value(one));
-/** 欄位固定的物件：必填的都要有，選填的可以沒有，沒列出來的欄位一律拒收。 */
-const shape =
-  (required: Record<string, Check>, optional: Record<string, Check> = {}): Check =>
+/**
+ * 欄位固定的物件：必填的都要有，選填的可以沒有，沒列出來的欄位一律拒收。
+ * T 是它對應的型別：型別多一個欄位、少一個欄位、必填改成選填，這裡沒有跟著改就編譯不過。
+ */
+const shape = <T>(
+  required: Record<RequiredKeys<T>, Check>,
+  ...[optional]: [OptionalKeys<T>] extends [never] ? [] : [Record<OptionalKeys<T>, Check>]
+): Check => fields(required, optional ?? {});
+const fields =
+  (required: Record<string, Check>, optional: Record<string, Check>): Check =>
   (v) =>
     isObject(v) &&
     Object.keys(required).every((k) => Object.hasOwn(v, k) && required[k]?.(v[k])) &&
@@ -88,7 +114,8 @@ const shape =
 /** 內容不固定的物件（模型寫的工具參數）：只限制序列化之後的大小。 */
 const smallObject: Check = (v) => isObject(v) && JSON.stringify(v).length <= MAX_ARGS_CHARS;
 
-const LOCALES: readonly AssistantLocale[] = ['zh-hant', 'zh-hans', 'en'];
+/** 寫成物件，少列一個語系就編譯不過。 */
+const LOCALES = Object.keys({ 'zh-hant': 1, 'zh-hans': 1, en: 1 } satisfies Record<AssistantLocale, 1>);
 const role = oneOf('shop', 'guide');
 const name = str(MAX_NAME_CHARS);
 const text = str(MAX_TEXT_CHARS);
@@ -118,7 +145,7 @@ const idempotencyKey = str(
 );
 const email = str(100, /^(?:[\w.+-]+@[\w-]+(?:\.[\w-]+)+)?$/);
 
-const ticket = shape(
+const ticket = shape<Ticket>(
   {
     單號: ticketNo,
     類型: oneOf('退貨', '換貨'),
@@ -129,31 +156,37 @@ const ticket = shape(
   },
   { 換成: size },
 );
-const backoffice = shape({
+const backoffice = shape<BackofficeState>({
   today: isoDate,
   tickets: list(ticket, MAX_BACKOFFICE_ITEMS),
   stock: dict(stockKey, int(0, 1000), MAX_BACKOFFICE_ITEMS),
-  emails: list(shape({ 單號: ticketNo, 收件人: email }), MAX_BACKOFFICE_ITEMS),
+  emails: list(
+    shape<BackofficeState['emails'][number]>({ 單號: ticketNo, 收件人: email }),
+    MAX_BACKOFFICE_ITEMS,
+  ),
   keys: dict(idempotencyKey, text, MAX_BACKOFFICE_ITEMS),
 });
 
 // ---------- 等確認時交給瀏覽器保管的進度（graph.ts 的 Scratch） ----------
-const toolCall = shape({ id: name, name, args: smallObject });
-const writeCall = shape({ id: name, name: oneOf(...WRITE_TOOLS), args: smallObject });
-const modelMessage = shape(
+const toolCall = shape<ToolCall>({ id: name, name, args: smallObject });
+const writeCall = shape<ToolCall>({ id: name, name: oneOf(...WRITE_TOOLS), args: smallObject });
+const modelMessage = shape<ModelMessage>(
   { role: oneOf('user', 'assistant', 'tool'), content: text },
   { toolCalls: list(toolCall, MAX_TURN_ITEMS), toolCallId: name },
 );
-const passage = shape({ name, text, rank: int(1, 1000), score: amount, kb: oneOf('shop', 'site') }, { lang });
-const paper = shape({ kind: oneOf('doc', 'tool'), title: name, text }, { lang });
-const totals = shape({
+const passage = shape<Passage>(
+  { name, text, rank: int(1, 1000), score: amount, kb: oneOf('shop', 'site') },
+  { lang },
+);
+const paper = shape<Paper>({ kind: oneOf('doc', 'tool'), title: name, text }, { lang });
+const totals = shape<TurnTotals>({
   modelCalls: count,
   inputTokens: count,
   outputTokens: count,
   costUsd: amount,
   ms: amount,
 });
-const scratch = shape({
+const scratch = shape<Scratch>({
   v: oneOf(1),
   route: oneOf('shop', 'guide', 'none'),
   question: text,
@@ -162,7 +195,10 @@ const scratch = shape({
   fails: dict(name, count, MAX_TURN_ITEMS),
   calls: list(tuple(name, smallObject, text), MAX_TURN_ITEMS),
   created: list(name, MAX_TURN_ITEMS),
-  actions: list(shape({ type: oneOf('open-station'), num: int(0, MAX_STATION) }), MAX_TURN_ITEMS),
+  actions: list(
+    shape<AnswerAction>({ type: oneOf('open-station'), num: int(0, MAX_STATION) }),
+    MAX_TURN_ITEMS,
+  ),
   papers: list(paper, MAX_TURN_ITEMS),
   modelCalls: int(0, MAX_MODEL_CALLS),
   seq: count,
@@ -171,7 +207,7 @@ const scratch = shape({
   stepTurn: count,
   waitFrom: amount,
 });
-const pending = shape({
+const pending = shape<PendingConfirm>({
   id: str(40, /^confirm_\d{1,7}-\d{1,7}$/),
   calls: list(writeCall, MAX_TURN_ITEMS),
   scratch,
@@ -179,10 +215,10 @@ const pending = shape({
 
 // ---------- 對話狀態與一輪的輸入 ----------
 /** 讀者的一則跟這一輪的訊息同一個字數上限；小晴的一則是模型寫的回答。 */
-const chatMessage: Check = (v) =>
-  shape({ from: oneOf('reader'), text: str(MAX_MESSAGE_CHARS) }, { role })(v) ||
-  shape({ from: oneOf('assistant'), text }, { role })(v);
-const state = shape(
+const readerMessage = shape<ChatMessage>({ from: oneOf('reader'), text: str(MAX_MESSAGE_CHARS) }, { role });
+const assistantMessage = shape<ChatMessage>({ from: oneOf('assistant'), text }, { role });
+const chatMessage: Check = (v) => readerMessage(v) || assistantMessage(v);
+const state = shape<ConversationState>(
   { v: oneOf(1), role, messages: list(chatMessage, MAX_MESSAGES), backoffice, turn: count },
   {
     summary: str(MAX_SUMMARY_CHARS),
@@ -192,14 +228,14 @@ const state = shape(
     sig: str(100),
   },
 );
-const confirm = shape({ id: str(40), approved: bool });
+const confirm = shape<Confirm>({ id: str(40), approved: bool });
 const doneStations = list(int(0, MAX_STATION), MAX_DONE_STATIONS);
 const TOP_LEVEL = new Set(['locale', 'message', 'confirm', 'state', 'doneStations']);
 
 // 驗過之後才有型別（docs/code-style.md 四之 2）
 const isLocale = (v: unknown): v is AssistantLocale => oneOf(...LOCALES)(v);
 const isState = (v: unknown): v is ConversationState => state(v);
-const isConfirm = (v: unknown): v is NonNullable<TurnInput['confirm']> => confirm(v);
+const isConfirm = (v: unknown): v is Confirm => confirm(v);
 const isDoneStations = (v: unknown): v is number[] => doneStations(v);
 
 /** 檢查瀏覽器送來的內容是不是一輪的輸入。回字串就是錯在哪裡（固定的代碼，不帶內容）。 */

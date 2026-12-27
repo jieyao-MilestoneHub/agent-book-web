@@ -17,9 +17,17 @@ import {
   type RateStore,
 } from '../../../worker/src/rate';
 import { turnInput } from '../assistant/helpers';
-import { NOON, RETURN_ASK, returnModel, setup, shippingModel } from './helpers';
+import {
+  NOON,
+  pendingFromOwnMachine,
+  RETURN_ASK,
+  returnModel,
+  setup,
+  shippingModel,
+  CLIENT_IP,
+} from './helpers';
 
-const IP = '203.0.113.7';
+const IP = CLIENT_IP;
 const OTHER_IP = '198.51.100.9';
 const DAY_MS = 24 * 3600_000;
 const ipOf = (i: number): string => `192.0.2.${i}`;
@@ -192,6 +200,17 @@ describe('Worker 的 /chat', () => {
     await unconfigured.post(turnInput('運費多少？'));
     const saved = unconfigured.store.dailySalt() ?? { salt: '' };
     expect(unconfigured.store.turns(await ipKey(IP, saved.salt))).toBe(0);
+  });
+
+  it('簽章對不上的確認（Worker 不接）不佔每天的名額', async () => {
+    const model = returnModel();
+    const { post, store } = setup({ model });
+    const forged = await pendingFromOwnMachine();
+    const run = await post(turnInput('', forged, { confirm: { id: forged.pending.id, approved: true } }));
+    expect(run.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
+    expect(model.requests).toEqual([]);
+    const { salt } = store.dailySalt() ?? { salt: '' };
+    expect(store.turns(await ipKey(IP, salt))).toBe(0);
   });
 
   it('回覆確認的那一次也算一輪：簽過的等確認重送不能不計數', async () => {

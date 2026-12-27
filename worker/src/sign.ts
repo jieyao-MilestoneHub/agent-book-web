@@ -26,8 +26,9 @@ export const canonicalJson = (value: unknown): string => {
   return JSON.stringify(value) ?? 'null';
 };
 
-const hmacKey = (stateKey: string, usage: 'sign' | 'verify'): Promise<CryptoKey> =>
-  crypto.subtle.importKey('raw', encoder.encode(stateKey), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
+/** HMAC-SHA256 的金鑰。限流的每日鹽（rate.ts）也用它。 */
+export const hmacKey = (secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> =>
+  crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
 
 /** 簽的內容：到期時間加上去掉簽章欄位的狀態。 */
 const payload = (state: ConversationState, expiresAtMs: number): Uint8Array<ArrayBuffer> => {

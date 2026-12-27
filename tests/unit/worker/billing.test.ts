@@ -5,20 +5,12 @@
  * 照設定的單價算會少記，上限就守不住。
  */
 import { describe, expect, it } from 'vitest';
-import { costOf, GPT_5_5_PRICING, type Pricing } from '../../../src/lib/assistant/pricing';
+import { costOf, GPT_5_5_PRICING } from '../../../src/lib/assistant/pricing';
 import { pricingFor } from '../../../worker/src/billing';
 import { configOf } from '../../../worker/src/config';
 import { entryJson, MODEL, say, scripted, turnInput, USAGE } from '../assistant/helpers';
-import { setup, SHIPPING_REPLY } from './helpers';
+import { setup, SHIPPING_REPLY, CHECKS_ENV, MINI, MINI_PRICING } from './helpers';
 
-const MINI = 'gpt-5.4-mini-2026-03-17';
-const MINI_PRICING: Pricing = { inputPerM: 0.75, cachedInputPerM: 0.075, outputPerM: 4.5 };
-const CHECKS_ENV = {
-  OPENAI_MODEL_CHECKS: MINI,
-  PRICE_CHECKS_INPUT_PER_M: '0.75',
-  PRICE_CHECKS_CACHED_INPUT_PER_M: '0.075',
-  PRICE_CHECKS_OUTPUT_PER_M: '4.5',
-};
 const MAIN_USD = costOf(USAGE, GPT_5_5_PRICING);
 const MINI_USD = costOf(USAGE, MINI_PRICING);
 

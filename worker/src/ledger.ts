@@ -90,14 +90,11 @@ export class LedgerCore {
       now?: () => number;
       /** 產生預留的編號。要猜不到、重啟後也不會重複，不然一次結算可能退到別人的預留。 */
       newId?: () => string;
-      /** 產生限流用的每日鹽（rate.ts）。 */
-      newSalt?: () => string;
     },
   ) {
     this.rate = new RateLimiter(store, {
       perIpPerMinute: options.ratePerMinute,
       ...(options.now ? { now: options.now } : {}),
-      ...(options.newSalt ? { newSalt: options.newSalt } : {}),
     });
   }
 

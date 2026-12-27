@@ -52,6 +52,9 @@ import {
   shippingModel,
   ADMIN_TOKEN,
   signedByWorker,
+  CHECKS_ENV,
+  MINI,
+  MINI_PRICING,
 } from './helpers';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -730,14 +733,6 @@ describe('請求大小的上限', () => {
 });
 
 describe('入口與出口檢查用另一個模型', () => {
-  const MINI = 'gpt-5.4-mini-2026-03-17';
-  const MINI_PRICING = { inputPerM: 0.75, cachedInputPerM: 0.075, outputPerM: 4.5 };
-  const CHECKS_ENV = {
-    OPENAI_MODEL_CHECKS: MINI,
-    PRICE_CHECKS_INPUT_PER_M: '0.75',
-    PRICE_CHECKS_CACHED_INPUT_PER_M: '0.075',
-    PRICE_CHECKS_OUTPUT_PER_M: '4.5',
-  };
   const MINI_USD = costOf(USAGE, MINI_PRICING);
   const mini = (text: string): ModelResponse => ({ ...say(text), model: MINI });
   const mixedModel = () =>

@@ -172,8 +172,8 @@ export class Trace {
   }
 }
 
-/** 等讀者按確認時交給瀏覽器保管的進度。 */
-interface Scratch {
+/** 等讀者按確認時交給瀏覽器保管的進度。Worker 照這個型別逐欄驗證（worker/src/validate.ts）。 */
+export interface Scratch {
   v: 1;
   route: Route;
   question: string;

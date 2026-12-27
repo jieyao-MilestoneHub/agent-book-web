@@ -10,7 +10,7 @@
  * （admitRequest、admitTurn）：先拿今天的鹽，算出鍵，再回來計數。
  */
 import { taipeiDay } from './day';
-import { toHex } from './sign';
+import { hmacKey, toHex } from './sign';
 
 /** 全站一分鐘最多幾次請求。 */
 export const SITE_REQUESTS_PER_MINUTE = 60;
@@ -40,7 +40,6 @@ export interface RateStore {
 export interface RateOptions {
   perIpPerMinute: number;
   sitePerMinute?: number;
-  turnsPerIpPerDay?: number;
   now?: () => number;
   /** 產生新的鹽。要猜不到：猜得到鹽的人可以從鍵試出 IP。 */
   newSalt?: () => string;
@@ -100,24 +99,15 @@ export class RateLimiter {
    */
   startTurn(key: string, saltDay: string): boolean {
     if (saltDay !== this.saltOfToday().day) return false;
-    if (this.store.turns(key) >= (this.options.turnsPerIpPerDay ?? TURNS_PER_IP_PER_DAY)) return false;
+    if (this.store.turns(key) >= TURNS_PER_IP_PER_DAY) return false;
     this.store.addTurn(key);
     return true;
   }
 }
 
 /** 一個 IP 今天的鍵：HMAC-SHA256(IP, 當天的鹽)，十六進位。 */
-export const ipKey = async (ip: string, salt: string): Promise<string> => {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(salt),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  return toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(ip)));
-};
+export const ipKey = async (ip: string, salt: string): Promise<string> =>
+  toHex(await crypto.subtle.sign('HMAC', await hmacKey(salt, 'sign'), new TextEncoder().encode(ip)));
 
 /** 這個 IP 這一分鐘還能不能再來一次。 */
 export const admitRequest = async (limiter: RateLimiter, ip: string): Promise<boolean> =>

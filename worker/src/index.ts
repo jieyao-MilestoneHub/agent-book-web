@@ -3,7 +3,7 @@
  * 模型、帳本、設定都從外面注入：正式環境在 entry.ts 接 OpenAI 和 Durable Object，測試接假的。
  */
 import type { ModelClient } from '../../src/lib/assistant/types';
-import { MAX_BODY_BYTES, MAX_MODEL_CALLS, type Config } from './config';
+import { MAX_BODY_BYTES, type Config } from './config';
 import type { Ledger } from './ledger';
 import { runChat } from './pipeline';
 import { configProblems } from './readiness';
@@ -89,26 +89,27 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
     if (typeof input === 'string') return json(400, { error: input }, cors);
 
     const { model, stateKey } = services;
-    const canRunModel = isReady && !!model && !!stateKey;
-    // 每天的輪數只在真的要啟動模型時才算：格式不對（400）和沒接模型的不佔名額
-    if (canRunModel && !(await ledger.startTurn(ip))) return json(429, { error: 'rate-limited' }, cors);
+    // 能不能接模型只在這裡判斷一次：設定合格，而且金鑰都有
+    const live = isReady && model && stateKey ? { model, stateKey } : undefined;
     const nowMs = (services.clock ?? Date.now)();
+    const trusted = live && (await trustedInput(input, live.stateKey, nowMs));
+    // 每天的輪數在這一次確定會交給流程之後才算：格式不對（400）、沒接模型、簽章對不上的確認都不佔名額。
+    // 回覆確認也算一輪，不然簽過的「等確認」可以一直重送
+    if (trusted && !(await ledger.startTurn(ip))) return json(429, { error: 'rate-limited' }, cors);
     const events = openEventStream();
     const { emit } = events;
     const turn = (async () => {
       try {
-        if (!isReady || !model || !stateKey) return emit({ type: 'fallback', reason: 'unconfigured' });
-        const trusted = await trustedInput(input, stateKey, nowMs, MAX_MODEL_CALLS);
+        if (!live) return emit({ type: 'fallback', reason: 'unconfigured' });
         // 狀態的簽章對不上，這一次又只是在回覆確認：不接，瀏覽器用自己的狀態在本地接續。
         // 沒簽、偽造、過期對外都是同一個原因，不告訴呼叫的人是哪一種
         if (!trusted) return emit({ type: 'fallback', reason: 'unsigned' });
         await runChat(
           trusted.input,
           {
-            model,
+            ...live,
             ledger,
             config,
-            stateKey,
             // 連線中止或讀者不再讀回應，後面的步驟就不做了；進行中的那一次模型呼叫照樣回來結算
             signal: AbortSignal.any([request.signal, events.signal]),
             ...(services.now ? { now: services.now } : {}),

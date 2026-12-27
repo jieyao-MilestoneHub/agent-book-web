@@ -20,20 +20,6 @@ export const withoutUntrusted = (state: ConversationState): ConversationState =>
   turn: state.turn,
 });
 
-/**
- * 等確認時留在狀態裡的模型呼叫次數：不是 0 到上限之間的整數，就當成已經用完。
- * 簽章有效的狀態是 Worker 自己寫的，照理不會走到這裡；這是金鑰外流時的最後一層。
- */
-const clampModelCalls = (state: ConversationState, maxModelCalls: number): ConversationState => {
-  const scratch = state.pending?.scratch;
-  if (!state.pending || !scratch || typeof scratch !== 'object') return state;
-  const { modelCalls } = scratch as { modelCalls?: unknown };
-  const valid =
-    Number.isInteger(modelCalls) && (modelCalls as number) >= 0 && (modelCalls as number) <= maxModelCalls;
-  if (valid) return state;
-  return { ...state, pending: { ...state.pending, scratch: { ...scratch, modelCalls: maxModelCalls } } };
-};
-
 /** 這一輪真正要用的輸入。 */
 export interface Trusted {
   input: TurnInput;
@@ -50,10 +36,8 @@ export const trustedInput = async (
   input: TurnInput,
   stateKey: string,
   nowMs: number,
-  maxModelCalls: number,
 ): Promise<Trusted | undefined> => {
-  if (await isStateTrusted(input.state, stateKey, nowMs))
-    return { input: { ...input, state: clampModelCalls(input.state, maxModelCalls) }, restarted: false };
+  if (await isStateTrusted(input.state, stateKey, nowMs)) return { input, restarted: false };
   if (!input.message.trim()) return undefined;
   // 有文字：連同對不上的確認一起丟掉，只留這一句
   const { confirm: _confirm, ...rest } = input;

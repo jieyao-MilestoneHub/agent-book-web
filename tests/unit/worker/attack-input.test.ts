@@ -16,6 +16,7 @@ import {
   MAX_TEXT_CHARS,
   parseInput,
 } from '../../../worker/src/validate';
+import { DEMO_ORDER } from '../../../src/lib/assistant/state';
 import { offline, turnInput } from '../assistant/helpers';
 import { pendingFromOwnMachine, RETURN_ASK, returnModel, setup, shippingModel } from './helpers';
 
@@ -183,6 +184,16 @@ describe('正常的狀態都通過', () => {
       accepted({ ...next(done.state), locale });
     },
   );
+
+  it('換貨單（多一個「換成」欄位、庫存少一雙）也通過', async () => {
+    const paused = await offline(turnInput(`我想把 ${DEMO_ORDER} 的鞋子換成 25 號`));
+    const id = paused.state?.pending?.id ?? '';
+    const approve = turnInput('', paused.state, { confirm: { id, approved: true } });
+    accepted(approve);
+    const done = await offline(approve);
+    expect(done.state?.backoffice.tickets.some((t) => t.類型 === '換貨')).toBe(true);
+    accepted(next(done.state));
+  });
 
   it('Worker 自己發的狀態：一般的一輪、停在等確認、按了確認之後', async () => {
     const { post } = setup({ model: returnModel() });
