@@ -1,6 +1,6 @@
 /**
  * 標題列第二行的字：這一輪有沒有接模型。接了就寫出是哪一個模型，沒接就寫出為什麼退回固定規則。
- * 只算文字，不碰畫面；畫面由 assistant-panel.ts 的 showMode() 更新。
+ * 只算文字，不碰畫面；畫面由 head.ts 更新。
  */
 import type { FallbackReason, Mode } from '../../lib/assistant/types';
 import { fill, type Strings } from './strings';

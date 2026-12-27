@@ -135,6 +135,27 @@ test.describe('後端回假串流', () => {
     await expect(panel(page).locator('.aq-restarted')).toBeInViewport();
   });
 
+  test('重新開始：先前是導覽在回答，後端從頭開始由小晴回答時，標題列跟著換，那一輪上方也寫一次', async ({
+    page,
+  }) => {
+    // 第一句後端連不上，瀏覽器裡的固定規則把它分給導覽；第二句後端從頭開始，範例串流裡沒有換角色的事件
+    await backend(page, ['down', restartedStream()]);
+    await visit(page, withApi());
+    await openByLauncher(page);
+    await send(page, '這本書在講什麼？');
+    await expect(page.locator(SEL.role)).toHaveAttribute('data-role', 'guide');
+    await send(page, '運費多少？');
+    const turns = panel(page).locator('.aq-turn');
+    await expect(page.locator(SEL.role)).toHaveAttribute('data-role', 'shop');
+    await expect(turns.nth(1).locator('.aq-rolechange')).toHaveCount(1);
+
+    // 換頁還原後一樣：標題列是小晴，兩輪各寫一次換成誰
+    await visit(page, withApi('/stations/02/'), true);
+    await openByLauncher(page);
+    await expect(page.locator(SEL.role)).toHaveAttribute('data-role', 'shop');
+    await expect(panel(page).locator('.aq-rolechange')).toHaveCount(2);
+  });
+
   // ---- 退回的原因 ----
 
   const UNSIGNED = { type: 'fallback', reason: 'unsigned' } as const;

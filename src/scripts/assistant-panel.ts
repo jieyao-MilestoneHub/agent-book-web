@@ -8,7 +8,8 @@
 import { SEL, type CreatePanel, type TraceView } from '../lib/assistant/contract';
 import { DEMO_ORDER, MEMBER } from '../lib/assistant/state';
 import type { AssistantEvent, ConversationState, Role } from '../lib/assistant/types';
-import { modeLine, type ModeNow } from './assistant-ui/mode';
+import { createHead } from './assistant-ui/head';
+import type { ModeNow } from './assistant-ui/mode';
 import { answerNodes, confirmBox, icon, sourceNote, type RenderContext } from './assistant-ui/render';
 import { replay } from './assistant-ui/restore';
 import { loadSaved, save, type SavedTurn } from './assistant-ui/store';
@@ -46,9 +47,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
   const mode: ModeNow = { mode: null };
 
   // ---- 骨架 ----
-  const roleEl = h('p', { class: 'aq-role', 'data-assistant-role': '' });
-  // 還不知道有沒有接模型時不顯示；第一輪開始才寫
-  const modeEl = h('p', { class: 'aq-mode', 'data-assistant-mode': '', hidden: true });
+  const head = createHead(s);
   const closeBtn = h(
     'button',
     { type: 'button', class: 'aq-close', 'data-assistant-close': '', 'aria-label': s.close },
@@ -123,7 +122,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
       { class: 'aq-head' },
       // 視窗的名稱給螢幕閱讀器；畫面上的標題就是現在回答的角色
       h('h2', { class: 'visually-hidden', id: 'aq-title' }, s.title),
-      h('div', { class: 'aq-head__main' }, roleEl, modeEl),
+      h('div', { class: 'aq-head__main' }, head.roleEl, head.modeEl),
       closeBtn,
     ),
     log,
@@ -135,16 +134,12 @@ export const createPanel: CreatePanel = async (host, deps) => {
   const launcher = $<HTMLButtonElement>(SEL.launcher, host);
 
   // ---- 標題列 ----
-  const showRole = (role: Role) => {
-    roleEl.dataset.role = role;
-    roleEl.replaceChildren(icon(role), s.roles[role]);
+  /** 標題列寫現在是誰在回答。跟原本的不一樣、又知道是哪一輪（view）時，在那一則回答上方再寫一次。 */
+  const showRole = (role: Role, view?: TurnView) => {
+    if (head.showRole(role))
+      view?.article.before(h('p', { class: 'aq-rolechange' }, icon(role), s.roleChange[role]));
   };
-  const showMode = () => {
-    if (!mode.mode) return;
-    modeEl.hidden = false;
-    modeEl.dataset.mode = mode.mode;
-    modeEl.textContent = modeLine(s, mode);
-  };
+  const showMode = () => head.showMode(mode);
 
   /** 送出鈕、建議問題、說明文字跟著現在的狀態走。 */
   const sync = () => {
@@ -215,12 +210,12 @@ export const createPanel: CreatePanel = async (host, deps) => {
         showMode();
         break;
       case 'role':
-        showRole(event.role);
-        // 角色只在換人的這一則回答上方再寫一次
-        view.article.before(h('p', { class: 'aq-rolechange' }, icon(event.role), s.roleChange[event.role]));
+        showRole(event.role, view);
         break;
       case 'state':
         state = event.state;
+        // 後端把這一句當成新對話時，角色回到開場的那一個，不一定有 role 事件：標題跟著狀態走
+        showRole(state.role, view);
         break;
       case 'answer':
         view.article.dataset.source = event.answer.source;
@@ -295,6 +290,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
   };
 
   // ---- 還原換頁前的對話 ----
+  showRole(deps.initialState().role);
   const views = replay(turns, mount, (view, event) => apply(view, event, false));
   let last: TurnView | null = views?.[views.length - 1] ?? null;
   if (!views) {
@@ -303,7 +299,7 @@ export const createPanel: CreatePanel = async (host, deps) => {
     state = deps.initialState();
     awaiting = null;
     Object.assign(mode, { mode: null, model: undefined, reason: undefined });
-    modeEl.hidden = true;
+    showMode();
     save(state, turns);
   } else if (saved) {
     state = saved.state;
