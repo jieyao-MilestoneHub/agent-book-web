@@ -96,18 +96,15 @@ describe('POST /chat：事件順序跟契約的範例同形', () => {
     const { post, core } = setup({ model });
     const first = await post(turnInput(RETURN_ASK));
     expect(problems(first.events, 'live')).toEqual([]);
-    // 記錄步驟在入口檢查跑過的這一次、等確認之前（安全要求 R16）；契約的範例還是舊的順序，所以這裡把差別寫出來
+    // 記錄步驟在入口檢查跑過的這一次、等確認之前（安全要求 R16），契約的範例也是這個順序
     const sample = FIXTURES['return-shoes'];
-    const waitingAt = shape(sample[0] ?? []).indexOf('step:confirm/program/waiting');
-    expect(shape(first.events)).toEqual(
-      shape(sample[0] ?? []).toSpliced(waitingAt, 0, 'step:log/program/ok'),
-    );
+    expect(shape(first.events)).toEqual(shape(sample[0] ?? []));
     expect(first.state?.backoffice.tickets).toHaveLength(1);
     const id = first.state?.pending?.id ?? '';
 
     const second = await post(turnInput('', first.state, { confirm: { id, approved: true } }));
     expect(problems([...first.events, ...second.events], 'live')).toEqual([]);
-    expect(shape(second.events)).toEqual(shape(sample[1] ?? []).filter((s) => s !== 'step:log/program/ok'));
+    expect(shape(second.events)).toEqual(shape(sample[1] ?? []));
     expect(second.state?.backoffice.tickets.map((t) => t.品項)).toEqual(['外套', '鞋子']);
     expect(second.state?.pending).toBeUndefined();
     expect(second.answer).toMatchObject({ source: 'live', text: '退貨單已經建立了。' });

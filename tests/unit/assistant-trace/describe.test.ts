@@ -81,10 +81,10 @@ describe('時間線上的白話', () => {
   it('建立退貨單：工具名稱寫成讀得懂的說法，會改資料的先等確認', () => {
     expect(line(zh, step('return-shoes', '1-4'))).toBe('想下一步｜要呼叫工具：「查退換貨資格」');
     expect(line(zh, step('return-shoes', '1-5'))).toBe('執行工具｜查退換貨資格');
-    expect(line(zh, step('return-shoes', '1-7'))).toBe('請你確認｜你按了確認：「建立退貨單」');
-    expect(line(zh, step('return-shoes', '1-8'))).toBe('執行工具｜建立退貨單（這個工具會改資料）');
+    expect(line(zh, step('return-shoes', '1-8'))).toBe('請你確認｜你按了確認：「建立退貨單」');
+    expect(line(zh, step('return-shoes', '1-9'))).toBe('執行工具｜建立退貨單（這個工具會改資料）');
     const [first = []] = FIXTURES['return-shoes'];
-    const waiting = turnOf(first).steps.find((s) => s.id === '1-7')!;
+    const waiting = turnOf(first).steps.find((s) => s.id === '1-8')!;
     expect(line(zh, waiting)).toBe('請你確認｜「建立退貨單」會改資料，程式先停下來等你按確認');
     expect(statusMark(zh, waiting)).toBe('等你確認');
   });
@@ -270,7 +270,7 @@ describe('第 2 層的事實', () => {
     expect(confirm.map(nodeOf)).toEqual(confirm.map(() => 'pause'));
   });
   it('每一步的 data 欄位都列出來', () => {
-    expect(dataFacts(zh, step('return-shoes', '1-8'))).toEqual([
+    expect(dataFacts(zh, step('return-shoes', '1-9'))).toEqual([
       { label: '工具', value: 'create_return', as: 'code' },
       { label: '參數', value: '{"order_number":"QY2611110146","item":"鞋子"}', as: 'code' },
       { label: '會不會改資料', value: '會' },

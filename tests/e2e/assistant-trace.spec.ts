@@ -286,7 +286,7 @@ test.describe('第 0 層：收據列', () => {
     await trace.locator('.at__all [data-at-chip="tool"]').last().click();
     await expect(trace.locator('.at__ref .line__tag')).toHaveText(['參數', '回傳']);
     expect(await trace.locator('.at__ref .line__body').last().textContent()).toBe(
-      sectionText('return-shoes', '1-8', 'result'),
+      sectionText('return-shoes', '1-9', 'result'),
     );
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
@@ -342,9 +342,9 @@ test.describe('第 0 層：收據列', () => {
     await expect(status).toHaveText('程式停下來，等你按確認');
     await expect(time).toBeHidden();
     await trace.locator('.at__toggle').click();
-    await expect(trace.locator('[data-at-step]')).toHaveCount(7);
-    await expect(trace.locator('[data-at-step="1-7"] .at-step__mark')).toHaveText('等你確認');
-    await expect(trace.locator('[data-at-step="1-7"]')).toHaveAttribute('data-node', 'pause');
+    await expect(trace.locator('[data-at-step]')).toHaveCount(8);
+    await expect(trace.locator('[data-at-step="1-8"] .at-step__mark')).toHaveText('等你確認');
+    await expect(trace.locator('[data-at-step="1-8"]')).toHaveAttribute('data-node', 'pause');
     await expect(trace.locator('.at-total strong')).toHaveText('到目前為止');
 
     // 按下確認：同一張透視窗接著跑，過程還開著，等確認那一列換成結果
@@ -355,8 +355,8 @@ test.describe('第 0 層：收據列', () => {
     await expect(trace).toHaveAttribute('data-at-state', 'done', { timeout: 20_000 });
     await expect(status).toBeHidden();
     await expect(trace.locator('[data-at-step]')).toHaveCount(12);
-    await expect(trace.locator('[data-at-step="1-7"]')).toContainText('你按了確認：「建立退貨單」');
-    await expect(trace.locator('[data-at-step="1-7"] .at-step__mark')).toHaveCount(0);
+    await expect(trace.locator('[data-at-step="1-8"]')).toContainText('你按了確認：「建立退貨單」');
+    await expect(trace.locator('[data-at-step="1-8"] .at-step__mark')).toHaveCount(0);
     await expect(trace.locator('.at__row [data-at-total="cost"]')).toHaveText('US$0.0072');
     await expect(time).toHaveText('13.0 秒');
     await page.waitForTimeout(400);
@@ -488,7 +488,7 @@ test.describe('第 1 層：走過的路', () => {
       expect(got[i]!.barX).toBeGreaterThanOrEqual(got[i - 1]!.barX - 0.5);
     // 最久的是等讀者按確認的那 6.2 秒；軸的兩端標著 0 和整輪的秒數
     const longest = got.reduce((a, b) => (b.barW > a.barW ? b : a));
-    expect(longest.id).toBe('1-7');
+    expect(longest.id).toBe('1-8');
     await expect(trace.locator('.at-axis span')).toHaveText(['0', '13.0 秒']);
     expect(got[0]!.trackW).toBeGreaterThan(250);
   });
@@ -540,7 +540,7 @@ test.describe('第 1 層：走過的路', () => {
       return copy.textContent ?? '';
     });
     expect(outside).not.toContain('毫秒');
-    const row = await openStep(trace, '1-9');
+    const row = await openStep(trace, '1-10');
     expect((await row.locator('.at-step__body').textContent())!.match(/毫秒/g)).toHaveLength(1);
     await expect(row.locator('.at-kv')).toContainText('2.2 秒（2,210 毫秒）');
   });

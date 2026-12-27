@@ -349,10 +349,24 @@ const returnShoes: AssistantEvent[][] = [
         data: { decision: 'tools', toolCalls: [CREATE] },
       },
     },
+    // 問法只在入口檢查跑過的這一段記，而且在等確認之前：按了確認的那一段不讀瀏覽器送回來的問法（R16）
     {
       type: 'step',
       step: {
         id: '1-7',
+        turn: 1,
+        kind: 'log',
+        actor: 'program',
+        status: 'ok',
+        ms: 3,
+        sections: [sec('rule', '跟晴衣選物或這本書有關的問題，去掉個資後記下來；無關的不記。')],
+        data: { recorded: true, question: '我要退訂單裡的鞋子。' },
+      },
+    },
+    {
+      type: 'step',
+      step: {
+        id: '1-8',
         turn: 1,
         kind: 'confirm',
         actor: 'program',
@@ -379,7 +393,7 @@ const returnShoes: AssistantEvent[][] = [
     {
       type: 'step',
       step: {
-        id: '1-7',
+        id: '1-8',
         turn: 1,
         kind: 'confirm',
         actor: 'program',
@@ -392,11 +406,11 @@ const returnShoes: AssistantEvent[][] = [
         data: { calls: [CREATE], approved: true },
       },
     },
-    { type: 'step-start', id: '1-8', kind: 'tool', actor: 'program', tool: 'create_return' },
+    { type: 'step-start', id: '1-9', kind: 'tool', actor: 'program', tool: 'create_return' },
     {
       type: 'step',
       step: {
-        id: '1-8',
+        id: '1-9',
         turn: 1,
         kind: 'tool',
         actor: 'program',
@@ -410,7 +424,7 @@ const returnShoes: AssistantEvent[][] = [
     {
       type: 'step',
       step: {
-        id: '1-9',
+        id: '1-10',
         turn: 1,
         kind: 'think',
         actor: 'model',
@@ -427,7 +441,7 @@ const returnShoes: AssistantEvent[][] = [
     {
       type: 'step',
       step: {
-        id: '1-10',
+        id: '1-11',
         turn: 1,
         kind: 'exit-links',
         actor: 'program',
@@ -441,7 +455,7 @@ const returnShoes: AssistantEvent[][] = [
     {
       type: 'step',
       step: {
-        id: '1-11',
+        id: '1-12',
         turn: 1,
         kind: 'exit-promise',
         actor: 'model',
@@ -453,19 +467,6 @@ const returnShoes: AssistantEvent[][] = [
         source: { ...XQ, symbol: 'EXIT_PROMPT' },
         sections: [sec('output', '{"判斷": "放行", "理由": "回答照工具的結果說"}')],
         data: { verdict: 'pass', reason: '回答照工具的結果說' },
-      },
-    },
-    {
-      type: 'step',
-      step: {
-        id: '1-12',
-        turn: 1,
-        kind: 'log',
-        actor: 'program',
-        status: 'ok',
-        ms: 3,
-        sections: [sec('rule', '跟晴衣選物或這本書有關的問題，去掉個資後記下來；無關的不記。')],
-        data: { recorded: true, question: '我要退訂單裡的鞋子。' },
       },
     },
     {

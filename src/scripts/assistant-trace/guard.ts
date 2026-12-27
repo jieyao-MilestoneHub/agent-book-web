@@ -80,6 +80,7 @@ const isReason = among<FallbackReason>({
   unconfigured: true,
   unreachable: true,
   'rate-limited': true,
+  unsigned: true,
   error: true,
 });
 const isSectionKey = among<SectionKey>({

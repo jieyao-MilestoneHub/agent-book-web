@@ -87,7 +87,7 @@ describe('進行中、等確認、接下去', () => {
     const [first = []] = FIXTURES['return-shoes'];
     const waiting = turnOf(first);
     expect(waiting.phase).toBe('waiting');
-    expect(waiting.steps).toHaveLength(7);
+    expect(waiting.steps).toHaveLength(8);
     expect(shownTotals(waiting).partial).toBe(true);
     expect(shownTotals(waiting).totals.modelCalls).toBe(3);
     // finish() 在等確認時不定案
@@ -99,8 +99,8 @@ describe('進行中、等確認、接下去', () => {
     const waiting = turnOf(first);
     const resumed = reduceTurn(waiting, second[0]!);
     expect(resumed.phase).toBe('running');
-    expect(resumed.steps).toHaveLength(7);
-    const confirm = resumed.steps.find((s) => s.id === '1-7');
+    expect(resumed.steps).toHaveLength(8);
+    const confirm = resumed.steps.find((s) => s.id === '1-8');
     expect(confirm).toMatchObject({ kind: 'confirm', status: 'ok', ms: 6200 });
     const done = second.reduce(reduceTurn, waiting);
     expect(done.steps).toHaveLength(12);
@@ -310,7 +310,7 @@ describe('合計列的花費佔比', () => {
     expect(segs.map((s) => s.id)).toEqual(turn.steps.filter((s) => (s.costUsd ?? 0) > 0).map((s) => s.id));
     expect(segs).toHaveLength(5);
     expect(segs.reduce((a, s) => a + s.share, 0)).toBeCloseTo(1, 9);
-    expect(segs.find((s) => s.id === '1-9')?.share).toBeCloseTo(0.0024 / 0.0072, 6);
+    expect(segs.find((s) => s.id === '1-10')?.share).toBeCloseTo(0.0024 / 0.0072, 6);
   });
   it('沒有接模型的那一輪沒有任何一段', () => {
     expect(costSegments(turnOf(all('over-budget')).steps)).toEqual([]);

@@ -42,7 +42,7 @@ describe('整段對話的花費列', () => {
     const [first = [], second = []] = FIXTURES['return-shoes'];
     const waiting = ledgerOf(first);
     expect(waiting.costUsd).toBeCloseTo(0.0038, 9);
-    expect(waiting.ms).toBe(8 + 880 + 2 + 1610 + 1 + 1480);
+    expect(waiting.ms).toBe(8 + 880 + 2 + 1610 + 1 + 1480 + 3);
     expect(waiting.budget).toBeUndefined();
     expect(ledgerOf([...first, ...second])).toMatchObject({ costUsd: 0.0072, ms: 12998 });
   });
