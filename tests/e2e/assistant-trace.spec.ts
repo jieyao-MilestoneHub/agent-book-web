@@ -1,16 +1,22 @@
 /**
  * 透視窗（trace 線）：收據列、走過的路、每一步的細節、視窗底部的花費列。
  * 用 e2e 建置才有的範例串流（網址帶 ?af=<名稱>），不會呼叫任何模型。
+ * 最後一組用真的對話（網址不帶 ?af=，沒接模型，在瀏覽器裡跑）和「跑到一半退回」（?aapi= 加假的後端）。
  * 在真的視窗裡跑：桌機是 400px 的側欄，手機是底部抽屜（展開一步時細節整片滑出）。
  */
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { SEL } from '../../src/lib/assistant/contract';
+import { E2E_API_PARAM, SEL } from '../../src/lib/assistant/contract';
 import { FIXTURES, type FixtureName } from '../../src/lib/assistant/fixtures';
 import type { AssistantEvent, TraceStep, TurnTotals } from '../../src/lib/assistant/types';
 import { count, secsNumber, usd } from '../../src/scripts/assistant-trace/format';
-import { waterfall } from '../../src/scripts/assistant-trace/model';
+import {
+  MIN_BAR_SHARE,
+  MIN_DRAWABLE_TURN_MS,
+  sumSteps,
+  waterfall,
+} from '../../src/scripts/assistant-trace/model';
 
 test.use({ reducedMotion: 'reduce' });
 // 每個測試都要等視窗第一次載入，全部展開後還要跑 axe；幾條線同時跑測試時 30 秒不夠
@@ -131,6 +137,94 @@ async function expandAll(page: Page) {
   });
 }
 
+/** 第一顆文件標籤的兩段（文件名、小標）有沒有被截掉。 */
+const cutParts = (trace: Locator): Promise<{ doc: boolean; sec: boolean }> =>
+  trace
+    .locator('.at__chips [data-at-chip="doc"] .at-chip__pill')
+    .first()
+    .evaluate((pill) => {
+      const cut = (cls: string): boolean => {
+        const el = pill.querySelector(cls);
+        return el ? el.scrollWidth > el.clientWidth : false;
+      };
+      return { doc: cut('.at-chip__doc'), sec: cut('.at-chip__sec') };
+    });
+
+/** 英文頁：透視窗和花費列裡沒標 lang 的中文（原文都該標，其餘是這條線自己寫的字）。 */
+const untagged = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const root of document.querySelectorAll('.at, .al')) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.parentElement?.closest('[lang]:not(html)')) continue;
+        if (/[㐀-鿿，。、：；「」（）／]/.test(n.textContent ?? '')) out.push(n.textContent!.trim());
+      }
+      for (const el of root.querySelectorAll('[aria-label]:not([data-at-raw])'))
+        if (/[㐀-鿿]/.test(el.getAttribute('aria-label')!)) out.push(el.getAttribute('aria-label')!);
+      for (const el of root.querySelectorAll('[title]'))
+        if (/[㐀-鿿]/.test(el.getAttribute('title')!) && !el.closest('[lang]:not(html)'))
+          out.push(el.getAttribute('title')!);
+    }
+    return out;
+  });
+
+/** 真的對話：網址不帶 ?af=，沒接模型，整輪在瀏覽器裡跑。回傳那一張透視窗。 */
+async function converse(page: Page, url: string, text: string, confirm = false): Promise<Locator> {
+  await page.goto(url);
+  await page.locator(SEL.launcher).first().click();
+  await expect(page.locator(SEL.panel)).toHaveAttribute('data-open', 'true', { timeout: 20_000 });
+  await page.locator(SEL.input).fill(text);
+  await page.locator(SEL.send).click();
+  if (confirm) await page.locator(SEL.confirmYes).click();
+  const trace = page.locator('.at');
+  await expect(trace).toHaveAttribute('data-at-state', 'done', { timeout: 20_000 });
+  return trace;
+}
+
+/** 按「下載」拿到的那份紀錄。 */
+async function downloaded(page: Page): Promise<AssistantEvent[]> {
+  const ledger = page.locator(SEL.ledger);
+  if (!(await ledger.locator('[data-al="download"]').isVisible())) await ledger.locator('.al__sum').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    ledger.locator('[data-al="download"]').click(),
+  ]);
+  return JSON.parse(await readFile(await download.path(), 'utf8')) as AssistantEvent[];
+}
+const savedSteps = (saved: AssistantEvent[]): TraceStep[] => {
+  const byId = new Map<string, TraceStep>();
+  for (const e of saved) if (e.type === 'step') byId.set(e.step.id, e.step);
+  return [...byId.values()];
+};
+const savedTotals = (saved: AssistantEvent[]): TurnTotals => {
+  const end = saved.findLast((e) => e.type === 'turn-end');
+  if (end?.type !== 'turn-end') throw new Error('紀錄裡沒有 turn-end');
+  return end.totals;
+};
+
+/** 畫面上每一列、合計、收據列的數字，都等於那份紀錄裡的數字。 */
+async function sameAsRecord(trace: Locator, steps: TraceStep[], totals: TurnTotals, unit = '秒') {
+  const rows = trace.locator('[data-at-step]');
+  expect(await rows.evaluateAll((list) => list.map((li) => li.getAttribute('data-at-step')))).toEqual(
+    steps.map((s) => s.id),
+  );
+  await expect(rows.locator('[data-at-num="t"]')).toHaveText(steps.map((s) => `${secsNumber(s.ms)} ${unit}`));
+  await expect(rows.locator('[data-at-num="c"]')).toHaveText(
+    // 固定規則決定的步驟，紀錄裡沒有花費這一欄，畫面寫 US$0；其餘程式的步驟不寫
+    steps.map((s) => (s.costUsd !== undefined ? usd(s.costUsd) : s.model === 'rules' ? usd(0) : '')),
+  );
+  for (const where of ['.at__totals', '.at__row']) {
+    await expect(trace.locator(`${where} [data-at-total="cost"]`)).toHaveText(usd(totals.costUsd));
+    await expect(trace.locator(`${where} [data-at-total="time"]`)).toHaveText(
+      `${secsNumber(totals.ms)} ${unit}`,
+    );
+  }
+  await expect(trace.locator('[data-at-total="calls"]')).toContainText(String(totals.modelCalls));
+  await expect(trace.locator('[data-at-total="input"]')).toContainText(count(totals.inputTokens));
+  await expect(trace.locator('[data-at-total="output"]')).toContainText(count(totals.outputTokens));
+}
+
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -150,8 +244,7 @@ test.describe('第 0 層：收據列', () => {
     expect(Math.round(hit.width)).toBe(44);
     expect(Math.round(hit.height)).toBe(44);
     // 第一顆文件標籤讀得到完整名稱，沒有被截掉
-    const pill = trace.locator('[data-at-chip="doc"] .at-chip__pill').first();
-    expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await cutParts(trace)).toEqual({ doc: false, sec: false });
     await expect(trace.locator('.at__path')).not.toHaveAttribute('open', /.*/);
     await expect(trace.locator('.at__steps')).toBeHidden();
 
@@ -178,7 +271,7 @@ test.describe('第 0 層：收據列', () => {
     // 窄到 360px，第一顆標籤還是完整的
     const pill = trace.locator('.at__chips [data-at-chip="doc"] .at-chip__pill').first();
     await expect(pill).toHaveText('退貨 FAQ・退貨');
-    expect(await pill.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await cutParts(trace)).toEqual({ doc: false, sec: false });
 
     // 點「+N」列出全部四項：兩段文件、兩個工具（工具名稱是頁面的語言）
     await more.click();
@@ -361,7 +454,7 @@ test.describe('第 1 層：走過的路', () => {
     const trace = await run(page, 'return-shoes');
     await trace.locator('.at__toggle').click();
     const steps = stepsOf('return-shoes');
-    const want = waterfall(steps, totalsOf('return-shoes').ms, 0.008);
+    const want = waterfall(steps, totalsOf('return-shoes').ms, MIN_BAR_SHARE);
     const got = await trace.locator('[data-at-step]').evaluateAll((list) =>
       list.map((li) => {
         const track = li.querySelector('.at-wf')!.getBoundingClientRect();
@@ -705,7 +798,7 @@ test.describe('整段對話：視窗底部的花費列', () => {
     expect(await ledger.locator('progress').evaluate((p: HTMLProgressElement) => p.value)).toBe(0.9912);
   });
 
-  for (const name of ['shipping', 'return-shoes'] as const) {
+  for (const name of ['shipping', 'return-shoes', 'guide'] as const) {
     test(`${name}：下載的 JSON 等於餵進來的事件`, async ({ page }) => {
       await run(page, name);
       const ledger = page.locator(SEL.ledger);
@@ -816,19 +909,7 @@ test.describe('/en/：透視窗自己的標籤沒有中文', () => {
       const trace = await run(page, name, { prefix: '/en' });
       await expandAll(page);
       // 原文（文件、提示、模型輸出、工具回傳）是中文的都標了 lang，不算；其餘都是這條線寫的字
-      const leaks = await page.evaluate(() => {
-        const out: string[] = [];
-        for (const root of document.querySelectorAll('.at, .al')) {
-          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            if (n.parentElement?.closest('[lang]:not(html)')) continue;
-            if (/[㐀-鿿，。、：；「」（）／]/.test(n.textContent ?? '')) out.push(n.textContent!.trim());
-          }
-          for (const el of root.querySelectorAll('[aria-label]:not([data-at-raw])'))
-            if (/[㐀-鿿]/.test(el.getAttribute('aria-label')!)) out.push(el.getAttribute('aria-label')!);
-        }
-        return out;
-      });
+      const leaks = await untagged(page);
       expect(leaks).toEqual([]);
       await expect(trace.locator('.at__toggle')).toHaveText('Show the steps');
       await expect(trace.locator('.at-total strong')).toHaveText('Total');
@@ -847,5 +928,413 @@ test.describe('/en/：透視窗自己的標籤沒有中文', () => {
     await expect(ledger.locator('[data-al="fallback"]')).toHaveText(
       'Today’s site-wide budget is spent. No model is connected now, and fixed rules decide each step.',
     );
+  });
+});
+
+test.describe('整輪太短：不畫比例橫條', () => {
+  test('額度用完的範例（整輪 0.01 秒）：沒有橫條和時間軸，改成一句說明，每一列照樣寫秒數', async ({
+    page,
+  }) => {
+    const trace = await run(page, 'over-budget');
+    await trace.locator('.at__toggle').click();
+    expect(Math.max(totalsOf('over-budget').ms, sumSteps(stepsOf('over-budget')).ms)).toBeLessThan(
+      MIN_DRAWABLE_TURN_MS,
+    );
+    await expect(trace).toHaveAttribute('data-at-flat', 'true');
+    await expect(trace.locator('[data-at-flat-note]')).toHaveText(
+      '整輪不到 0.05 秒，每一步都短到畫不出差別，所以不畫時間的橫條。',
+    );
+    await expect(trace.locator('.at-axis')).toBeHidden();
+    await expect(trace.locator('.at-wf')).toHaveCount(stepsOf('over-budget').length);
+    for (const bar of await trace.locator('.at-wf').all()) await expect(bar).toBeHidden();
+    // 沒有被放大的比例寫在任何一列上
+    expect(
+      await trace
+        .locator('[data-at-step]')
+        .evaluateAll((list) => list.map((li) => (li as HTMLElement).style.getPropertyValue('--at-len'))),
+    ).toEqual(stepsOf('over-budget').map(() => ''));
+    await expect(trace.locator('[data-at-step] [data-at-num="t"]')).toHaveText(
+      stepsOf('over-budget').map((s) => `${secsNumber(s.ms)} 秒`),
+    );
+  });
+
+  test('接了模型的範例照畫：有時間軸，沒有那句說明', async ({ page }) => {
+    const trace = await run(page, 'shipping');
+    await trace.locator('.at__toggle').click();
+    await expect(trace).toHaveAttribute('data-at-flat', 'false');
+    await expect(trace.locator('[data-at-flat-note]')).toBeHidden();
+    await expect(trace.locator('.at-axis')).toBeVisible();
+    await expect(trace.locator('.at-wf').first()).toBeVisible();
+  });
+});
+
+test.describe('真的對話（網址不帶 ?af=，沒接模型）', () => {
+  for (const [name, url, text] of [
+    ['首頁問運費', '/', '運費多少？'],
+    ['站頁問這本書', '/stations/02/', '哪一站在講 RAG？'],
+  ] as const) {
+    test(`${name}：畫面上的數字等於下載的 JSON；太短就不畫橫條`, async ({ page }) => {
+      const trace = await converse(page, url, text);
+      await trace.locator('.at__toggle').click();
+      const saved = await downloaded(page);
+      const steps = savedSteps(saved);
+      const totals = savedTotals(saved);
+      expect(steps.length).toBeGreaterThan(0);
+      // 沒接模型：沒有任何一步呼叫模型，花費是 0
+      expect(totals).toMatchObject({ modelCalls: 0, costUsd: 0 });
+      await sameAsRecord(trace, steps, totals);
+      await expect(page.locator(SEL.ledger).locator('[data-al="conversation"]')).toHaveText(
+        `這段對話 ${usd(totals.costUsd)}，${secsNumber(totals.ms)} 秒`,
+      );
+      await expect(trace.locator('[data-at-check]')).toHaveAttribute('data-at-check', 'match');
+      // 每一步只有幾毫秒：不把 1 毫秒的那一步放大成佔滿整條
+      const flat = Math.max(totals.ms, sumSteps(steps).ms) < MIN_DRAWABLE_TURN_MS;
+      await expect(trace).toHaveAttribute('data-at-flat', String(flat));
+      if (flat) {
+        await expect(trace.locator('[data-at-flat-note]')).toContainText('不畫時間的橫條');
+        await expect(trace.locator('.at-wf').first()).toBeHidden();
+        await expect(trace.locator('.at-axis')).toBeHidden();
+      }
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('退鞋子：合計不含等你按確認的時間，照實寫出來', async ({ page }) => {
+    const trace = await converse(page, '/', '我要退 QY2611110146 的鞋子。', true);
+    await trace.locator('.at__toggle').click();
+    const saved = await downloaded(page);
+    const steps = savedSteps(saved);
+    const totals = savedTotals(saved);
+    await sameAsRecord(trace, steps, totals);
+    const wait = steps.find((s) => s.kind === 'confirm')!.ms;
+    const check = trace.locator('[data-at-check]');
+    if (sumSteps(steps).ms - totals.ms === wait && wait > 0)
+      await expect(check).toHaveText(`時間：合計不含等你按確認的 ${secsNumber(wait)} 秒。`);
+    else await expect(check).toHaveAttribute('data-at-check', /match|mismatch/);
+  });
+
+  test('站頁問這本書：第一顆文件標籤讀得到小標，收起時仍然一行', async ({ page }) => {
+    const trace = await converse(page, '/stations/02/', '哪一站在講 RAG？');
+    const pill = trace.locator('.at__chips [data-at-chip="doc"] .at-chip__pill').first();
+    const name = (await pill.textContent())!;
+    expect(name).toContain('・');
+    // 小標那一半完整；完整名稱在提示文字裡
+    await expect(pill.locator('.at-chip__sec')).toHaveText(name.slice(name.indexOf('・')));
+    expect((await cutParts(trace)).sec).toBe(false);
+    await expect(pill).toHaveAttribute('title', name);
+    expect((await slot(page).boundingBox())!.height).toBeLessThan(46);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('範例串流的本書導覽：標籤擠的時候截的是文件名，小標留著', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    const trace = await run(page, 'guide');
+    const pill = trace.locator('.at__chips [data-at-chip="doc"] .at-chip__pill').first();
+    await expect(pill).toHaveText('九站在學什麼・02 找資料');
+    await expect(pill.locator('.at-chip__sec')).toHaveText('・02 找資料');
+    expect((await cutParts(trace)).sec).toBe(false);
+    expect((await slot(page).boundingBox())!.height).toBeLessThan(46);
+  });
+
+  for (const [name, url, text] of [
+    ['首頁問運費', '/en/', 'How much is shipping?'],
+    ['站頁問這本書', '/en/stations/02/', 'Which station covers RAG?'],
+  ] as const) {
+    test(`/en/ ${name}：全部展開，沒有沒標 lang 的中文`, async ({ page }) => {
+      const trace = await converse(page, url, text);
+      await trace.locator('.at__toggle').click();
+      const saved = await downloaded(page);
+      await sameAsRecord(trace, savedSteps(saved), savedTotals(saved), 's');
+      await expandAll(page);
+      expect(await untagged(page)).toEqual([]);
+      // 長的英文名稱：截的是文件名，小標留著
+      if (await trace.locator('.at__chips [data-at-chip="doc"]').count())
+        expect((await cutParts(trace)).sec).toBe(false);
+    });
+  }
+});
+
+/** 假的後端：e2e 建置時網址帶 ?aapi=<這個路徑>，視窗就照正式的路連過來，由 page.route 回應。 */
+const API = '/__assistant';
+const WITH_API = `/?${E2E_API_PARAM}=${encodeURIComponent(API)}`;
+/** 後端每被呼叫一次，回下一批 NDJSON；每一行是一個事件（可以故意寫壞）。 */
+async function serveLines(page: Page, batches: string[][]) {
+  let call = 0;
+  await page.route(`**${API}/chat`, (route) => {
+    const lines = batches[Math.min(call, batches.length - 1)] ?? [];
+    call += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/x-ndjson',
+      body: lines.map((line) => `${line}\n`).join(''),
+    });
+  });
+}
+const asLines = (list: readonly unknown[]): string[] => list.map((e) => JSON.stringify(e));
+
+test.describe('跑到一半才退回沒接模型的版本', () => {
+  // 後端接了模型跑完額度檢查和入口檢查，接著回報出錯就斷了；剩下的由瀏覽器裡的固定規則接手
+  const head = (): AssistantEvent[] => {
+    const all = events('shipping');
+    const start = all.find((e) => e.type === 'turn-start')!;
+    const steps = stepsOf('shipping').slice(0, 2);
+    return [
+      start,
+      ...steps.map((step) => ({ type: 'step', step }) as const),
+      { type: 'fallback', reason: 'error' },
+    ];
+  };
+
+  test('先前接模型的步驟留著，後面是程式的步驟；收據列、合計、花費列都算進前面的花費', async ({ page }) => {
+    await serveLines(page, [asLines(head())]);
+    const trace = await converse(page, WITH_API, '運費多少？');
+    await trace.locator('.at__toggle').click();
+    const saved = await downloaded(page);
+    // 一輪只有一個 turn-start，後面只有 fallback
+    expect(saved.filter((e) => e.type === 'turn-start')).toHaveLength(1);
+    expect(saved.filter((e) => e.type === 'fallback')).toHaveLength(1);
+    const steps = savedSteps(saved);
+    const before = stepsOf('shipping').slice(0, 2);
+    expect(steps.length).toBeGreaterThan(before.length);
+    // 步驟編號接著往下，前兩步就是後端回報的那兩步
+    expect(steps.map((s) => s.id)).toEqual(steps.map((_, i) => `1-${i + 1}`));
+    expect(steps.slice(0, 2)).toEqual(JSON.parse(JSON.stringify(before)));
+    const rows = trace.locator('[data-at-step]');
+    await expect(rows).toHaveCount(steps.length);
+    await expect(rows.locator('.at-step__sum .at-who')).toHaveText(
+      steps.map((s) => (s.actor === 'model' ? '模型' : '程式')),
+    );
+    await expect(rows.nth(1)).toHaveAttribute('data-node', 'model');
+    // 退回之後沒有任何一步呼叫模型
+    for (const s of steps.slice(2)) expect(s.usage, s.id).toBeUndefined();
+
+    // 合計是全部步驟加起來的：前面那一次模型呼叫的花費沒有漏掉
+    const sum = sumSteps(steps);
+    expect(sum.costUsd).toBeCloseTo(before[1]!.costUsd!, 9);
+    expect(sum.costUsd).toBeGreaterThan(0);
+    await sameAsRecord(trace, steps, sum);
+    await expect(trace.locator('[data-at-total="calls"]')).toHaveText('模型呼叫 1 次');
+    const check = trace.locator('[data-at-check]');
+    if (savedTotals(saved).costUsd === 0) {
+      // 接手的那一段從零算起，回傳的合計漏了前面的步驟：用一句話照實說
+      await expect(check).toHaveAttribute('data-at-check', 'tail');
+      await expect(check).toContainText('這裡的合計是全部步驟加起來的');
+    } else await expect(check).toHaveAttribute('data-at-check', 'match');
+    await expect(trace.locator('.at-split__seg')).toHaveCount(1);
+    // 花費列：同一個數字，並寫出為什麼現在沒有接模型
+    const ledger = page.locator(SEL.ledger);
+    await expect(ledger.locator('[data-al="conversation"]')).toHaveText(
+      `這段對話 ${usd(sum.costUsd)}，${secsNumber(sum.ms)} 秒`,
+    );
+    await expect(ledger.locator('[data-al="fallback"]')).toBeVisible();
+    await expect(ledger.locator('[data-al="fallback"]')).toContainText('沒有接模型');
+  });
+});
+
+/**
+ * 攻擊測試（docs/assistant-security.md 的 R11、R12）。透視窗顯示的是最不受信任的內容：
+ * 送給模型的原文、工具回傳、模型的輸出。這裡假設後端被冒充，送來惡意或壞掉的事件。
+ */
+test.describe('攻擊：後端送來惡意或壞掉的事件', () => {
+  const GITHUB = 'https://github.com/jieyao-MilestoneHub/agent-book/blob/main/';
+  /** 真的被當成 HTML 的話，會設 window.__pwned、多出 img、script、iframe 和 javascript: 連結。 */
+  const PAYLOAD =
+    '<img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>' +
+    '<iframe src="javascript:window.__pwned=1"></iframe><a href="javascript:window.__pwned=1">x</a>';
+  /** 值是固定幾種之一的欄位：改掉就不是合格的事件了，留著不動。 */
+  const ENUMS = new Set(['verdict', 'route', 'decision', 'kb', 'id', 'day']);
+  /** 把 data 裡每一段自由文字都接上惡意內容；工具名稱（call.name）留著，文件和排名的名稱照改。 */
+  const poison = (value: unknown, key = ''): unknown => {
+    if (typeof value === 'string') return ENUMS.has(key) ? value : `${value}${PAYLOAD}`;
+    if (Array.isArray(value)) return value.map((item) => poison(item, key));
+    if (value === null || typeof value !== 'object') return value;
+    const isCall = 'args' in value;
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, isCall && k === 'name' ? v : poison(v, k)]),
+    );
+  };
+  const poisoned = (name: FixtureName): AssistantEvent[] =>
+    events(name).map((e) =>
+      e.type !== 'step'
+        ? e
+        : ({
+            ...e,
+            step: {
+              ...e.step,
+              sections: e.step.sections.map((sec) => ({ ...sec, text: `${sec.text}${PAYLOAD}` })),
+              data: poison(e.step.data),
+              ...(e.step.source ? { source: { ...e.step.source, symbol: PAYLOAD } } : {}),
+              ...(e.step.model ? { model: `${e.step.model}${PAYLOAD}` } : {}),
+            },
+          } as AssistantEvent),
+    );
+
+  // guide 有工具的參數和回傳、本書的文件段落；shipping 每一步都有「書裡的程式」的連結
+  for (const name of ['guide', 'shipping'] as const) {
+    test(`${name}：原文、data、工具參數、文件段落裡的 HTML 和 javascript: 只會變成文字`, async ({ page }) => {
+      await serveLines(page, [asLines(poisoned(name))]);
+      await page.goto(WITH_API);
+      const scriptsBefore = await page.locator('script').count();
+      const trace = await converse(page, WITH_API, ASK[name]);
+      await expandAll(page);
+      await expect(trace.locator('[data-at-step]')).toHaveCount(stepsOf(name).length);
+
+      const found = await page.evaluate(() => {
+        const roots = [...document.querySelectorAll('.at, .al')];
+        const all = roots.flatMap((root) => [...root.querySelectorAll('*')]);
+        return {
+          loaders: all.filter((el) =>
+            /^(img|script|iframe|object|embed|svg|video|audio|link|form|input|style|base|meta)$/i.test(
+              el.tagName,
+            ),
+          ).length,
+          handlers: all.filter((el) => [...el.attributes].some((attr) => attr.name.startsWith('on'))).length,
+          links: all.filter((el) => el.tagName === 'A').map((el) => el.getAttribute('href') ?? ''),
+          pwned: '__pwned' in window,
+          asText: roots.reduce(
+            (n, root) => n + (root.textContent ?? '').split('<img src=x onerror=').length - 1,
+            0,
+          ),
+        };
+      });
+      expect(found.loaders).toBe(0);
+      expect(found.handlers).toBe(0);
+      expect(found.pwned).toBe(false);
+      expect(found.links.length).toBe(stepsOf(name).filter((step) => step.source).length);
+      for (const href of found.links) expect(href.startsWith(GITHUB), href).toBe(true);
+      // 惡意內容原樣當成文字看得到：每一步的每一段原文都有
+      const sections = stepsOf(name).reduce((n, step) => n + step.sections.length, 0);
+      expect(found.asText).toBeGreaterThanOrEqual(sections);
+      await expect(trace.getByText('<script>window.__pwned=1</script>').first()).toBeVisible();
+      // 整頁沒有多出 script
+      expect(await page.locator('script').count()).toBe(scriptsBefore);
+    });
+  }
+
+  test('原始碼連結：檔名帶 ../、//、協定或換行時不產生連結，只寫文字', async ({ page }) => {
+    const BAD = [
+      '../../secrets.py',
+      '//evil.example/x.py',
+      'javascript:alert(1)',
+      'ch_06/a.py\nhttps://evil.example',
+    ];
+    const steps = stepsOf('shipping');
+    const withSource = steps.filter((step) => step.source);
+    expect(withSource.length).toBeGreaterThan(BAD.length);
+    const badById = new Map(withSource.slice(0, BAD.length).map((step, i) => [step.id, BAD[i]!]));
+    const list = events('shipping').map((e) =>
+      e.type === 'step' && badById.has(e.step.id)
+        ? { ...e, step: { ...e.step, source: { file: badById.get(e.step.id)!, symbol: 'x' } } }
+        : e,
+    );
+    await serveLines(page, [asLines(list)]);
+    const trace = await converse(page, WITH_API, ASK.shipping);
+    await trace.locator('.at__toggle').click();
+    for (const [id, file] of badById) {
+      const body = rowOf(trace, id).locator('.at-step__body');
+      await expect(body.locator('a')).toHaveCount(0);
+      // 檔名照樣以文字列出來（收起來的細節也在 DOM 裡）
+      expect(await body.evaluate((el) => el.textContent)).toContain(file);
+    }
+    const good = withSource[BAD.length]!;
+    await expect(rowOf(trace, good.id).locator('.at-step__body a')).toHaveAttribute(
+      'href',
+      `${GITHUB}${good.source!.file}`,
+    );
+  });
+
+  test('下載：檔案在瀏覽器裡用 Blob 產生，檔名是固定的，不取自事件內容', async ({ page, baseURL }) => {
+    const NAMES = ['../../evil.exe', 'trace.html', 'C:\\Windows\\evil.bat'];
+    const list = events('shipping').map((e) =>
+      e.type === 'step'
+        ? {
+            ...e,
+            step: { ...e.step, sections: [...e.step.sections, { key: 'output', text: NAMES.join(' ') }] },
+          }
+        : e,
+    );
+    await serveLines(page, [asLines(list)]);
+    const outside: string[] = [];
+    const origin = new URL(baseURL!).origin;
+    page.on('request', (request) => {
+      const url = request.url();
+      if (!url.startsWith(origin) && !url.startsWith('blob:') && !url.startsWith('data:')) outside.push(url);
+    });
+    await converse(page, WITH_API, ASK.shipping);
+    const ledger = page.locator(SEL.ledger);
+    await ledger.locator('.al__sum').click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      ledger.locator('[data-al="download"]').click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('ask-xiaoqing-trace.json');
+    expect(download.url().startsWith('blob:')).toBe(true);
+    // 內容是 JSON，事件原樣在裡面（包含那幾個看起來像檔名的字）
+    const saved = JSON.parse(await readFile(await download.path(), 'utf8')) as AssistantEvent[];
+    expect(saved.filter((e) => e.type === 'step')).toEqual(list.filter((e) => e.type === 'step'));
+    // 下載用的那個連結用完就拿掉，不留在頁面上
+    await expect(page.locator('a[download]')).toHaveCount(0);
+    expect(outside).toEqual([]);
+  });
+
+  test('形狀不對的事件：畫面不會壞，壞的數字不進合計，並照實說收到了幾個', async ({ page }) => {
+    const model = stepsOf('shipping').find((step) => step.costUsd !== undefined)!;
+    const tool = stepsOf('guide').find((step) => step.kind === 'tool')!;
+    const bad = (id: string, patch: Record<string, unknown>): string =>
+      JSON.stringify({ type: 'step', step: { ...model, id, ...patch } });
+    // JSON 寫不出 NaN 和 Infinity：1e999 讀進來就是 Infinity，null 是 NaN 經過 JSON 之後的樣子
+    const BAD_STEPS = [
+      bad('1-90', { ms: -1 }),
+      bad('1-91', { ms: '__HUGE__' }).replace('"__HUGE__"', '1e999'),
+      bad('1-92', { ms: null }),
+      bad('1-93', { costUsd: -5 }),
+      bad('1-94', { usage: { inputTokens: -1000, outputTokens: '9' } }),
+      bad('1-95', { sections: undefined }),
+      bad('1-96', { sections: 'x' }),
+      bad('1-97', { data: tool.data }),
+      bad('1-98', { kind: 'exec' }),
+      bad('1-99', { actor: 'attacker' }),
+    ];
+    const BAD_OTHERS = [
+      JSON.stringify({ type: 'turn-end', turn: 1, totals: { ...totalsOf('shipping'), costUsd: -1 } }),
+      JSON.stringify({ type: 'turn-end', turn: 1, totals: { ...totalsOf('shipping'), ms: null } }),
+      JSON.stringify({ type: 'budget', spentUsd: -3, capUsd: 1, day: '2026-12-26' }),
+    ];
+    const good = asLines(events('shipping'));
+    const firstStep = good.findIndex((line) => line.includes('"type":"step"'));
+    const lines = [
+      ...good.slice(0, firstStep + 1),
+      ...BAD_STEPS,
+      ...BAD_OTHERS,
+      ...good.slice(firstStep + 1),
+    ];
+    await serveLines(page, [lines]);
+
+    const trace = await converse(page, WITH_API, ASK.shipping);
+    await trace.locator('.at__toggle').click();
+    // 回答照樣出現，視窗還能用
+    await expect(page.locator(SEL.answer)).toBeVisible();
+    await expect(page.locator(SEL.input)).toBeEnabled();
+    // 時間線、合計、收據列跟沒有壞事件時一樣
+    await sameAsRecord(trace, stepsOf('shipping'), totalsOf('shipping'));
+    await expect(trace.locator('[data-at-step]')).toHaveCount(stepsOf('shipping').length);
+    await expect(trace.locator('[data-at-check]')).toHaveAttribute('data-at-check', 'match');
+    const ledger = page.locator(SEL.ledger);
+    await expect(ledger.locator('[data-al="conversation"]')).toHaveText(
+      `這段對話 ${usd(totalsOf('shipping').costUsd)}，${secsNumber(totalsOf('shipping').ms)} 秒`,
+    );
+    await expect(ledger.locator('[data-al="budget"]')).toHaveText('今天全站已用 US$0.37／1.00');
+    // 照實說：每一個壞的步驟都算進「沒有顯示」的個數
+    const skipped = Number(await trace.locator('[data-at-skipped]').getAttribute('data-at-skipped'));
+    expect(skipped).toBeGreaterThanOrEqual(BAD_STEPS.length);
+    await expect(trace.locator('[data-at-skipped]')).toHaveText(
+      `收到 ${skipped} 個格式不對的事件，沒有顯示，也沒有算進合計。`,
+    );
+    await ledger.locator('.al__sum').click();
+    await expect(ledger.locator('[data-al="skipped"]')).toContainText('格式不對的事件');
+    // 畫面上沒有壞掉的數字
+    await expandAll(page);
+    for (const text of await page.locator('.at, .al').allTextContents())
+      expect(text).not.toMatch(/NaN|undefined|Infinity|US\$-|-\d+(\.\d+)? 秒/);
   });
 });

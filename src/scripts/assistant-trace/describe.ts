@@ -1,7 +1,7 @@
 /** 把步驟的 kind 和 data 組成頁面語言的白話。純函式，沒有 DOM。 */
 import type { ToolCall, TraceStep } from '../../lib/assistant/types';
-import { count, millis, secs, usd, usdCap } from './format';
-import { isModelCall, isRules, type Current } from './model';
+import { count, millis, secs, secsDiff, usd, usdCap } from './format';
+import { isModelCall, isRules, type Current, type Mismatch } from './model';
 import { fill, fillParts, lookup, type Part, type Strings } from './strings';
 
 /** 工具名稱的白話說法；不認得的工具回原名，known 是 false（畫面用等寬字）。 */
@@ -122,6 +122,19 @@ export interface Fact {
 }
 
 const BOOK_REPO = 'https://github.com/jieyao-MilestoneHub/agent-book/blob/main/';
+/** 書稿 repo 裡路徑的一段：只有英數、底線、點、連字號。 */
+const PATH_PART = /^[A-Za-z0-9_.-]+$/;
+/** 一段合格，而且不是「.」「..」（整段都是點也符合上面的規則，卻會往上跳）。 */
+const isPathPart = (part: string): boolean => PATH_PART.test(part) && part !== '.' && part !== '..';
+
+/**
+ * 「書裡的程式」那個連結。檔名是事件帶來的，不能信：只有看起來是 repo 裡的相對路徑才接在固定的前綴後面。
+ * 帶 ..、//、協定、反斜線、空白、換行、? 或 # 的都不產生連結（回傳 undefined），畫面只寫文字。
+ */
+export function sourceHref(file: unknown): string | undefined {
+  if (typeof file !== 'string' || !file.split('/').every(isPathPart)) return undefined;
+  return `${BOOK_REPO}${file}`;
+}
 
 /** 時間線節點的形狀：擋下、失敗、停下來是叉；轉真人是方塊；請你確認是暫停；其餘看是程式還是模型。 */
 export type NodeShape = 'program' | 'model' | 'pause' | 'cross' | 'square';
@@ -174,15 +187,17 @@ export function stepFacts(S: Strings, step: TraceStep): Fact[] {
     wide: true,
     ...(formula.note === undefined ? {} : { note: formula.note }),
   });
-  if (step.source)
+  if (step.source) {
+    const href = sourceHref(step.source.file);
     facts.push({
       label: F.source,
       value: step.source.file,
       tail: step.source.symbol,
       as: 'code',
-      href: `${BOOK_REPO}${step.source.file}`,
+      ...(href === undefined ? {} : { href }),
       wide: true,
     });
+  }
   return facts;
 }
 
@@ -284,4 +299,21 @@ export function dataFacts(S: Strings, step: TraceStep): Fact[] {
           : [{ label: D.question, value: step.data.question, as: 'verbatim' as const }]),
       ];
   }
+}
+
+/**
+ * 合計對不上時的那一句。時間的差距剛好等於等讀者按確認的時間，就直接這樣說
+ * （合計照設計不含等待）；其餘只說差多少：時間用秒，其餘用各自的單位。
+ */
+export function mismatchText(S: Strings, mismatch: Mismatch, waitMs: number): string {
+  const { field, sum, total } = mismatch;
+  if (field === 'ms' && waitMs > 0 && sum - total === waitMs)
+    return fill(S.totals.noWait, { secs: secs(S, waitMs) });
+  const gap = Math.abs(sum - total);
+  const diff = field === 'ms' ? secsDiff(S, gap) : field === 'costUsd' ? usd(gap) : count(gap);
+  return fill(S.totals.mismatch, {
+    field: S.totals.field[field],
+    dir: sum > total ? S.totals.more : S.totals.less,
+    diff,
+  });
 }

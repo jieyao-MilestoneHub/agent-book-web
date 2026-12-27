@@ -130,7 +130,10 @@
     "less": "less",
     "split": "The cost is split across {n} model calls. The largest is {title}, at {pct}%.",
     "splitOne": "All of the cost is in {title}.",
-    "splitLabel": "Each model call’s share of this turn’s cost"
+    "splitLabel": "Each model call’s share of this turn’s cost",
+    "noWait": "Time: the total leaves out the {secs} spent waiting for you to confirm.",
+    "tail": "This turn fell back to the no-model version partway through. The reported total leaves out steps from before that, so the total here is the sum of every step.",
+    "skipped": "{n} malformed events arrived. They are not shown and not counted in the total."
   },
   "fact": {
     "actor": "Done by",
@@ -246,13 +249,15 @@
       "rate-limited": "The backend is getting too many requests and is limiting them. No model is connected now, and fixed rules decide each step.",
       "unsigned": "An earlier turn of this conversation ran without a model, and the backend does not continue a record it did not sign. No model is connected for this step, and fixed rules decide it.",
       "error": "The backend hit an error. No model is connected now, and fixed rules decide each step."
-    }
+    },
+    "skipped": "{n} malformed events arrived in this conversation and are not counted in the total. They are still in the downloaded record."
   },
   "tag": {
     "rules": "Fixed rules"
   },
   "axis": {
-    "zero": "0"
+    "zero": "0",
+    "flat": "The whole turn took under {limit}. Every step is too short to draw to scale, so there are no time bars."
   },
   "sheet": {
     "back": "Back to the steps"

@@ -5,8 +5,12 @@ export type Strings = typeof import('../../content/zh-hant/assistant-trace.json'
 export const fill = (template: string, values: Record<string, string | number>): string =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
 
-/** 用任意字串當鍵查一張字串表；查不到回 undefined。 */
-export const lookup = (table: Record<string, string>, key: string): string | undefined => table[key];
+/**
+ * 用任意字串當鍵查一張字串表；查不到回 undefined。
+ * 鍵是事件帶來的（例如工具名稱），只認表自己的鍵：constructor、toString 這種每個物件都繼承到的名字不算查到。
+ */
+export const lookup = (table: Record<string, string>, key: string): string | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined;
 
 /** 一句話裡的一段：字串是網站寫的字；raw 是事件帶來的原文（文件名稱、日期），畫面上分開標。 */
 export type Part = string | { raw: string; lang?: string };

@@ -8,8 +8,8 @@
  */
 import type { CreateTraceKit } from '../lib/assistant/contract';
 import { loadStrings } from './assistant-trace/load';
+import { createMountTrace } from './assistant-trace/mount-trace';
 import { createMountLedger } from './assistant-trace/view-ledger';
-import { createMountTrace } from './assistant-trace/view-trace';
 
 export const createTraceKit: CreateTraceKit = async (locale) => {
   const strings = await loadStrings(locale);

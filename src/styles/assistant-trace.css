@@ -129,7 +129,7 @@
   white-space: nowrap;
 }
 .at-chip__pill {
-  display: block;
+  display: flex;
   max-width: 100%;
   overflow: hidden;
   padding: var(--space-3xs) var(--space-xs);
@@ -137,6 +137,20 @@
   color: var(--color-ink);
   text-overflow: ellipsis;
   transition: background-color var(--dur-short) var(--ease-out);
+}
+/* 文件標籤分兩段：放不下時先截文件名那一半，小標留著；真的不夠才輪到小標 */
+.at-chip__doc,
+.at-chip__sec {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.at-chip__doc {
+  flex: 0 1 auto;
+}
+.at-chip__sec {
+  flex: none;
+  max-width: 100%;
 }
 /* 工具的標籤用虛線框，跟文件的標籤分開，不只靠顏色 */
 .at-chip[data-at-chip='tool'] .at-chip__pill {
@@ -279,6 +293,16 @@ details[open] > summary > .at-chev {
 .at-axis {
   display: flex;
   justify-content: space-between;
+  margin-inline-start: var(--at-indent);
+  color: var(--color-muted);
+}
+/* 整輪太短：不畫比例橫條，改成一句說明 */
+.at[data-at-flat='true'] .at-axis,
+.at:is([data-at-flat='true'], [data-at-flat='pending']) .at-wf,
+.at:not([data-at-flat='true']) .at-flat {
+  display: none;
+}
+.at-flat {
   margin-inline-start: var(--at-indent);
   color: var(--color-muted);
 }
