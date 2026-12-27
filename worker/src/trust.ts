@@ -12,11 +12,12 @@ import { isStateTrusted } from './sign';
 
 /**
  * 簽章對不上時留下來的狀態：對話紀錄、摘要、等確認、轉真人的原因都丟掉，後台資料換回一開始的樣子
- * （裡面的文字會進系統提示和工具結果，沒驗證過不能用）。回合數留著，步驟編號才不會跟畫面上已有的重複。
+ * （裡面的文字會進系統提示和工具結果，沒驗證過不能用）。角色也回到新對話一開始的那一個：
+ * 入口模型回了認不得的角色時，分流和常見問答記的角色會退回狀態裡的角色，不能是瀏覽器說了算（R16）。
+ * 回合數留著，步驟編號才不會跟畫面上已有的重複。
  */
 export const withoutUntrusted = (state: ConversationState): ConversationState => ({
   ...initialState(),
-  role: state.role,
   turn: state.turn,
 });
 

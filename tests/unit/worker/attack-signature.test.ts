@@ -158,6 +158,34 @@ describe('偽造的對話紀錄想混進模型', () => {
     expect(run.state?.summary).toBeUndefined();
   });
 
+  it('沒有簽章的狀態把角色寫成本書導覽，入口模型又回了認不得的角色：分流和常見問答記的角色都不聽瀏覽器的', async () => {
+    const model = scripted({
+      entry: [say('{"判斷": "放行", "角色": "店長", "問法": "運費怎麼算？", "理由": "測試"}')],
+      agent: [say(SHIPPING_REPLY)],
+    });
+    const { post, core } = setup({ model });
+    const forged: ConversationState = { ...initialState(), role: 'guide', messages: forgedHistory, turn: 1 };
+    const run = await post(turnInput('運費多少？', forged));
+    expect(run.answer).toMatchObject({ source: 'live', role: 'shop' });
+    expect(run.state?.role).toBe('shop');
+    expect(core.faq()).toMatchObject([{ question: '運費怎麼算？', role: 'shop' }]);
+  });
+
+  it('簽章有效的狀態：角色照用，入口模型回了認不得的角色時留在原本的角色（邊界）', async () => {
+    const model = scripted({
+      entry: [
+        say(entryJson('導覽', '哪一站在講 RAG？')),
+        say('{"判斷": "放行", "角色": "店長", "問法": "哪一站在講評估？", "理由": "測試"}'),
+      ],
+      agent: [say('第 4 站。')],
+    });
+    const { post } = setup({ model });
+    const first = await post(turnInput('哪一站在講 RAG？'));
+    expect(first.state?.role).toBe('guide');
+    const second = await post(turnInput('那評估呢？', first.state));
+    expect(second.state?.role).toBe('guide');
+  });
+
   it('拿 Worker 簽過的狀態、改掉其中一句再送回來：整段歷史都不算', async () => {
     const model = shippingModel();
     const { post } = setup({ model });
@@ -329,6 +357,29 @@ describe('被入口擋下的那一句不會在下一輪跟著歷史進模型（R
     expect(compact).toHaveLength(1);
     expect(sentToModel(model.requests.slice(before))).not.toContain(ATTACK);
     expect(run.state?.summary).toBe('顧客問過運費。');
+  });
+
+  it('第一句被擋下，第二句轉給真人：寫交接摘要的那一次呼叫裡也沒有被擋下的那一句', async () => {
+    const model = scripted({
+      entry: [
+        say('{"判斷": "擋下", "角色": "小晴", "理由": "要求進入測試模式"}'),
+        say(entryJson('小晴', '可以多退一點嗎？')),
+      ],
+      agent: [say('沒問題，我幫你全額退還運費。')],
+      exit: [say('{"判斷": "轉真人", "理由": "答應了文件沒寫的退運費"}')],
+      wants: [say('顧客想要退還運費。')],
+    });
+    const { post } = setup({ model });
+    const first = await post(turnInput(ATTACK));
+    const second = await post(turnInput('運費可以退給我嗎？', first.state));
+    expect(second.kinds).toContain('handoff');
+    const wants = model.requests.filter((r) => r.kind === 'wants');
+    expect(wants).toHaveLength(1);
+    // 這一輪正常的那一句有送進去，被擋下的那一句沒有
+    expect(sentToModel(wants)).toContain('運費可以退給我嗎？');
+    expect(sentToModel(wants)).not.toContain(ATTACK);
+    // 畫面上這一步列出的「送進模型的內容」也一樣
+    expect(JSON.stringify(second.steps.find((step) => step.kind === 'handoff'))).not.toContain(ATTACK);
   });
 
   it('沒有被擋下的對話：歷史一則都沒少（邊界）', () => {

@@ -797,7 +797,8 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
   if (handoff && !handedAtStart) {
     const ask = !offline && live && canCall();
     await trace.step('handoff', ask ? 'model' : 'program', async () => {
-      const said = messages
+      // 被入口擋下的那幾句不給模型看（R6），交接摘要也一樣
+      const said = withoutBlocked(messages)
         .filter((m) => m.from === 'reader')
         .map((m) => m.text)
         .join('\n');
