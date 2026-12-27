@@ -78,8 +78,9 @@ const paper = (ctx: RenderContext, papers: Paper[]): HTMLElement =>
 
 /** 回答的內容：泡泡（有話才畫）、紙、來源說明、前往某一站的按鈕。誰在回答寫在標題列，這裡不重複。 */
 export function answerNodes(ctx: RenderContext, answer: Answer): HTMLElement[] {
+  const actions = answer.actions.flatMap((a) => stationAction(ctx, a.num));
   // 沒接模型，這一句又跟店裡和這本書都對不上：不替小晴編話，只放一行介面自己的說明
-  if (!answer.text && !answer.papers.length && !answer.actions.length)
+  if (!answer.text && !answer.papers.length && !actions.length)
     return [h('p', { class: 'aq-note', 'data-assistant-empty': '' }, ctx.s.emptyAnswer)];
   const out: HTMLElement[] = [];
   if (answer.text)
@@ -95,19 +96,29 @@ export function answerNodes(ctx: RenderContext, answer: Answer): HTMLElement[] {
         : ctx.s.source[answer.source],
     ),
   );
-  const actions = answer.actions.map((a) => {
-    const station = ctx.stations.get(a.num);
-    const values = { n: a.num, name: station?.name ?? '' };
-    return station?.playable
-      ? h(
-          'a',
-          { class: 'btn btn--quiet btn--small aq-go', href: stationHref(ctx.locale, a.num) },
-          fill(ctx.s.station.open, values),
-        )
-      : h('p', { class: 'aq-note' }, fill(ctx.s.station.closed, values));
-  });
   if (actions.length) out.push(h('div', { class: 'aq-actions' }, actions));
   return out;
+}
+
+/**
+ * 「前往第 N 站」：站號是模型或後端給的，不能直接信（R12）。
+ * 只有站名清單裡有、而且可以玩的站才變成連結，網址和站名都從清單來，不從回答來。
+ * 清單裡有但還沒開放，寫一行說明；清單裡沒有的（不存在、不是整數、不是數字）什麼都不畫。
+ */
+function stationAction(ctx: RenderContext, num: unknown): HTMLElement[] {
+  if (typeof num !== 'number') return [];
+  const station = ctx.stations.get(num);
+  if (!station) return [];
+  const values = { n: num, name: station.name };
+  return [
+    station.playable
+      ? h(
+          'a',
+          { class: 'btn btn--quiet btn--small aq-go', href: stationHref(ctx.locale, num) },
+          fill(ctx.s.station.open, values),
+        )
+      : h('p', { class: 'aq-note' }, fill(ctx.s.station.closed, values)),
+  ];
 }
 
 /** 一個會改資料的呼叫，寫成讀者看得懂的一行，例如「建立退貨單：訂單 QY2611110146、品項 鞋子」。 */

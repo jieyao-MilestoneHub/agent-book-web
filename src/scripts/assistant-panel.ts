@@ -186,6 +186,9 @@ export const createPanel: CreatePanel = async (host, deps) => {
     const article = h('article', { class: 'aq-answer', 'data-assistant-answer': '' }, body, traceBox);
     const turn = h('section', { class: 'aq-turn' }, reader, article);
     log.append(turn);
+    // 退回的原因只算一輪。在這裡清掉，不在 turn-start 清：後端一開始就不接的時候，
+    // fallback 比瀏覽器接手後發的 turn-start 早到，在那裡清會把剛收到的原因蓋掉
+    mode.reason = undefined;
     return { record, turn, article, body, trace: deps.mountTrace(traceBox), wait: null };
   };
 
@@ -201,8 +204,11 @@ export const createPanel: CreatePanel = async (host, deps) => {
     if (live) ledger.push(event);
     switch (event.type) {
       case 'turn-start':
-        Object.assign(mode, { mode: event.mode, model: event.model, reason: undefined });
+        Object.assign(mode, { mode: event.mode, model: event.model });
         showMode();
+        // 後端把這一句當成新對話的第一句：由介面用固定文字說明，不讓模型自己解釋
+        if (event.restarted === true)
+          view.turn.prepend(h('p', { class: 'aq-note aq-restarted' }, s.restarted));
         break;
       case 'fallback':
         Object.assign(mode, { mode: 'offline', model: undefined, reason: event.reason });
