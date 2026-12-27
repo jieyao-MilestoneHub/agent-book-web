@@ -13,7 +13,7 @@ import type {
 } from '../../../src/lib/assistant/types';
 import { configOf, type Env } from '../../../worker/src/config';
 import { createWorker } from '../../../worker/src/index';
-import { createMemoryStore, LedgerCore, localLedger, type Ledger } from '../../../worker/src/ledger';
+import { createMemoryStore, localLedger, openBooks, type Ledger } from '../../../worker/src/ledger';
 import { signState } from '../../../worker/src/sign';
 import { call, entryJson, offline, say, scripted, seen, turnInput, USAGE } from '../assistant/helpers';
 
@@ -41,12 +41,12 @@ export const CALL_USD = costOf(USAGE, GPT_5_5_PRICING);
 export const ledgerWith = (options: { capUsd?: number; ratePerMinute?: number } = {}) => {
   const clock = { t: NOON };
   const store = createMemoryStore();
-  const core = new LedgerCore(store, {
+  const books = openBooks(store, {
     capUsd: options.capUsd ?? 1,
     ratePerMinute: options.ratePerMinute ?? 100,
     now: () => clock.t,
   });
-  return { clock, store, core, ledger: localLedger(core) };
+  return { clock, store, books, ...books, ledger: localLedger(books) };
 };
 
 /** 每一次呼叫都失敗的模型；calls 是被呼叫了幾次。 */

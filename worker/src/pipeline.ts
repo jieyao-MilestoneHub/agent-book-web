@@ -38,7 +38,6 @@ import type {
   ConversationState,
   ModelClient,
   ModelRequest,
-  TurnInput,
 } from '../../src/lib/assistant/types';
 import {
   COMPACT_OVER_TOKENS,
@@ -52,6 +51,7 @@ import { pricingFor } from './billing';
 import { logQuestion, type Asked } from './log';
 import type { BudgetView, Ledger } from './ledger';
 import { signState } from './sign';
+import type { Trusted } from './trust';
 
 const CONTENT: Record<AssistantLocale, [Kb, Faq]> = {
   'zh-hant': [hantKb as Kb, hantFaq as Faq],
@@ -73,6 +73,15 @@ const ALL_DOCS = fragmentsOf(hantKb as Kb)
   .map((f) => `【${f.name}】${f.text}`)
   .join('\n');
 
+/**
+ * 一次模型呼叫花多少：照這一種呼叫和 API 回報的模型決定單價（billing.ts）。
+ * 步驟上顯示的花費、帳本結算的金額都從這裡算，兩邊的數字才會一樣。
+ */
+const pricedBy =
+  (config: Config): LiveConfig['costOf'] =>
+  (usage, kind, reportedModel) =>
+    costOf(usage, pricingFor(kind, reportedModel, config));
+
 export const liveConfigOf = (locale: AssistantLocale, config: Config): LiveConfig => ({
   system: SYSTEM_PROMPT,
   guide: GUIDE_PROMPT,
@@ -83,7 +92,7 @@ export const liveConfigOf = (locale: AssistantLocale, config: Config): LiveConfi
   shopTools: toolDefs(),
   guideTools: guideToolDefs(),
   allDocs: ALL_DOCS,
-  costOf: (usage, kind, reportedModel) => costOf(usage, pricingFor(kind, reportedModel, config)),
+  costOf: pricedBy(config),
 });
 
 /** 預留不下來：今天的額度不夠再呼叫一次模型。 */
@@ -107,7 +116,7 @@ export const budgeted = (model: ModelClient, ledger: Ledger, config: Config): Mo
     if (!hold.ok) throw new BudgetExceeded(hold);
     try {
       const response = await model.invoke(sized);
-      await ledger.settle(hold.id, costOf(response.usage, pricingFor(request.kind, response.model, config)));
+      await ledger.settle(hold.id, pricedBy(config)(response.usage, request.kind, response.model));
       return response;
     } catch (error) {
       // 出錯或被中止：請求可能已經送到 OpenAI 並且計費，預留的最壞金額不退。錢在預留時就記了，
@@ -163,7 +172,7 @@ async function compact(
     return {
       status: summary ? 'ok' : 'failed',
       usage: response.usage,
-      costUsd: roundUsd(costOf(response.usage, pricingFor('compact', response.model, config))),
+      costUsd: roundUsd(pricedBy(config)(response.usage, 'compact', response.model)),
       model: response.model,
       sections: [
         { key: 'rule', text: knowledgeFor('zh-hant').kb.rules.compact, lang: 'zh-Hant' },
@@ -182,12 +191,14 @@ async function compact(
   return next;
 }
 
+/**
+ * 跑一輪。只收 trustedInput（trust.ts）驗過的輸入：狀態的簽章對得上，或已經換成一段新對話；
+ * restarted 是這一句是不是因為簽章對不上而從頭開始。
+ */
 export async function runChat(
-  input: TurnInput,
+  { input, restarted }: Trusted,
   deps: PipelineDeps,
   emit: (event: AssistantEvent) => void,
-  /** restarted：這一句是不是因為簽章對不上而從頭開始（trust.ts）。 */
-  options: { restarted?: boolean } = {},
 ): Promise<void> {
   const { config, ledger } = deps;
   const knowledge = knowledgeFor(input.locale);
@@ -233,7 +244,7 @@ export async function runChat(
       mode: enough ? 'live' : 'offline',
       model: enough ? config.model : RULES_MODEL,
       // 額度不夠時這一輪由瀏覽器用自己手上的狀態接續，先前的對話還在，不算從頭開始
-      ...(enough && options.restarted ? { restarted: true as const } : {}),
+      ...(enough && restarted ? { restarted: true as const } : {}),
     });
   if (!enough) return giveUp(before);
   // 回覆確認是同一輪的後半段，額度那一步前半段已經列過了

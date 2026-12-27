@@ -8,7 +8,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { MAX_FAQ_ROWS } from '../../../worker/src/faq';
-import { LedgerCore, RESERVATION_TTL_MS } from '../../../worker/src/ledger';
+import { LedgerCore, openBooks, RESERVATION_TTL_MS } from '../../../worker/src/ledger';
 import { admitTurn, TURNS_PER_IP_PER_DAY } from '../../../worker/src/rate';
 import { sqliteStore, type Sql } from '../../../worker/src/sql-store';
 import { NOON } from './helpers';
@@ -118,7 +118,7 @@ describe('常見問題的候選清單', () => {
 
   it(`接上真的 SQLite：滿 ${MAX_FAQ_ROWS} 筆之後新的問句不收，既有的照樣加次數`, () => {
     const { db, store } = open();
-    const core = new LedgerCore(store, { capUsd: 1, ratePerMinute: 100, now: () => NOON });
+    const core = new LedgerCore(store, { capUsd: 1, now: () => NOON });
     const ask = (i: number) => ({ question: `問題 ${i}`, role: 'shop' as const, locale: 'zh-hant' });
     for (let i = 1; i <= MAX_FAQ_ROWS + 5; i += 1) core.record(ask(i));
     core.record(ask(1));
@@ -189,12 +189,12 @@ describe('限流的鹽和每天的輪數', () => {
   it('帳本被回收後重建：今天的鹽和計數還在，第 41 輪照樣被擋；資料庫裡找不到 IP', async () => {
     const clock = { t: NOON };
     const db = new DatabaseSync(':memory:');
-    const coreOn = () =>
-      new LedgerCore(sqliteStore(sqlOf(db)), { capUsd: 1, ratePerMinute: 100, now: () => clock.t });
+    const booksOn = () =>
+      openBooks(sqliteStore(sqlOf(db)), { capUsd: 1, ratePerMinute: 100, now: () => clock.t });
     const ip = '203.0.113.7';
-    const first = coreOn();
+    const first = booksOn();
     for (let i = 0; i < TURNS_PER_IP_PER_DAY; i += 1) expect(await admitTurn(first.rate, ip)).toBe(true);
-    expect(await admitTurn(coreOn().rate, ip)).toBe(false);
+    expect(await admitTurn(booksOn().rate, ip)).toBe(false);
     const dump = JSON.stringify([
       db.prepare('SELECT * FROM rate_salt').all(),
       db.prepare('SELECT * FROM rate_turns').all(),
@@ -213,7 +213,7 @@ describe('限流的鹽和每天的輪數', () => {
 
 describe('帳本接上真的 SQLite', () => {
   const coreOn = (db: DatabaseSync, clock: { t: number }) =>
-    new LedgerCore(sqliteStore(sqlOf(db)), { capUsd: 1, ratePerMinute: 100, now: () => clock.t });
+    new LedgerCore(sqliteStore(sqlOf(db)), { capUsd: 1, now: () => clock.t });
 
   it('預留、結算、退差額：數字跟記憶體版的帳本一樣', () => {
     const clock = { t: NOON };

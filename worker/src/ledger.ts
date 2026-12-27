@@ -1,5 +1,6 @@
 /**
- * 帳本：今天花了多少、能不能再呼叫一次模型、常見問題的候選清單；限流（rate.ts）也掛在這裡，因為它要用同一份儲存。
+ * 帳本：今天花了多少、能不能再呼叫一次模型、常見問題的候選清單。
+ * 限流（rate.ts）是另一個物件，跟帳本放在同一個 Durable Object 裡、用同一份儲存和同一個時鐘（openBooks）。
  *
  * LedgerCore 的每個方法都是同步的，中間沒有 await：在 Durable Object 裡同一個物件一次只跑一段同步程式，
  * 所以「看餘額、預留」是一個不會被插隊的動作，同時進來的請求不會一起超支。
@@ -75,9 +76,6 @@ export const RESERVATION_TTL_MS = 120_000;
 const isExpired = (hold: Hold, now: number): boolean => now - hold.at > RESERVATION_TTL_MS;
 
 export class LedgerCore {
-  /** 三層限流，跟帳本用同一份儲存和同一個時鐘。 */
-  readonly rate: RateLimiter;
-
   /**
    * 預留跟花費一起放在儲存裡，不放記憶體：Durable Object 閒置幾秒就可能被回收，
    * 而一次模型呼叫常常比那更久。放記憶體的話，回收之後正常的呼叫退不到差額，帳會白白多記。
@@ -86,17 +84,11 @@ export class LedgerCore {
     private readonly store: LedgerStore,
     private readonly options: {
       capUsd: number;
-      ratePerMinute: number;
       now?: () => number;
       /** 產生預留的編號。要猜不到、重啟後也不會重複，不然一次結算可能退到別人的預留。 */
       newId?: () => string;
     },
-  ) {
-    this.rate = new RateLimiter(store, {
-      perIpPerMinute: options.ratePerMinute,
-      ...(options.now ? { now: options.now } : {}),
-    });
-  }
+  ) {}
 
   private now(): number {
     return (this.options.now ?? Date.now)();
@@ -164,6 +156,24 @@ export class LedgerCore {
   }
 }
 
+/** Durable Object 裡的兩樣東西：錢和常見問答的帳本，以及三層限流。 */
+export interface Books {
+  core: LedgerCore;
+  rate: RateLimiter;
+}
+
+/** 在同一份儲存上開帳本和限流，兩個用同一個時鐘。ratePerMinute：每個 IP 一分鐘最多幾次。 */
+export const openBooks = (
+  store: LedgerStore,
+  options: { capUsd: number; ratePerMinute: number; now?: () => number },
+): Books => {
+  const clock = options.now ? { now: options.now } : {};
+  return {
+    core: new LedgerCore(store, { capUsd: options.capUsd, ...clock }),
+    rate: new RateLimiter(store, { perIpPerMinute: options.ratePerMinute, ...clock }),
+  };
+};
+
 /** 記憶體版的儲存：測試用。 */
 export const createMemoryStore = (): LedgerStore => {
   const spent = new Map<string, number>();
@@ -196,13 +206,13 @@ export const createMemoryStore = (): LedgerStore => {
   };
 };
 
-/** 直接包住一個 LedgerCore 的帳本：測試用，也給沒有 Durable Object 的環境用。 */
-export const localLedger = (core: LedgerCore): Ledger => ({
+/** 直接包住帳本和限流：測試用，也給沒有 Durable Object 的環境用。 */
+export const localLedger = ({ core, rate }: Books): Ledger => ({
   status: async () => core.status(),
   reserve: async (usd) => core.reserve(usd),
   settle: async (id, actualUsd) => core.settle(id, actualUsd),
-  allow: (ip) => admitRequest(core.rate, ip),
-  startTurn: (ip) => admitTurn(core.rate, ip),
+  allow: (ip) => admitRequest(rate, ip),
+  startTurn: (ip) => admitTurn(rate, ip),
   record: async (entry) => core.record(entry),
   faq: async () => core.faq(),
 });
@@ -221,7 +231,7 @@ export type LedgerOp =
  * 執行一個操作。錢的操作（預留、結算）從頭到尾沒有 await，所以不會被別的請求插隊；
  * 限流要先算 HMAC（非同步），計數的那一步本身還是同步的（rate.ts）。
  */
-export const applyOp = async (core: LedgerCore, op: LedgerOp): Promise<unknown> => {
+export const applyOp = async ({ core, rate }: Books, op: LedgerOp): Promise<unknown> => {
   switch (op.op) {
     case 'status':
       return core.status();
@@ -230,9 +240,9 @@ export const applyOp = async (core: LedgerCore, op: LedgerOp): Promise<unknown> 
     case 'settle':
       return core.settle(op.id, op.actualUsd);
     case 'allow':
-      return admitRequest(core.rate, op.ip);
+      return admitRequest(rate, op.ip);
     case 'start-turn':
-      return admitTurn(core.rate, op.ip);
+      return admitTurn(rate, op.ip);
     case 'record':
       core.record(op.entry);
       return null;

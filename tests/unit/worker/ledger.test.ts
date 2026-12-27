@@ -7,7 +7,7 @@ import type { ModelClient } from '../../../src/lib/assistant/types';
 import { configOf } from '../../../worker/src/config';
 import { taipeiDay } from '../../../worker/src/day';
 import { MAX_FAQ_ROWS } from '../../../worker/src/faq';
-import { applyOp, localLedger, remoteLedger, type LedgerOp } from '../../../worker/src/ledger';
+import { applyOp, remoteLedger, type LedgerOp } from '../../../worker/src/ledger';
 import { BudgetExceeded, budgeted } from '../../../worker/src/pipeline';
 import { say } from '../assistant/helpers';
 import { CALL_USD, ledgerWith } from './helpers';
@@ -83,8 +83,7 @@ describe('預留與結算', () => {
 describe('同時進來的請求', () => {
   it('50 個請求一起來，放行的那幾個加起來不超過上限', async () => {
     const config = configOf({ DAILY_BUDGET_USD: '0.5' });
-    const { core } = make(0.5);
-    const ledger = localLedger(core);
+    const { core, ledger } = make(0.5);
     let calls = 0;
     const slow: ModelClient = {
       invoke: async () => {
@@ -118,11 +117,11 @@ describe('同時進來的請求', () => {
 
 describe('限流', () => {
   it('同一個來源一分鐘內超過次數就擋，過了一分鐘再放行；不同來源各算各的', () => {
-    const { core, clock } = make(1, 3);
-    expect([1, 2, 3, 4].map(() => core.rate.allowRequest('a'))).toEqual([true, true, true, false]);
-    expect(core.rate.allowRequest('b')).toBe(true);
+    const { rate, clock } = make(1, 3);
+    expect([1, 2, 3, 4].map(() => rate.allowRequest('a'))).toEqual([true, true, true, false]);
+    expect(rate.allowRequest('b')).toBe(true);
     clock.t += 60_000;
-    expect(core.rate.allowRequest('a')).toBe(true);
+    expect(rate.allowRequest('a')).toBe(true);
   });
 });
 
@@ -188,13 +187,13 @@ describe('常見問題的候選清單', () => {
 
 describe('Worker 和 Durable Object 之間的傳遞', () => {
   it('remoteLedger 送出的操作，applyOp 照樣執行', async () => {
-    const { core } = make();
+    const { books } = make();
     const ops: LedgerOp[] = [];
     const ledger = remoteLedger({
       fetch: async (_url, init) => {
         const op = JSON.parse(String(init.body)) as LedgerOp;
         ops.push(op);
-        return Response.json(await applyOp(core, op));
+        return Response.json(await applyOp(books, op));
       },
     });
     const hold = await ledger.reserve(0.25);

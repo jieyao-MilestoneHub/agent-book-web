@@ -105,7 +105,7 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
         // 沒簽、偽造、過期對外都是同一個原因，不告訴呼叫的人是哪一種
         if (!trusted) return emit({ type: 'fallback', reason: 'unsigned' });
         await runChat(
-          trusted.input,
+          trusted,
           {
             ...live,
             ledger,
@@ -116,7 +116,6 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
             ...(services.clock ? { clock: services.clock } : {}),
           },
           emit,
-          { restarted: trusted.restarted },
         );
       } catch {
         emit({ type: 'fallback', reason: 'error' });

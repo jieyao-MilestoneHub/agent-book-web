@@ -27,7 +27,7 @@ import {
   type Config,
   type Env,
 } from '../../../worker/src/config';
-import { createMemoryStore, LedgerCore, localLedger, type Ledger } from '../../../worker/src/ledger';
+import { createMemoryStore, localLedger, openBooks, type Ledger } from '../../../worker/src/ledger';
 import { runChat } from '../../../worker/src/pipeline';
 import { STATE_KEY } from './helpers';
 import { call, entryJson, say, scripted, seen, turnInput } from '../assistant/helpers';
@@ -68,12 +68,12 @@ async function measure(
   legs: (prev?: ConversationState) => TurnInput[],
 ): Promise<Measured> {
   const config: Config = configOf({ ...env, DAILY_BUDGET_USD: '1000' });
-  const core = new LedgerCore(createMemoryStore(), {
+  const books = openBooks(createMemoryStore(), {
     capUsd: config.capUsd,
     ratePerMinute: 100,
     now: () => Date.UTC(2026, 11, 26, 4),
   });
-  const base = localLedger(core);
+  const base = localLedger(books);
   let reservedUsd = 0;
   const ledger: Ledger = {
     ...base,
@@ -89,7 +89,10 @@ async function measure(
     if (!input) break;
     const events: AssistantEvent[] = [];
     await runChat(
-      input.confirm ? { ...input, confirm: { ...input.confirm, id: confirmId } } : input,
+      {
+        input: input.confirm ? { ...input, confirm: { ...input.confirm, id: confirmId } } : input,
+        restarted: false,
+      },
       { model, ledger, config, stateKey: STATE_KEY },
       (e) => events.push(e),
     );
@@ -225,15 +228,15 @@ describe('一次請求最大會有多大', () => {
   const confirmRequest = async (state: ConversationState, ask: string): Promise<TurnInput> => {
     const events: AssistantEvent[] = [];
     const config = configOf({ DAILY_BUDGET_USD: '1000' });
-    const core = new LedgerCore(createMemoryStore(), { capUsd: 1000, ratePerMinute: 100, now: () => 0 });
+    const books = openBooks(createMemoryStore(), { capUsd: 1000, ratePerMinute: 100, now: () => 0 });
     await runChat(
-      turnInput(ask, state),
+      { input: turnInput(ask, state), restarted: false },
       {
         model: scripted({
           entry: [say(entryJson('小晴', '鞋子可以退嗎？'))],
           agent: [say('', [CHECK]), say('', [CREATE])],
         }),
-        ledger: localLedger(core),
+        ledger: localLedger(books),
         config,
         stateKey: STATE_KEY,
       },

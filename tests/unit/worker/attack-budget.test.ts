@@ -75,8 +75,7 @@ describe('模型呼叫沒有正常回來', () => {
     expect(core.settle(late.id, 0.1).spentUsd).toBeCloseTo(0.4, 6);
   });
 
-  const reborn = (store: LedgerStore) =>
-    new LedgerCore(store, { capUsd: 1, ratePerMinute: 100, now: () => NOON });
+  const reborn = (store: LedgerStore) => new LedgerCore(store, { capUsd: 1, now: () => NOON });
 
   it('帳本的物件在呼叫途中被回收：預留跟著儲存留下來，新的物件照樣算進去，也照樣退得到差額', () => {
     const { store, core } = ledgerWith();
