@@ -30,23 +30,18 @@ import {
   SYSTEM_PROMPT,
   WANTS_PROMPT,
 } from '../../../src/lib/assistant/prompts';
+import { Backoffice, type BackofficeOptions } from '../../../src/lib/assistant/backoffice';
+import { GIFT_THRESHOLD, REFUND_DAYS } from '../../../src/lib/assistant/orders';
+import { zhDate } from '../../../src/lib/assistant/py-format';
 import {
-  Backoffice,
   buildSystem,
   BUSY,
-  GIFT_THRESHOLD,
-  HOST_ONLY,
   NOT_FOUND,
   progressOf,
-  REFUND_DAYS,
   runTool,
-  TOOL_LABEL,
-  toolDefs,
-  WRITE_TOOLS,
-  zhDate,
-  type BackofficeOptions,
   type Progress,
 } from '../../../src/lib/assistant/shop';
+import { HOST_ONLY, TOOL_LABEL, toolDefs, WRITE_TOOLS } from '../../../src/lib/assistant/tool-defs';
 import { fragmentsOf } from '../../../src/lib/assistant/kb';
 import { initialState } from '../../../src/lib/assistant/state';
 import type { BackofficeState } from '../../../src/lib/assistant/types';

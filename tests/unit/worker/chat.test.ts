@@ -8,7 +8,7 @@ import { handoffText, replyBy } from '../../../src/lib/assistant/guards';
 import { costOf, roundUsd, worstCaseUsd } from '../../../src/lib/assistant/pricing';
 import { GUIDE_PROMPT, SYSTEM_PROMPT } from '../../../src/lib/assistant/prompts';
 import { createRunTurn } from '../../../src/lib/assistant/run';
-import { toolDefs } from '../../../src/lib/assistant/shop';
+import { toolDefs } from '../../../src/lib/assistant/tool-defs';
 import { DEMO_ORDER, initialState, STORY_TODAY } from '../../../src/lib/assistant/state';
 import type {
   AssistantEvent,

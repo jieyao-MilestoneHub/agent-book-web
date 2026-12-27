@@ -30,8 +30,9 @@ import { bookLang, type Knowledge, type RuleKey } from './kb';
 import { entryInput } from './mock-model';
 import { withoutBlocked } from './history';
 import { estimateTokens, roundUsd } from './pricing';
-import { Backoffice, buildSystem, BUSY, progressOf, runTool, TOOL_LABEL, WRITE_TOOLS } from './shop';
-import type { BackofficeOptions } from './shop';
+import { Backoffice, type BackofficeOptions } from './backoffice';
+import { buildSystem, BUSY, progressOf, runTool } from './shop';
+import { TOOL_LABEL, WRITE_TOOLS } from './tool-defs';
 import { GUIDE_TOOLS, runSiteTool } from './site-kb';
 import { MEMBER } from './state';
 import type {

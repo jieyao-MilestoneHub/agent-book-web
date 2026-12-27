@@ -3,7 +3,7 @@
  * 這裡用假的 fetch，沒有真的呼叫 API。
  */
 import { describe, expect, it, vi } from 'vitest';
-import { toolDefs } from '../../../src/lib/assistant/shop';
+import { toolDefs } from '../../../src/lib/assistant/tool-defs';
 import type { ModelRequest } from '../../../src/lib/assistant/types';
 import {
   createOpenAIModel,

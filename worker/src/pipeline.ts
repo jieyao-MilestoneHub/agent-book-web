@@ -34,7 +34,7 @@ import {
   SYSTEM_PROMPT,
   WANTS_PROMPT,
 } from '../../src/lib/assistant/prompts';
-import { toolDefs } from '../../src/lib/assistant/shop';
+import { toolDefs } from '../../src/lib/assistant/tool-defs';
 import { guideToolDefs } from '../../src/lib/assistant/site-kb';
 import type {
   AssistantEvent,

@@ -2,14 +2,15 @@
  * 瀏覽器送來的內容，照白名單逐欄檢查（docs/assistant-security.md 的 R3）。
  *
  * 攻擊者可以不經過網站直接呼叫 /chat，送任何東西。這裡在做任何事之前先確認：每個物件只有列出來的欄位、
- * 字串不超過長度上限、陣列不超過筆數上限、列舉值逐一比對、後台資料是書的程式（shop.ts）會產生的格式。
+ * 字串不超過長度上限、陣列不超過筆數上限、列舉值逐一比對、後台資料是書的程式（backoffice.ts、shop.ts）會產生的格式。
  * 任何一項不合格，index.ts 回 400，不呼叫模型。簽章（sign.ts）是下一層：這裡只管「長得對不對」，
  * 不管「是不是 Worker 發出去的」。
  *
  * 寫法：每個欄位一個 Check（收 unknown、回對或不對），用 shape、list 這幾個組合起來，
  * 讀起來跟 types.ts 的型別一一對應。
  */
-import { ORDERS, WRITE_TOOLS } from '../../src/lib/assistant/shop';
+import { ORDERS } from '../../src/lib/assistant/orders';
+import { WRITE_TOOLS } from '../../src/lib/assistant/tool-defs';
 import type { Scratch } from '../../src/lib/assistant/graph';
 import type {
   AnswerAction,
@@ -127,7 +128,7 @@ const count = int(0, MAX_COUNT);
 /** 步驟編號：「第幾輪-第幾步」。 */
 const stepId = str(20, /^\d{1,7}-\d{1,7}$/);
 
-// ---------- 後台資料：只接受 shop.ts 會產生的格式 ----------
+// ---------- 後台資料：只接受 backoffice.ts 和 shop.ts 會產生的格式 ----------
 const ITEMS = [...new Set(Object.values(ORDERS).flatMap((order) => order.商品.map((item) => item.品項)))];
 const item = oneOf(...ITEMS);
 const ticketNo = str(8, /^[RX]\d{7}$/);

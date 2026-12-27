@@ -2,7 +2,9 @@
  * 三個檢查裡由程式做的部分、轉真人的規則與交接摘要、寫死的固定回覆。
  * 移植自書的 ch_06/code/shop.py「第 6 章」那一段，以及 xiaoqing.py 的常數。字串都是書的原文。
  */
-import { addDays, findItem, ORDERS, TOOL_LABEL, weekday, zhDate } from './shop';
+import { findItem, ORDERS } from './orders';
+import { addDays, weekday, zhDate } from './py-format';
+import { TOOL_LABEL } from './tool-defs';
 
 // ---------- 固定回覆（xiaoqing.py、shop.py） ----------
 /** 書裡每段對話的第一句。 */

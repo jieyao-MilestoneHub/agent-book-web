@@ -40,11 +40,7 @@ const MAX_LINES = 400;
  * 規則訂下來時已經超過上限的檔案。這張清單只能變短：拆開之後就從這裡拿掉，不能再加新的。
  * fixtures.ts 是範例資料，不是邏輯。
  */
-const LONG_FILES = new Set([
-  'src/lib/assistant/fixtures.ts',
-  'src/lib/assistant/graph.ts',
-  'src/lib/assistant/shop.ts',
-]);
+const LONG_FILES = new Set(['src/lib/assistant/fixtures.ts', 'src/lib/assistant/graph.ts']);
 /** 規則訂下來時已經有 `as unknown as` 的檔案，各一處。同樣只能變短。 */
 const DOUBLE_CASTS = new Set(['src/lib/assistant/graph.ts']);
 
