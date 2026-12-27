@@ -78,6 +78,36 @@ describe('整段對話的花費列', () => {
     expect(ledgerOf([...events, ...next]).costUsd).toBeCloseTo(spent + 0.0005, 9);
   });
 
+  it('回覆確認時才退回（unsigned）：等確認之前的步驟和花費留著，原因是 unsigned；下一輪接上模型就不再說', () => {
+    // 步驟和數字借用退鞋子的範例，只在兩段中間插進後端的退回
+    const [first = [], second = []] = FIXTURES['return-shoes'];
+    const events: AssistantEvent[] = [...first, { type: 'fallback', reason: 'unsigned' }, ...second];
+    const ledger = ledgerOf(events);
+    expect(ledger.fallback).toBe('unsigned');
+    expect(ledger).toMatchObject({ costUsd: 0.0072, ms: 12998 });
+    // 邊界：只收到退回、還沒有任何一輪，原因照樣留著
+    expect(ledgerOf([{ type: 'fallback', reason: 'unsigned' }])).toEqual({
+      costUsd: 0,
+      ms: 0,
+      fallback: 'unsigned',
+    });
+    const next = asTurn(FIXTURES.shipping.flat(), 2);
+    expect(ledgerOf([...events, ...next]).fallback).toBeUndefined();
+    expect(ledgerOf([...events, ...next]).costUsd).toBeCloseTo(0.0072 + 0.0031, 9);
+  });
+
+  it('後端把這一句當成新對話的第一句（turn-start 帶 restarted）：這一輪照常算進合計，前一輪退回的原因不再適用', () => {
+    const restarted = asTurn(FIXTURES.shipping.flat(), 2).map((e) =>
+      e.type === 'turn-start' ? { ...e, restarted: true as const } : e,
+    );
+    const before = asTurn(FIXTURES['over-budget'].flat(), 1);
+    const ledger = ledgerOf([...before, ...restarted]);
+    expect(ledger).toEqual(ledgerOf([...before, ...asTurn(FIXTURES.shipping.flat(), 2)]));
+    expect(ledger.fallback).toBeUndefined();
+    expect(ledger.costUsd).toBeCloseTo(0.0031, 9);
+    expect(ledger.ms).toBe(11 + 4204);
+  });
+
   it('還原（一次給全部事件）跟逐一餵進來的結果一樣', () => {
     const events = [...asTurn(FIXTURES.shipping.flat(), 1), ...asTurn(FIXTURES['return-shoes'].flat(), 2)];
     const pushed: AssistantEvent[] = [];

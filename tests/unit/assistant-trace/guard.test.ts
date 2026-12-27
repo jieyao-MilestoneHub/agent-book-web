@@ -156,6 +156,19 @@ describe('其他事件', () => {
     ).toBeUndefined();
     expect(checkEvent({ type: 'step-start', id: '1-1', kind: 'shell', actor: 'model' })).toBeUndefined();
   });
+  it('fallback：沒有簽章而退回（unsigned）是契約裡的原因，合格', () => {
+    const unsigned = { type: 'fallback', reason: 'unsigned' };
+    expect(checkEvent(unsigned)).toBe(unsigned);
+  });
+  it('turn-start 帶 restarted 原樣通過；這個欄位是視窗在讀，值不對也不會讓這一輪少了 turn-start', () => {
+    const start = { type: 'turn-start', turn: 2, mode: 'live', model: 'gpt-test' };
+    const restarted = { ...start, restarted: true };
+    expect(checkEvent(restarted)).toBe(restarted);
+    // 故意亂來：值不照契約。這條線不讀它，其餘欄位照樣檢查
+    const odd = { ...start, restarted: '<script>' };
+    expect(checkEvent(odd)).toBe(odd);
+    expect(checkEvent({ ...odd, mode: 'root' })).toBeUndefined();
+  });
   it('這條線不讀內容的事件（role、answer、state、confirm）只看 type，原樣通過', () => {
     for (const e of FIXTURES['return-shoes'].flat())
       if (e.type === 'role' || e.type === 'answer' || e.type === 'state' || e.type === 'confirm')
