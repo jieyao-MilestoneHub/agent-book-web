@@ -5,7 +5,9 @@
  * 書的程式不會產生的後台資料，一律回 400，不呼叫模型。正常的狀態（Worker 自己發的、沒接模型的版本產生的）都要通過。
  */
 import { describe, expect, it } from 'vitest';
-import { initialState } from '../../../src/lib/assistant/state';
+import { Backoffice } from '../../../src/lib/assistant/backoffice';
+import { runTool } from '../../../src/lib/assistant/shop';
+import { DEMO_ORDER, initialState, MEMBER } from '../../../src/lib/assistant/state';
 import type { ConversationState, TurnInput } from '../../../src/lib/assistant/types';
 import { MAX_MESSAGE_CHARS } from '../../../worker/src/config';
 import {
@@ -16,7 +18,6 @@ import {
   MAX_TEXT_CHARS,
   parseInput,
 } from '../../../worker/src/validate';
-import { DEMO_ORDER } from '../../../src/lib/assistant/state';
 import { offline, turnInput } from '../assistant/helpers';
 import { pendingFromOwnMachine, RETURN_ASK, returnModel, setup, shippingModel } from './helpers';
 
@@ -201,6 +202,19 @@ describe('正常的狀態都通過', () => {
     const done = await offline(approve);
     expect(done.state?.backoffice.tickets.some((t) => t.類型 === '換貨')).toBe(true);
     accepted(next(done.state));
+  });
+
+  it('取消過的退貨單（狀態是「已取消」、多一把取消的鑰匙）和寄過的確認信也通過', () => {
+    const bo = Backoffice.fromState(base.backoffice);
+    expect(runTool('cancel_return', { ticket_number: ticket.單號 }, MEMBER, bo)).toContain('已取消');
+    expect(runTool('send_confirmation', { ticket_number: ticket.單號 }, MEMBER, bo)).toContain(
+      '確認信已寄到',
+    );
+    const state = { ...base, backoffice: bo.toState() };
+    expect(state.backoffice.tickets[0]?.狀態).toBe('已取消');
+    expect(Object.keys(state.backoffice.keys)).toEqual([`cancel|${ticket.單號}`]);
+    expect(state.backoffice.emails).toHaveLength(1);
+    accepted(next(state));
   });
 
   it('Worker 自己發的狀態：一般的一輪、停在等確認、按了確認之後', async () => {
