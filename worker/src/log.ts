@@ -5,7 +5,7 @@
  * 問法和角色必須是這一次請求裡模型剛判斷出來的，不能取自瀏覽器送來的狀態，
  * 不然偽造一份「等確認」的狀態就能把任意文字寫進清單。呼叫的人（pipeline.ts）負責守這一條。
  */
-import type { Trace } from '../../src/lib/assistant/graph';
+import type { Trace } from '../../src/lib/assistant/turn-trace';
 import type { Kb } from '../../src/lib/assistant/kb';
 import type { AssistantLocale, Route } from '../../src/lib/assistant/types';
 import { maskPii } from './faq';

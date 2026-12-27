@@ -36,7 +36,7 @@ const exchanged = (bo: Backoffice, orderNo: string, item: Item): boolean =>
 
 /**
  * 執行一次工具呼叫，回傳要接進 context 的文字。
- * member 由程式從登入狀態帶入；寫入類的工具，呼叫端（graph.ts）要先拿到顧客的確認才會走到這裡。
+ * member 由程式從登入狀態帶入；寫入類的工具，呼叫端（graph-tools.ts）要先拿到顧客的確認才會走到這裡。
  */
 export function runTool(
   name: string,

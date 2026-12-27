@@ -11,7 +11,7 @@
  */
 import { ORDERS } from '../../src/lib/assistant/orders';
 import { WRITE_TOOLS } from '../../src/lib/assistant/tool-defs';
-import type { Scratch } from '../../src/lib/assistant/graph';
+import type { Scratch } from '../../src/lib/assistant/scratch';
 import type {
   AnswerAction,
   AssistantLocale,
@@ -171,7 +171,7 @@ const backoffice = shape<BackofficeState>({
   keys: dict(idempotencyKey, text, MAX_BACKOFFICE_ITEMS),
 });
 
-// ---------- 等確認時交給瀏覽器保管的進度（graph.ts 的 Scratch） ----------
+// ---------- 等確認時交給瀏覽器保管的進度（scratch.ts 的 Scratch） ----------
 const toolCall = shape<ToolCall>({ id: name, name, args: smallObject });
 const writeCall = shape<ToolCall>({ id: name, name: oneOf(...WRITE_TOOLS), args: smallObject });
 const modelMessage = shape<ModelMessage>(

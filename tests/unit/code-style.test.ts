@@ -40,9 +40,7 @@ const MAX_LINES = 400;
  * 規則訂下來時已經超過上限的檔案。這張清單只能變短：拆開之後就從這裡拿掉，不能再加新的。
  * fixtures.ts 是範例資料，不是邏輯。
  */
-const LONG_FILES = new Set(['src/lib/assistant/fixtures.ts', 'src/lib/assistant/graph.ts']);
-/** 規則訂下來時已經有 `as unknown as` 的檔案，各一處。同樣只能變短。 */
-const DOUBLE_CASTS = new Set(['src/lib/assistant/graph.ts']);
+const LONG_FILES = new Set(['src/lib/assistant/fixtures.ts']);
 
 describe('程式碼規範：智能客服', () => {
   it('找得到要檢查的檔案', () => {
@@ -68,9 +66,8 @@ describe('程式碼規範：智能客服', () => {
     expect(offenders(({ text }) => /\b(TODO|FIXME|XXX|HACK)\b/.test(text))).toEqual([]);
   });
 
-  it('`as unknown as` 只在清單裡的檔案，各一處', () => {
-    const count = (text: string) => code(text).match(/\bas unknown as\b/g)?.length ?? 0;
-    expect(offenders(({ path, text }) => count(text) > (DOUBLE_CASTS.has(path) ? 1 : 0))).toEqual([]);
+  it('不用 `as unknown as`', () => {
+    expect(offenders(({ text }) => /\bas unknown as\b/.test(code(text)))).toEqual([]);
   });
 
   it(`新檔案不超過 ${MAX_LINES} 行`, () => {

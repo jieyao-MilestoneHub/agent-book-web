@@ -12,15 +12,10 @@ import hansFaq from '../../src/content/zh-hans/faq.json';
 import hansKb from '../../src/content/zh-hans/assistant-kb.json';
 import hantFaq from '../../src/content/zh-hant/faq.json';
 import hantKb from '../../src/content/zh-hant/assistant-kb.json';
-import {
-  finishTurn,
-  isResume,
-  openTrace,
-  runGraph,
-  type GraphResult,
-  type LiveConfig,
-  type Trace,
-} from '../../src/lib/assistant/graph';
+import { finishTurn, runGraph, type GraphResult } from '../../src/lib/assistant/graph';
+import { isResume, openTrace } from '../../src/lib/assistant/scratch';
+import type { LiveConfig } from '../../src/lib/assistant/turn';
+import type { Trace } from '../../src/lib/assistant/turn-trace';
 import { withoutBlocked } from '../../src/lib/assistant/history';
 import { fragmentsOf, knowledgeOf, type Faq, type Kb, type Knowledge } from '../../src/lib/assistant/kb';
 import { entryInput, RULES_MODEL } from '../../src/lib/assistant/mock-model';

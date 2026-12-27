@@ -2,7 +2,9 @@
  * 沒接模型的一輪對話：同一個 graph.ts，模型換成 mock-model.ts 的固定規則。
  * 花費是 0，每一步都寫明「沒有呼叫模型」。回答只有文件原文、工具回傳、書裡寫死的回覆、書裡實測的原話。
  */
-import { finishTurn, isResume, openTrace, runGraph, type GraphDeps } from './graph';
+import { finishTurn, runGraph } from './graph';
+import { isResume, openTrace } from './scratch';
+import type { GraphDeps } from './turn';
 import type { Knowledge } from './kb';
 import { createMockModel, RULES_MODEL } from './mock-model';
 import type { AssistantEvent, FallbackReason, TurnInput } from './types';
