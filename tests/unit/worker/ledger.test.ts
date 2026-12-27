@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelClient } from '../../../src/lib/assistant/types';
 import { configOf } from '../../../worker/src/config';
-import { applyOp, localLedger, remoteLedger, taipeiDay, type LedgerOp } from '../../../worker/src/ledger';
+import { taipeiDay } from '../../../worker/src/day';
+import { MAX_FAQ_ROWS } from '../../../worker/src/faq';
+import { applyOp, localLedger, remoteLedger, type LedgerOp } from '../../../worker/src/ledger';
 import { BudgetExceeded, budgeted } from '../../../worker/src/pipeline';
 import { say } from '../assistant/helpers';
 import { CALL_USD, ledgerWith } from './helpers';
@@ -117,14 +119,36 @@ describe('同時進來的請求', () => {
 describe('限流', () => {
   it('同一個來源一分鐘內超過次數就擋，過了一分鐘再放行；不同來源各算各的', () => {
     const { core, clock } = make(1, 3);
-    expect([1, 2, 3, 4].map(() => core.allow('a'))).toEqual([true, true, true, false]);
-    expect(core.allow('b')).toBe(true);
+    expect([1, 2, 3, 4].map(() => core.rate.allowRequest('a'))).toEqual([true, true, true, false]);
+    expect(core.rate.allowRequest('b')).toBe(true);
     clock.t += 60_000;
-    expect(core.allow('a')).toBe(true);
+    expect(core.rate.allowRequest('a')).toBe(true);
   });
 });
 
 describe('常見問題的候選清單', () => {
+  const ask = (i: number) => ({ question: `問題 ${i}`, role: 'shop' as const, locale: 'zh-hant' });
+
+  it(`有人灌進一大堆不同的問句：第 ${MAX_FAQ_ROWS} 筆進得去，之後新的問句不再收，既有問句的次數照樣加`, () => {
+    const { core } = make();
+    for (let i = 1; i <= MAX_FAQ_ROWS; i += 1) core.record(ask(i));
+    expect(core.faq()).toHaveLength(MAX_FAQ_ROWS);
+    core.record(ask(MAX_FAQ_ROWS + 1));
+    core.record(ask(1));
+    const rows = core.faq();
+    expect(rows).toHaveLength(MAX_FAQ_ROWS);
+    expect(rows.some((row) => row.question === `問題 ${MAX_FAQ_ROWS + 1}`)).toBe(false);
+    expect(rows.find((row) => row.question === '問題 1')?.count).toBe(2);
+  });
+
+  it('滿了以後，同一句話換個角色或語系也算新的一筆，不收', () => {
+    const { core } = make();
+    for (let i = 1; i <= MAX_FAQ_ROWS; i += 1) core.record(ask(i));
+    core.record({ ...ask(1), role: 'guide' });
+    core.record({ ...ask(1), locale: 'en' });
+    expect(core.faq()).toHaveLength(MAX_FAQ_ROWS);
+  });
+
   it('同一個問法、角色、語系累計次數，記第一次和最後一次的日期', () => {
     const { core, clock } = make();
     core.record({ question: '運費怎麼算？', role: 'shop', locale: 'zh-hant' });
@@ -170,17 +194,26 @@ describe('Worker 和 Durable Object 之間的傳遞', () => {
       fetch: async (_url, init) => {
         const op = JSON.parse(String(init.body)) as LedgerOp;
         ops.push(op);
-        return Response.json(applyOp(core, op));
+        return Response.json(await applyOp(core, op));
       },
     });
     const hold = await ledger.reserve(0.25);
     expect(hold.ok).toBe(true);
     expect(await ledger.settle(hold.id, 0.1)).toMatchObject({ spentUsd: 0.1, reservedUsd: 0 });
-    expect(await ledger.allow('k')).toBe(true);
+    expect(await ledger.allow('203.0.113.7')).toBe(true);
+    expect(await ledger.startTurn('203.0.113.7')).toBe(true);
     await ledger.record({ question: '運費怎麼算？', role: 'shop', locale: 'zh-hant' });
     expect(await ledger.faq()).toHaveLength(1);
     expect(await ledger.status()).toMatchObject({ spentUsd: 0.1 });
-    expect(ops.map((o) => o.op)).toEqual(['reserve', 'settle', 'allow', 'record', 'faq', 'status']);
+    expect(ops.map((o) => o.op)).toEqual([
+      'reserve',
+      'settle',
+      'allow',
+      'start-turn',
+      'record',
+      'faq',
+      'status',
+    ]);
   });
 
   it('帳本回錯就丟例外（管線會改成沒接模型）', async () => {

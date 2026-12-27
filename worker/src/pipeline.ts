@@ -53,6 +53,7 @@ import {
   tierOf,
   type Config,
 } from './config';
+import { pricingFor } from './billing';
 import { logQuestion, type Asked } from './log';
 import type { BudgetView, Ledger } from './ledger';
 import { signState } from './sign';
@@ -87,7 +88,7 @@ export const liveConfigOf = (locale: AssistantLocale, config: Config): LiveConfi
   shopTools: toolDefs(),
   guideTools: guideToolDefs(),
   allDocs: ALL_DOCS,
-  costOf: (usage, kind) => costOf(usage, tierOf(kind, config).pricing),
+  costOf: (usage, kind, reportedModel) => costOf(usage, pricingFor(kind, reportedModel, config)),
 });
 
 /** 預留不下來：今天的額度不夠再呼叫一次模型。 */
@@ -97,7 +98,10 @@ export class BudgetExceeded extends Error {
   }
 }
 
-/** 用帳本包住模型：先預留最壞的花費，回來照實際的 token 結算，多預留的退回。單價照這一次用的模型。 */
+/**
+ * 用帳本包住模型：先預留最壞的花費，回來照實際的 token 結算，多預留的退回。
+ * 預留照這一種呼叫設定的單價；結算照回報的模型（billing.ts），回報的跟設定的不同就照比較貴的算。
+ */
 export const budgeted = (model: ModelClient, ledger: Ledger, config: Config): ModelClient => ({
   invoke: async (request) => {
     const maxOutputTokens = request.maxOutputTokens ?? MAX_OUTPUT_TOKENS[request.kind];
@@ -108,7 +112,7 @@ export const budgeted = (model: ModelClient, ledger: Ledger, config: Config): Mo
     if (!hold.ok) throw new BudgetExceeded(hold);
     try {
       const response = await model.invoke(sized);
-      await ledger.settle(hold.id, costOf(response.usage, pricing));
+      await ledger.settle(hold.id, costOf(response.usage, pricingFor(request.kind, response.model, config)));
       return response;
     } catch (error) {
       // 出錯或被中止：請求可能已經送到 OpenAI 並且計費，預留的最壞金額不退。錢在預留時就記了，
@@ -164,7 +168,7 @@ async function compact(
     return {
       status: summary ? 'ok' : 'failed',
       usage: response.usage,
-      costUsd: roundUsd(costOf(response.usage, tierOf('compact', config).pricing)),
+      costUsd: roundUsd(costOf(response.usage, pricingFor('compact', response.model, config))),
       model: response.model,
       sections: [
         { key: 'rule', text: knowledgeFor('zh-hant').kb.rules.compact, lang: 'zh-Hant' },
@@ -187,6 +191,8 @@ export async function runChat(
   input: TurnInput,
   deps: PipelineDeps,
   emit: (event: AssistantEvent) => void,
+  /** restarted：這一句是不是因為簽章對不上而從頭開始（trust.ts）。 */
+  options: { restarted?: boolean } = {},
 ): Promise<void> {
   const { config, ledger } = deps;
   const knowledge = knowledgeFor(input.locale);
@@ -231,6 +237,8 @@ export async function runChat(
       turn: trace.turn,
       mode: enough ? 'live' : 'offline',
       model: enough ? config.model : RULES_MODEL,
+      // 額度不夠時這一輪由瀏覽器用自己手上的狀態接續，先前的對話還在，不算從頭開始
+      ...(enough && options.restarted ? { restarted: true as const } : {}),
     });
   if (!enough) return giveUp(before);
   // 回覆確認是同一輪的後半段，額度那一步前半段已經列過了

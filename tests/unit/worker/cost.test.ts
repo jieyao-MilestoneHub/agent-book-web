@@ -244,7 +244,10 @@ describe('一次請求最大會有多大', () => {
     return turnInput('', next, { confirm: { id: next?.pending?.id ?? '', approved: true } });
   };
 
-  it('正常對話（整理記憶之後）的請求都在上限的七成以內', async () => {
+  /** 一般的一句、等確認時，各自放不放得進上限。 */
+  type Fits = { plain: boolean; waiting: boolean };
+
+  it('每一則都寫滿的對話：剛整理完的中文放得進 32KB，其餘會超過（超過的回 413，改跑沒接模型的版本）', async () => {
     // 中文：一個 token 大約一個字，一個字 3 個位元組。英文：一個 token 大約 4 個字元。
     const cases: [string, ConversationState, string][] = [
       ['中文，剛整理完', fullState('問', MAX_OUTPUT_TOKENS.agent, MAX_OUTPUT_TOKENS.compact), '問'],
@@ -257,14 +260,34 @@ describe('一次請求最大會有多大', () => {
       ],
     ];
     const lines: string[] = [];
+    const fits: Record<string, Fits> = {};
     for (const [name, state, unit] of cases) {
       const ask = `我要退 ${DEMO_ORDER} 的鞋子。`.padEnd(MAX_MESSAGE_CHARS, unit);
       const plain = bytes(turnInput(ask, state));
       const waiting = bytes(await confirmRequest(state, ask));
       lines.push(`${name} | 一般的一句 ${plain} | 等確認時 ${waiting}`);
-      expect(plain).toBeLessThan(MAX_BODY_BYTES * 0.7);
-      expect(waiting).toBeLessThan(MAX_BODY_BYTES * 0.7);
+      fits[name] = { plain: plain <= MAX_BODY_BYTES, waiting: waiting <= MAX_BODY_BYTES };
     }
     console.log(['請求大小（位元組）', ...lines, `上限 ${MAX_BODY_BYTES}`].join('\n'));
+    // 照量到的寫，不修成好看的：上限是 R4 訂的 32KB，這幾種最壞的情況放不進去
+    expect(fits).toEqual({
+      '中文，剛整理完': { plain: true, waiting: true },
+      '中文，這一輪沒整理到': { plain: false, waiting: false },
+      '英文，剛整理完': { plain: true, waiting: false },
+      '英文，這一輪沒整理到': { plain: false, waiting: false },
+    });
+  });
+
+  it('一般長度的對話（問句 60 個字、回答 300 個字、摘要 300 個字）連沒整理到、等確認時都在上限的一半以內', async () => {
+    // 字數是假設的一般長度，不是實測的平均
+    const turns = KEEP_TURNS + 1;
+    const messages = Array.from({ length: turns }, (): ChatMessage[] => [
+      { from: 'reader', text: '問'.repeat(60) },
+      { from: 'assistant', role: 'shop', text: '答'.repeat(300) },
+    ]).flat();
+    const state = { ...initialState(), summary: '摘'.repeat(300), messages, turn: turns };
+    const waiting = bytes(await confirmRequest(state, `我要退 ${DEMO_ORDER} 的鞋子。`));
+    console.log(`一般長度的對話，等確認時 ${waiting} 位元組`);
+    expect(waiting).toBeLessThan(MAX_BODY_BYTES / 2);
   });
 });

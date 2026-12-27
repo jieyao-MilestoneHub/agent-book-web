@@ -253,3 +253,26 @@ describe('createOpenAIModel', () => {
     expect(error).toMatchObject({ status, code });
   });
 });
+
+describe('送給 OpenAI 的請求不帶讀者的識別資訊，並要求不保存（R17）', () => {
+  const kinds = ['entry', 'agent', 'exit', 'wants', 'compact'] as const;
+
+  it.each(kinds)('%s：明確送出 store: false', (kind) => {
+    expect(requestBody({ ...REQUEST, kind }, OPTIONS)).toMatchObject({ store: false });
+  });
+
+  it('每一種呼叫送出去的欄位都在清單裡：沒有 user、safety_identifier、prompt_cache_key、metadata', () => {
+    const allowed = [
+      'max_completion_tokens',
+      'messages',
+      'model',
+      'reasoning_effort',
+      'store',
+      'tool_choice',
+      'tools',
+    ];
+    for (const kind of kinds)
+      for (const key of Object.keys(requestBody({ ...REQUEST, kind }, OPTIONS)))
+        expect(allowed, key).toContain(key);
+  });
+});

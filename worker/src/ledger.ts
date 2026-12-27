@@ -1,5 +1,5 @@
 /**
- * 帳本：今天花了多少、能不能再呼叫一次模型、同一個 IP 這一分鐘來了幾次、常見問題的候選清單。
+ * 帳本：今天花了多少、能不能再呼叫一次模型、常見問題的候選清單；限流（rate.ts）也掛在這裡，因為它要用同一份儲存。
  *
  * LedgerCore 的每個方法都是同步的，中間沒有 await：在 Durable Object 裡同一個物件一次只跑一段同步程式，
  * 所以「看餘額、預留」是一個不會被插隊的動作，同時進來的請求不會一起超支。
@@ -7,7 +7,9 @@
  * 儲存抽成 LedgerStore：Durable Object 裡是 SQLite（do.ts），測試裡是記憶體。
  */
 import { roundUsd } from '../../src/lib/assistant/pricing';
-import type { FaqRow } from './faq';
+import { taipeiDay } from './day';
+import { MAX_FAQ_ROWS, type FaqRow } from './faq';
+import { admitRequest, admitTurn, createMemoryRateStore, RateLimiter, type RateStore } from './rate';
 
 /** 一筆還沒結算的預留。 */
 export interface Hold {
@@ -18,7 +20,14 @@ export interface Hold {
   at: number;
 }
 
-export interface LedgerStore {
+/** 常見問題的一筆是用這三樣認的。 */
+export interface FaqKey {
+  question: string;
+  role: FaqRow['role'];
+  locale: string;
+}
+
+export interface LedgerStore extends RateStore {
   /** 這一天記了多少，包含還沒結算的預留。 */
   spent(day: string): number;
   addSpent(day: string, usd: number): void;
@@ -26,7 +35,11 @@ export interface LedgerStore {
   /** 拿走一筆預留；找不到回 undefined。 */
   takeHold(id: string): Hold | undefined;
   listHolds(): (Hold & { id: string })[];
-  upsertFaq(row: { question: string; role: FaqRow['role']; locale: string; day: string }): void;
+  upsertFaq(row: FaqKey & { day: string }): void;
+  /** 清單裡有沒有這一筆（問法、角色、語系都相同）。 */
+  hasFaq(row: FaqKey): boolean;
+  /** 清單現在有幾筆。 */
+  faqCount(): number;
   listFaq(): FaqRow[];
 }
 
@@ -48,24 +61,22 @@ export interface Ledger {
   status(): Promise<BudgetView>;
   reserve(usd: number): Promise<Reservation>;
   settle(id: string, actualUsd: number): Promise<BudgetView>;
-  /** 這個（雜湊過的）來源這一分鐘還能不能再來一次。 */
-  allow(key: string): Promise<boolean>;
-  record(entry: { question: string; role: FaqRow['role']; locale: string }): Promise<void>;
+  /** 這個 IP 這一分鐘還能不能再來一次（每個 IP 和全站兩層）。IP 只在記憶體裡經過，不存。 */
+  allow(ip: string): Promise<boolean>;
+  /** 這個 IP 今天還能不能再跑一輪；可以就記一輪。 */
+  startTurn(ip: string): Promise<boolean>;
+  record(entry: FaqKey): Promise<void>;
   faq(): Promise<FaqRow[]>;
 }
 
-/** 台北的日期（UTC+8，沒有日光節約時間）。每日上限照這個換日。 */
-export const taipeiDay = (ms: number): string => new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
-
 /** 預留超過這麼久沒結算，就當成那次呼叫不會回來結算了：預留的錢維持記成花費，不退。 */
 export const RESERVATION_TTL_MS = 120_000;
-const WINDOW_MS = 60_000;
 
 const isExpired = (hold: Hold, now: number): boolean => now - hold.at > RESERVATION_TTL_MS;
 
 export class LedgerCore {
-  /** 限流只放記憶體，鍵是雜湊過的 IP，不落地。 */
-  private readonly hits = new Map<string, { from: number; count: number }>();
+  /** 三層限流，跟帳本用同一份儲存和同一個時鐘。 */
+  readonly rate: RateLimiter;
 
   /**
    * 預留跟花費一起放在儲存裡，不放記憶體：Durable Object 閒置幾秒就可能被回收，
@@ -80,7 +91,12 @@ export class LedgerCore {
       /** 產生預留的編號。要猜不到、重啟後也不會重複，不然一次結算可能退到別人的預留。 */
       newId?: () => string;
     },
-  ) {}
+  ) {
+    this.rate = new RateLimiter(store, {
+      perIpPerMinute: options.ratePerMinute,
+      ...(options.now ? { now: options.now } : {}),
+    });
+  }
 
   private now(): number {
     return (this.options.now ?? Date.now)();
@@ -136,20 +152,10 @@ export class LedgerCore {
     return this.status();
   }
 
-  allow(key: string): boolean {
-    const now = this.now();
-    for (const [k, hit] of this.hits) if (now - hit.from >= WINDOW_MS) this.hits.delete(k);
-    const hit = this.hits.get(key);
-    if (!hit) {
-      this.hits.set(key, { from: now, count: 1 });
-      return this.options.ratePerMinute >= 1;
-    }
-    hit.count += 1;
-    return hit.count <= this.options.ratePerMinute;
-  }
-
-  record(entry: { question: string; role: FaqRow['role']; locale: string }): void {
+  record(entry: FaqKey): void {
     if (!entry.question) return;
+    // 清單滿了：既有的問句照樣加次數，新的不收
+    if (this.store.faqCount() >= MAX_FAQ_ROWS && !this.store.hasFaq(entry)) return;
     this.store.upsertFaq({ ...entry, day: taipeiDay(this.now()) });
   }
 
@@ -163,7 +169,9 @@ export const createMemoryStore = (): LedgerStore => {
   const spent = new Map<string, number>();
   const holds = new Map<string, Hold>();
   const faq = new Map<string, FaqRow>();
+  const faqKey = ({ question, role, locale }: FaqKey): string => JSON.stringify([question, role, locale]);
   return {
+    ...createMemoryRateStore(),
     spent: (day) => spent.get(day) ?? 0,
     addSpent: (day, usd) => void spent.set(day, (spent.get(day) ?? 0) + usd),
     saveHold: (id, hold) => void holds.set(id, hold),
@@ -173,8 +181,10 @@ export const createMemoryStore = (): LedgerStore => {
       return hold;
     },
     listHolds: () => [...holds].map(([id, hold]) => ({ id, ...hold })),
+    hasFaq: (row) => faq.has(faqKey(row)),
+    faqCount: () => faq.size,
     upsertFaq: ({ question, role, locale, day }) => {
-      const key = JSON.stringify([question, role, locale]);
+      const key = faqKey({ question, role, locale });
       const row = faq.get(key);
       if (row) {
         row.count += 1;
@@ -191,7 +201,8 @@ export const localLedger = (core: LedgerCore): Ledger => ({
   status: async () => core.status(),
   reserve: async (usd) => core.reserve(usd),
   settle: async (id, actualUsd) => core.settle(id, actualUsd),
-  allow: async (key) => core.allow(key),
+  allow: (ip) => admitRequest(core.rate, ip),
+  startTurn: (ip) => admitTurn(core.rate, ip),
   record: async (entry) => core.record(entry),
   faq: async () => core.faq(),
 });
@@ -201,11 +212,16 @@ export type LedgerOp =
   | { op: 'status' }
   | { op: 'reserve'; usd: number }
   | { op: 'settle'; id: string; actualUsd: number }
-  | { op: 'allow'; key: string }
-  | { op: 'record'; entry: { question: string; role: FaqRow['role']; locale: string } }
+  | { op: 'allow'; ip: string }
+  | { op: 'start-turn'; ip: string }
+  | { op: 'record'; entry: FaqKey }
   | { op: 'faq' };
 
-export const applyOp = (core: LedgerCore, op: LedgerOp): unknown => {
+/**
+ * 執行一個操作。錢的操作（預留、結算）從頭到尾沒有 await，所以不會被別的請求插隊；
+ * 限流要先算 HMAC（非同步），計數的那一步本身還是同步的（rate.ts）。
+ */
+export const applyOp = async (core: LedgerCore, op: LedgerOp): Promise<unknown> => {
   switch (op.op) {
     case 'status':
       return core.status();
@@ -214,7 +230,9 @@ export const applyOp = (core: LedgerCore, op: LedgerOp): unknown => {
     case 'settle':
       return core.settle(op.id, op.actualUsd);
     case 'allow':
-      return core.allow(op.key);
+      return admitRequest(core.rate, op.ip);
+    case 'start-turn':
+      return admitTurn(core.rate, op.ip);
     case 'record':
       core.record(op.entry);
       return null;
@@ -238,7 +256,8 @@ export const remoteLedger = (stub: { fetch(url: string, init: RequestInit): Prom
     status: () => call({ op: 'status' }),
     reserve: (usd) => call({ op: 'reserve', usd }),
     settle: (id, actualUsd) => call({ op: 'settle', id, actualUsd }),
-    allow: (key) => call({ op: 'allow', key }),
+    allow: (ip) => call({ op: 'allow', ip }),
+    startTurn: (ip) => call({ op: 'start-turn', ip }),
     record: async (entry) => void (await call({ op: 'record', entry })),
     faq: () => call({ op: 'faq' }),
   };

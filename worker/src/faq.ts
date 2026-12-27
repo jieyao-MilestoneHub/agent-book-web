@@ -18,6 +18,11 @@ const PHONE = /\+?\d{1,4}(?:[\s-]\d{1,4}){1,4}(?!\d)/g;
 const LONG_DIGITS = /QY\d{10}(?!\d)|\d{6,}/g;
 
 export const MAX_QUESTION_CHARS = 200;
+/**
+ * 候選清單最多幾筆（docs/assistant-security.md 的 R16）。滿了就只更新既有問句的次數，不收新的：
+ * 有人一直灌不同的問句時，帳本的儲存不會跟著一直長大。
+ */
+export const MAX_FAQ_ROWS = 2000;
 
 export const maskPii = (text: string): string =>
   text

@@ -89,12 +89,12 @@ export const tierOf = (kind: ModelCallKind, config: Config): Tier =>
 /** 一則訊息最多幾個字。 */
 export const MAX_MESSAGE_CHARS = 500;
 /**
- * 一次請求（訊息加上瀏覽器帶上來的對話狀態）最多幾個位元組。
- * 整理記憶之後，正常對話最大的請求量出來大約 39KB（tests/unit/worker/cost.test.ts：留下的回合每一則都寫滿、
- * 有一輪沒整理到、又正在等確認）。64KB 留了六成的餘裕，再大就不是這個視窗送得出來的東西。
- * 超過回 413，瀏覽器改跑沒接模型的版本。
+ * 一次請求（訊息加上瀏覽器帶上來的對話狀態）最多幾個位元組（docs/assistant-security.md 的 R4）。
+ * 一般長度的對話遠低於這個數字。量出來會超過的是每一則都寫滿的對話（tests/unit/worker/cost.test.ts）：
+ * 讀者每一句都打滿 500 個字、回答每一則都用滿輸出上限時，最大到大約 39,500 個位元組。
+ * 超過回 413，瀏覽器改跑沒接模型的版本。上限不為了這種對話放寬。
  */
-export const MAX_BODY_BYTES = 64 * 1024;
+export const MAX_BODY_BYTES = 32 * 1024;
 /** 一輪最多呼叫幾次模型。 */
 export const MAX_MODEL_CALLS = 6;
 /** 對話歷史估計超過這麼多 token 就整理記憶。 */

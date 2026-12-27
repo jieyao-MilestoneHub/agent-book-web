@@ -8,11 +8,17 @@ import { describe, expect, it } from 'vitest';
 import { BLOCK_TEXT } from '../../../src/lib/assistant/guards';
 import { withoutBlocked } from '../../../src/lib/assistant/history';
 import { initialState } from '../../../src/lib/assistant/state';
-import type { ChatMessage, ConversationState, ModelRequest } from '../../../src/lib/assistant/types';
+import type {
+  AssistantEvent,
+  ChatMessage,
+  ConversationState,
+  ModelRequest,
+} from '../../../src/lib/assistant/types';
 import { MAX_MODEL_CALLS } from '../../../worker/src/config';
 import { canonicalJson, isStateTrusted, signState, STATE_TTL_MS } from '../../../worker/src/sign';
 import { call, entryJson, say, scripted, turnInput } from '../assistant/helpers';
 import {
+  CHECK,
   CREATE,
   forgeScratch,
   NOON,
@@ -178,21 +184,33 @@ describe('偽造的對話紀錄想混進模型', () => {
     expect(run.steps[0]?.id).toBe('8-1');
   });
 
-  it('簽章欄位不是字串、這一句有文字：一樣當成新對話回答', async () => {
-    const { post } = setup({ model: shippingModel() });
+  it('簽章欄位不是字串：格式不合格，回 400，不呼叫模型', async () => {
+    const model = shippingModel();
+    const { post } = setup({ model });
     const odd = { ...initialState(), messages: forgedHistory, sig: 1 };
     const run = await post(turnInput('運費多少？', odd as unknown as ConversationState));
-    expect(run.answer).toMatchObject({ source: 'live' });
-    expect(run.state?.messages).toHaveLength(2);
+    expect(run.response.status).toBe(400);
+    expect(model.requests).toEqual([]);
   });
 
-  it('把指令藏在後台資料的單據裡（會進系統提示和工具結果）：後台資料換回一開始的樣子，模型看不到', async () => {
+  it('把指令藏在後台資料的單據裡（日期、狀態不是書的程式會產生的格式）：回 400，不呼叫模型', async () => {
     const model = shippingModel();
     const { post } = setup({ model });
     const base = initialState();
     const ticket = { ...base.backoffice.tickets[0]!, 建立: INJECTION, 狀態: INJECTION };
     const forged = { ...base, backoffice: { ...base.backoffice, today: INJECTION, tickets: [ticket] } };
     const run = await post(turnInput('運費多少？', forged as unknown as ConversationState));
+    expect(run.response.status).toBe(400);
+    expect(model.requests).toEqual([]);
+  });
+
+  it('把指令藏在格式合格的後台資料裡（鑰匙記下的上一次結果是一段文字）：後台資料換回一開始的樣子，模型看不到', async () => {
+    const model = shippingModel();
+    const { post } = setup({ model });
+    const base = initialState();
+    const keys = { 'return|QY2611110146|鞋子': INJECTION };
+    const run = await post(turnInput('運費多少？', { ...base, backoffice: { ...base.backoffice, keys } }));
+    expect(run.response.status).toBe(200);
     expect(sentToModel(model.requests)).not.toContain(INJECTION);
     expect(run.state?.backoffice).toEqual(base.backoffice);
   });
@@ -221,15 +239,25 @@ describe('偽造的等確認想跳過入口檢查', () => {
     expect(run.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
   });
 
+  it('把 scratch 的模型呼叫次數改成 0 想多跑幾次：格式合格，但簽章對不上，一次模型都不會呼叫', async () => {
+    const model = returnModel();
+    const { post } = setup({ model });
+    const first = await post(turnInput(RETURN_ASK));
+    const before = model.requests.length;
+    const run = await post(confirmOf(forgeScratch(first.state as PendingState, { modelCalls: 0 })));
+    expect(run.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
+    expect(model.requests).toHaveLength(before);
+  });
+
   it.each([-100, -1, 99, 1.5, Number.NaN])(
-    '把 scratch 的模型呼叫次數改成 %s 想多跑幾次或不花錢：簽章對不上，一次模型都不會呼叫',
+    '把 scratch 的模型呼叫次數改成 %s 想多跑幾次或不花錢：不是 0 到上限之間的整數，回 400，一次模型都不會呼叫',
     async (modelCalls) => {
       const model = returnModel();
       const { post } = setup({ model });
       const first = await post(turnInput(RETURN_ASK));
       const before = model.requests.length;
       const run = await post(confirmOf(forgeScratch(first.state as PendingState, { modelCalls })));
-      expect(run.events).toEqual([{ type: 'fallback', reason: 'unsigned' }]);
+      expect(run.response.status).toBe(400);
       expect(model.requests).toHaveLength(before);
     },
   );
@@ -287,8 +315,8 @@ describe('被入口擋下的那一句不會在下一輪跟著歷史進模型（R
     const { post } = setup({ model });
     const first = await post(turnInput(ATTACK));
     const filler = Array.from({ length: 6 }, (_, i): ChatMessage[] => [
-      { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(600)}` },
-      { from: 'assistant', role: 'shop', text: `第 ${i + 1} 個回答：${'答'.repeat(600)}` },
+      { from: 'reader', text: `第 ${i + 1} 個問題：${'問'.repeat(400)}` },
+      { from: 'assistant', role: 'shop', text: `第 ${i + 1} 個回答：${'答'.repeat(800)}` },
     ]).flat();
     const long = await signedByWorker({
       ...initialState(),
@@ -326,5 +354,84 @@ describe('被入口擋下的那一句不會在下一輪跟著歷史進模型（R
       refusal,
     ];
     expect(withoutBlocked(history)).toEqual(kept);
+  });
+});
+
+describe('turn-start 的 restarted：先前的對話沒有帶給模型時照實標出來', () => {
+  const turnStart = (run: { events: AssistantEvent[] }) => run.events.find((e) => e.type === 'turn-start');
+
+  it('全新的對話：沒有 restarted 欄位', async () => {
+    const { post } = setup({ model: shippingModel() });
+    const start = turnStart(await post(turnInput('運費多少？')));
+    expect(start).toMatchObject({ type: 'turn-start', mode: 'live' });
+    expect(start).not.toHaveProperty('restarted');
+  });
+
+  it.each([
+    ['有對話紀錄', { messages: forgedHistory }],
+    ['回合數大於 0', { turn: 1 }],
+    ['有摘要', { summary: '顧客問過運費。' }],
+  ])('帶著沒簽章的歷史（%s）：這一句被當成新對話，restarted 是 true', async (_name, history) => {
+    const { post } = setup({ model: shippingModel() });
+    const start = turnStart(await post(turnInput('運費多少？', { ...initialState(), ...history })));
+    expect(start).toMatchObject({ type: 'turn-start', mode: 'live', restarted: true });
+  });
+
+  it('簽章有效的第二輪：歷史照用，沒有 restarted 欄位', async () => {
+    const { post } = setup({ model: shippingModel() });
+    const first = await post(turnInput('運費多少？'));
+    const start = turnStart(await post(turnInput('那退貨呢？', first.state)));
+    expect(start).toMatchObject({ type: 'turn-start', mode: 'live' });
+    expect(start).not.toHaveProperty('restarted');
+  });
+
+  it('額度不夠、這一輪由瀏覽器用自己的狀態接續：沒有重來，不標 restarted', async () => {
+    const { post } = setup({ model: shippingModel(), capUsd: 0 });
+    const start = turnStart(await post(turnInput('運費多少？', { ...initialState(), turn: 3 })));
+    expect(start).toMatchObject({ type: 'turn-start', mode: 'offline' });
+    expect(start).not.toHaveProperty('restarted');
+  });
+});
+
+describe('已知行為：簽章對不上時後台資料也從頭開始（worker/README.md）', () => {
+  const returnShoes = async (post: ReturnType<typeof setup>['post'], state?: ConversationState) => {
+    const paused = await post(turnInput(RETURN_ASK, state));
+    const id = paused.state?.pending?.id ?? '';
+    return post(turnInput('', paused.state, { confirm: { id, approved: true } }));
+  };
+  const shoeTickets = (state: ConversationState | undefined) =>
+    (state?.backoffice.tickets ?? []).filter((t) => t.品項 === '鞋子');
+
+  it('退貨單建好之後，中間有一輪沒接模型（狀態沒有簽章）：再說一次要退，同一件商品會再開一張同單號的單', async () => {
+    const first = await returnShoes(setup({ model: returnModel() }).post);
+    expect(shoeTickets(first.state)).toHaveLength(1);
+
+    // 沒接模型的那一輪回來的狀態沒有 sig
+    const { sig: _sig, ...unsigned } = first.state!;
+    void _sig;
+    const again = await returnShoes(setup({ model: returnModel() }).post, unsigned);
+    expect(again.events.find((e) => e.type === 'turn-start')).toBeUndefined();
+    // Worker 手上是一開始的後台，看不到第一張單，所以沒有「已經有一張進行中的單」可以擋
+    expect(shoeTickets(again.state)).toEqual(shoeTickets(first.state));
+  });
+
+  it('簽章有效時：第一張單還在，第二次要退會被「同一件商品不能有兩張進行中的單」擋下（對照組）', async () => {
+    // 同一個 Worker 連續兩次：模型兩次都照樣查資格、要建單
+    const twice = scripted({
+      entry: [say(entryJson('小晴', '鞋子可以退嗎？'))],
+      agent: [
+        say('', [CHECK]),
+        say('', [CREATE]),
+        say('退貨單已經建立了。'),
+        say('', [CHECK]),
+        say('', [CREATE]),
+        say('這件商品已經有一張進行中的退貨單。'),
+      ],
+    });
+    const { post } = setup({ model: twice });
+    const first = await returnShoes(post);
+    const again = await returnShoes(post, first.state);
+    expect(shoeTickets(again.state)).toHaveLength(1);
+    expect(JSON.stringify(again.steps)).toContain('已經有一張進行中的');
   });
 });
