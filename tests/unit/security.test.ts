@@ -14,10 +14,11 @@ import {
   MAX_MODEL_CALLS,
   MAX_OUTPUT_TOKENS,
 } from '../../worker/src/config';
+import { MAX_FAQ_ROWS, MAX_QUESTION_CHARS } from '../../worker/src/faq';
 import { localLedger, RESERVATION_TTL_MS } from '../../worker/src/ledger';
 import { SITE_REQUESTS_PER_MINUTE, TURNS_PER_IP_PER_DAY } from '../../worker/src/rate';
 import { MIN_SECRET_CHARS } from '../../worker/src/readiness';
-import { OPENAI_URL } from '../../worker/src/openai';
+import { OPENAI_URL, requestBody } from '../../worker/src/openai';
 import { budgeted } from '../../worker/src/pipeline';
 import { initialState } from '../../src/lib/assistant/state';
 import { entryJson, say, scripted, turnInput } from './assistant/helpers';
@@ -215,6 +216,11 @@ describe('R4、R7、R8 上限只能更嚴，不能放寬', () => {
     expect(run.answer).toBeDefined();
     expect(core.faq()).toEqual([]);
   });
+  it('R16：常見問答的清單最多 2,000 筆，一筆問句最多 200 字', () => {
+    expect(MAX_FAQ_ROWS).toBeLessThanOrEqual(2000);
+    expect(MAX_QUESTION_CHARS).toBeLessThanOrEqual(200);
+  });
+
   it('R8：每個 IP 每天的輪數上限、全站每分鐘的上限', async () => {
     // 完整的攻擊測試在 tests/unit/worker/attack-rate.test.ts
     expect(TURNS_PER_IP_PER_DAY).toBeLessThanOrEqual(40);
@@ -265,6 +271,19 @@ describe('R15 Worker 不寫日誌', () => {
   });
 });
 
+describe('R17 送給 OpenAI 的請求', () => {
+  it('明確要求不保存，也不帶可以放使用者識別資訊的欄位', () => {
+    // 逐一欄位的測試在 tests/unit/worker/openai.test.ts
+    const body = requestBody(
+      { kind: 'agent', system: '', messages: [] },
+      { model: 'm', reasoningEffort: 'low' },
+    );
+    expect(body.store).toBe(false);
+    const source = code(read('worker/src/openai.ts'));
+    expect(source).not.toMatch(/\b(user|safety_identifier|prompt_cache_key|metadata)\s*:/);
+  });
+});
+
 describe('R18 客服的對話不落地', () => {
   it('客服的程式不用 localStorage、cookie、IndexedDB', () => {
     // 進度（src/lib/progress.ts）本來就存在 localStorage，不在這個範圍
@@ -306,7 +325,17 @@ describe('R20、R22 相依套件', () => {
     expect(Object.keys(w.dependencies ?? {})).toEqual([]);
     expect(Object.keys(w.devDependencies ?? {})).toEqual(['wrangler']);
   });
-  it.todo('R20：wrangler 鎖定版本，並提交 worker/package-lock.json');
+  it('R20：wrangler 鎖定版本，並提交 worker/package-lock.json', () => {
+    const wanted = pkg('worker/package.json').devDependencies?.wrangler ?? '';
+    // 一個確定的版本：不是 ^4、~4.1、4.x、latest 這種會自己往上跑的寫法
+    expect(wanted).toMatch(/^\d+\.\d+\.\d+$/);
+    const lock = JSON.parse(read('worker/package-lock.json')) as {
+      packages: Record<string, { version?: string; devDependencies?: Record<string, string> }>;
+    };
+    expect(lock.packages['']?.devDependencies?.wrangler).toBe(wanted);
+    expect(lock.packages['node_modules/wrangler']?.version).toBe(wanted);
+    expect(read('worker/.gitignore')).not.toMatch(/package-lock/);
+  });
 
   it('客服的程式不 import 任何套件，只 import 自己的檔案和執行環境內建的模組', () => {
     const imports = [...worker(), ...files('src/lib/assistant')].flatMap(({ path, text }) =>

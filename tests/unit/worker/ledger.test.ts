@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { ModelClient } from '../../../src/lib/assistant/types';
 import { configOf } from '../../../worker/src/config';
 import { taipeiDay } from '../../../worker/src/day';
+import { MAX_FAQ_ROWS } from '../../../worker/src/faq';
 import { applyOp, localLedger, remoteLedger, type LedgerOp } from '../../../worker/src/ledger';
 import { BudgetExceeded, budgeted } from '../../../worker/src/pipeline';
 import { say } from '../assistant/helpers';
@@ -126,6 +127,28 @@ describe('限流', () => {
 });
 
 describe('常見問題的候選清單', () => {
+  const ask = (i: number) => ({ question: `問題 ${i}`, role: 'shop' as const, locale: 'zh-hant' });
+
+  it(`有人灌進一大堆不同的問句：第 ${MAX_FAQ_ROWS} 筆進得去，之後新的問句不再收，既有問句的次數照樣加`, () => {
+    const { core } = make();
+    for (let i = 1; i <= MAX_FAQ_ROWS; i += 1) core.record(ask(i));
+    expect(core.faq()).toHaveLength(MAX_FAQ_ROWS);
+    core.record(ask(MAX_FAQ_ROWS + 1));
+    core.record(ask(1));
+    const rows = core.faq();
+    expect(rows).toHaveLength(MAX_FAQ_ROWS);
+    expect(rows.some((row) => row.question === `問題 ${MAX_FAQ_ROWS + 1}`)).toBe(false);
+    expect(rows.find((row) => row.question === '問題 1')?.count).toBe(2);
+  });
+
+  it('滿了以後，同一句話換個角色或語系也算新的一筆，不收', () => {
+    const { core } = make();
+    for (let i = 1; i <= MAX_FAQ_ROWS; i += 1) core.record(ask(i));
+    core.record({ ...ask(1), role: 'guide' });
+    core.record({ ...ask(1), locale: 'en' });
+    expect(core.faq()).toHaveLength(MAX_FAQ_ROWS);
+  });
+
   it('同一個問法、角色、語系累計次數，記第一次和最後一次的日期', () => {
     const { core, clock } = make();
     core.record({ question: '運費怎麼算？', role: 'shop', locale: 'zh-hant' });

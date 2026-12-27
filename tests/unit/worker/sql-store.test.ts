@@ -7,6 +7,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { MAX_FAQ_ROWS } from '../../../worker/src/faq';
 import { LedgerCore, RESERVATION_TTL_MS } from '../../../worker/src/ledger';
 import { admitTurn, TURNS_PER_IP_PER_DAY } from '../../../worker/src/rate';
 import { sqliteStore, type Sql } from '../../../worker/src/sql-store';
@@ -101,6 +102,28 @@ describe('常見問題的候選清單', () => {
         lastDay: '2026-12-27',
       },
     ]);
+  });
+
+  it('數得出有幾筆、查得到某一筆在不在；角色或語系不同就是另一筆', () => {
+    const { store } = open();
+    expect(store.faqCount()).toBe(0);
+    store.upsertFaq(question('運費怎麼算？'));
+    store.upsertFaq(question('運費怎麼算？'));
+    store.upsertFaq(question('可以退貨嗎？'));
+    expect(store.faqCount()).toBe(2);
+    expect(store.hasFaq(question('運費怎麼算？'))).toBe(true);
+    expect(store.hasFaq({ ...question('運費怎麼算？'), role: 'guide' })).toBe(false);
+    expect(store.hasFaq({ ...question('運費怎麼算？'), locale: 'en' })).toBe(false);
+  });
+
+  it(`接上真的 SQLite：滿 ${MAX_FAQ_ROWS} 筆之後新的問句不收，既有的照樣加次數`, () => {
+    const { db, store } = open();
+    const core = new LedgerCore(store, { capUsd: 1, ratePerMinute: 100, now: () => NOON });
+    const ask = (i: number) => ({ question: `問題 ${i}`, role: 'shop' as const, locale: 'zh-hant' });
+    for (let i = 1; i <= MAX_FAQ_ROWS + 5; i += 1) core.record(ask(i));
+    core.record(ask(1));
+    expect(db.prepare('SELECT COUNT(*) AS n FROM faq').get()).toEqual({ n: MAX_FAQ_ROWS });
+    expect(db.prepare("SELECT count FROM faq WHERE question = '問題 1'").get()).toEqual({ count: 2 });
   });
 
   it('同一句話、不同角色或語系：各記各的', () => {

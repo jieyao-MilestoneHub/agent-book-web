@@ -8,7 +8,7 @@
  */
 import { roundUsd } from '../../src/lib/assistant/pricing';
 import { taipeiDay } from './day';
-import type { FaqRow } from './faq';
+import { MAX_FAQ_ROWS, type FaqRow } from './faq';
 import { admitRequest, admitTurn, createMemoryRateStore, RateLimiter, type RateStore } from './rate';
 
 /** 一筆還沒結算的預留。 */
@@ -20,6 +20,13 @@ export interface Hold {
   at: number;
 }
 
+/** 常見問題的一筆是用這三樣認的。 */
+export interface FaqKey {
+  question: string;
+  role: FaqRow['role'];
+  locale: string;
+}
+
 export interface LedgerStore extends RateStore {
   /** 這一天記了多少，包含還沒結算的預留。 */
   spent(day: string): number;
@@ -28,7 +35,11 @@ export interface LedgerStore extends RateStore {
   /** 拿走一筆預留；找不到回 undefined。 */
   takeHold(id: string): Hold | undefined;
   listHolds(): (Hold & { id: string })[];
-  upsertFaq(row: { question: string; role: FaqRow['role']; locale: string; day: string }): void;
+  upsertFaq(row: FaqKey & { day: string }): void;
+  /** 清單裡有沒有這一筆（問法、角色、語系都相同）。 */
+  hasFaq(row: FaqKey): boolean;
+  /** 清單現在有幾筆。 */
+  faqCount(): number;
   listFaq(): FaqRow[];
 }
 
@@ -54,7 +65,7 @@ export interface Ledger {
   allow(ip: string): Promise<boolean>;
   /** 這個 IP 今天還能不能再跑一輪；可以就記一輪。 */
   startTurn(ip: string): Promise<boolean>;
-  record(entry: { question: string; role: FaqRow['role']; locale: string }): Promise<void>;
+  record(entry: FaqKey): Promise<void>;
   faq(): Promise<FaqRow[]>;
 }
 
@@ -144,8 +155,10 @@ export class LedgerCore {
     return this.status();
   }
 
-  record(entry: { question: string; role: FaqRow['role']; locale: string }): void {
+  record(entry: FaqKey): void {
     if (!entry.question) return;
+    // 清單滿了：既有的問句照樣加次數，新的不收
+    if (this.store.faqCount() >= MAX_FAQ_ROWS && !this.store.hasFaq(entry)) return;
     this.store.upsertFaq({ ...entry, day: taipeiDay(this.now()) });
   }
 
@@ -159,6 +172,7 @@ export const createMemoryStore = (): LedgerStore => {
   const spent = new Map<string, number>();
   const holds = new Map<string, Hold>();
   const faq = new Map<string, FaqRow>();
+  const faqKey = ({ question, role, locale }: FaqKey): string => JSON.stringify([question, role, locale]);
   return {
     ...createMemoryRateStore(),
     spent: (day) => spent.get(day) ?? 0,
@@ -170,8 +184,10 @@ export const createMemoryStore = (): LedgerStore => {
       return hold;
     },
     listHolds: () => [...holds].map(([id, hold]) => ({ id, ...hold })),
+    hasFaq: (row) => faq.has(faqKey(row)),
+    faqCount: () => faq.size,
     upsertFaq: ({ question, role, locale, day }) => {
-      const key = JSON.stringify([question, role, locale]);
+      const key = faqKey({ question, role, locale });
       const row = faq.get(key);
       if (row) {
         row.count += 1;
@@ -201,7 +217,7 @@ export type LedgerOp =
   | { op: 'settle'; id: string; actualUsd: number }
   | { op: 'allow'; ip: string }
   | { op: 'start-turn'; ip: string }
-  | { op: 'record'; entry: { question: string; role: FaqRow['role']; locale: string } }
+  | { op: 'record'; entry: FaqKey }
   | { op: 'faq' };
 
 /**

@@ -17,7 +17,9 @@
 | `src/day.ts`       | 台北時間的換日                                                                       |
 | `src/do.ts`        | 帳本的 Durable Object，只是把 `ledger.ts` 接到儲存                                   |
 | `src/sql-store.ts` | 帳本的儲存寫成 SQL；測試用 Node 內建的 SQLite 真的跑過                               |
-| `src/openai.ts`    | Chat Completions，原生 `fetch`                                                       |
+| `src/openai.ts`    | Chat Completions，原生 `fetch`；每一次都送 `store: false`                            |
+| `src/billing.ts`   | 回報的模型跟設定的不同時，照比較貴的單價算                                           |
+| `src/respond.ts`   | 三種回應（JSON、預檢、事件串流），每一個都帶同一組標頭                               |
 | `src/log.ts`       | 「記錄」這一步：把去掉個資的問法記進候選清單                                         |
 | `src/stream.ts`    | `/chat` 的回應串流；讀者斷線時通知那一輪停下後面的步驟                               |
 | `src/sign.ts`      | 對話狀態的簽章（HMAC-SHA256，金鑰是 `STATE_KEY`）                                    |
@@ -93,6 +95,8 @@ npx wrangler login     # 開瀏覽器登入 Cloudflare
 | `RATE_PER_MINUTE`                 | `10`                 | 同一個 IP 一分鐘最多幾次                      |
 
 換模型時，單價要一起改：帳是照這裡的單價算的，不是照 OpenAI 的帳單。
+模型名稱寫帶日期的完整版本（例如 `gpt-5.5-2026-04-23`）：OpenAI 回報的名稱跟這裡寫的不一樣時，
+那一次呼叫會照主模型和檢查模型兩組單價裡比較貴的算（`src/billing.ts`）。
 
 入口檢查（判斷要不要擋、該由誰回答）和出口檢查（回答有沒有亂承諾）可以用另一個模型：
 在 `wrangler.toml` 把 `OPENAI_MODEL_CHECKS` 和三個 `PRICE_CHECKS_*` 前面的 `#` 拿掉。
@@ -197,6 +201,7 @@ gpt-5.4-mini 判斷得準不準沒有測過；換之前先用書的測試題跑�
 
 讀者問的問題如果跟晴衣選物或這本書有關、也沒被入口擋下，Worker 會記下**去掉個資的問法**（模型改寫一次，程式再遮一次信箱、電話、訂單編號以外的長數字），
 加上角色、語系、次數、第一次和最後一次的日期。不記 IP、不記回答、不記對話內容。
+清單最多 2,000 筆，滿了就只更新既有問句的次數，不收新的；`/admin/faq` 一次回次數最多的 500 筆。
 
 要把候選清單變成網站的內容：
 

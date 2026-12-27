@@ -63,6 +63,11 @@ export const sqliteStore = (sql: Sql): LedgerStore => {
         'INSERT INTO rate_turns (key, turns) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET turns = turns + 1',
         key,
       ),
+    hasFaq: ({ question, role, locale }) =>
+      sql
+        .exec('SELECT 1 FROM faq WHERE question = ? AND role = ? AND locale = ?', question, role, locale)
+        .toArray().length > 0,
+    faqCount: () => sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM faq').toArray()[0]?.n ?? 0,
     upsertFaq: ({ question, role, locale, day }) =>
       void sql.exec(
         'INSERT INTO faq (question, role, locale, count, first_day, last_day) VALUES (?, ?, ?, 1, ?, ?) ' +

@@ -78,8 +78,11 @@ export interface LiveConfig {
   guideTools: ToolDef[];
   /** 出口檢查要看的全部店內文件（書的 ALL_DOCS，繁體中文原文）。 */
   allDocs: string;
-  /** 這一次呼叫花多少。入口、出口檢查可以用另一個模型，單價不同，所以要知道是哪一種呼叫。 */
-  costOf: (usage: Usage, kind: ModelCallKind) => number;
+  /**
+   * 這一次呼叫花多少。入口、出口檢查可以用另一個模型，單價不同，所以要知道是哪一種呼叫；
+   * reportedModel 是 API 回報的模型名稱，跟設定的不同時由後端決定照哪一組單價算。
+   */
+  costOf: (usage: Usage, kind: ModelCallKind, reportedModel: string) => number;
 }
 
 export interface GraphDeps {
@@ -367,7 +370,11 @@ async function run(input: TurnInput, deps: GraphDeps, trace: Trace): Promise<Gra
   const billed = (resp: ModelResponse, kind: ModelCallKind) =>
     offline || !live
       ? { model: resp.model }
-      : { model: resp.model, usage: resp.usage, costUsd: roundUsd(live.costOf(resp.usage, kind)) };
+      : {
+          model: resp.model,
+          usage: resp.usage,
+          costUsd: roundUsd(live.costOf(resp.usage, kind, resp.model)),
+        };
   const canCall = () => s.modelCalls < maxModelCalls;
 
   // ---------- 入口檢查與分流 ----------

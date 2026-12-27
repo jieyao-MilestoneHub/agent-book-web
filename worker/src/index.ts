@@ -7,6 +7,7 @@ import { MAX_BODY_BYTES, MAX_MODEL_CALLS, type Config } from './config';
 import type { Ledger } from './ledger';
 import { runChat } from './pipeline';
 import { configProblems } from './readiness';
+import { eventStream, json, preflight } from './respond';
 import { toHex } from './sign';
 import { openEventStream } from './stream';
 import { trustedInput } from './trust';
@@ -34,12 +35,6 @@ const sameToken = async (given: string, expected: string): Promise<boolean> => {
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 };
-
-const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
-  });
 
 /**
  * Workers 執行環境給的第三個參數裡，這裡用到的那一個方法：回應送完或讀者斷線之後，
@@ -72,18 +67,7 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
 
     if (url.pathname !== '/chat') return json(404, { error: 'not-found' });
 
-    if (request.method === 'OPTIONS')
-      return allowed
-        ? new Response(null, {
-            status: 204,
-            headers: {
-              ...cors,
-              'access-control-allow-methods': 'POST, OPTIONS',
-              'access-control-allow-headers': 'content-type',
-              'access-control-max-age': '86400',
-            },
-          })
-        : json(403, { error: 'origin' });
+    if (request.method === 'OPTIONS') return allowed ? preflight(cors) : json(403, { error: 'origin' });
     if (request.method !== 'POST') return json(405, { error: 'method' }, cors);
     if (!allowed) return json(403, { error: 'origin' });
 
@@ -141,12 +125,6 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
       }
     })();
     ctx?.waitUntil(turn);
-    return new Response(events.body, {
-      headers: {
-        'content-type': 'application/x-ndjson; charset=utf-8',
-        'cache-control': 'no-store',
-        ...cors,
-      },
-    });
+    return eventStream(events.body, cors);
   },
 });

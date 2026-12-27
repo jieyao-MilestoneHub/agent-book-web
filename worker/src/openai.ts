@@ -10,6 +10,10 @@
  *     - usage：prompt_tokens、completion_tokens、prompt_tokens_details.cached_tokens、
  *       completion_tokens_details.reasoning_tokens。
  *     - 不送 n（新模型連 1 都拒絕）、不送 temperature（用預設值）。
+ *     - store（2026-12-27 查）：要不要把這一次的對話存起來供日後取回、蒸餾或評測。不送的話照專案的
+ *       記錄設定走，所以這裡每一次都明確送 false（docs/assistant-security.md 的 R17）。文件裡沒有別的
+ *       「不保存」參數；prompt_cache_retention 管的是提示快取，已棄用，不送。
+ *     - user、safety_identifier、prompt_cache_key、metadata 可以帶使用者的識別資訊，一律不送。
  *   /api/docs/models/gpt-5.5：reasoning_effort 可以是 none、low、medium（預設）、high、xhigh；這裡明確送出。
  *   /api/docs/guides/error-codes：錯誤在 error.message／type／code；額度與限流都是 429。
  */
@@ -74,6 +78,8 @@ export const requestBody = (
   ],
   ...(request.maxOutputTokens ? { max_completion_tokens: request.maxOutputTokens } : {}),
   reasoning_effort: options.reasoningEffort,
+  // 這一次的對話不要存在 OpenAI 那一端
+  store: false,
   ...(request.tools?.length ? { tools: request.tools, tool_choice: 'auto' } : {}),
 });
 
