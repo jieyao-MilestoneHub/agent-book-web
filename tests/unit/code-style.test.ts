@@ -44,7 +44,6 @@ const LONG_FILES = new Set([
   'src/lib/assistant/fixtures.ts',
   'src/lib/assistant/graph.ts',
   'src/lib/assistant/shop.ts',
-  'src/scripts/assistant-trace/view-trace.ts',
 ]);
 /** 規則訂下來時已經有 `as unknown as` 的檔案，各一處。同樣只能變短。 */
 const DOUBLE_CASTS = new Set(['src/lib/assistant/graph.ts', 'worker/src/index.ts']);
