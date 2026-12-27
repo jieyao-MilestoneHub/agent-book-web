@@ -8,6 +8,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { LedgerCore, RESERVATION_TTL_MS } from '../../../worker/src/ledger';
+import { admitTurn, TURNS_PER_IP_PER_DAY } from '../../../worker/src/rate';
 import { sqliteStore, type Sql } from '../../../worker/src/sql-store';
 import { NOON } from './helpers';
 
@@ -129,6 +130,61 @@ describe('常見問題的候選清單', () => {
         .map((row) => row.question)
         .sort(),
     ).toEqual([attack, '運費怎麼算？'].sort());
+  });
+});
+
+describe('限流的鹽和每天的輪數', () => {
+  const KEY = 'ab'.repeat(32);
+
+  it('還沒有鹽時是 undefined；存了之後讀得回來（邊界）', () => {
+    const { store } = open();
+    expect(store.dailySalt()).toBeUndefined();
+    store.startDay({ day: DAY, salt: 'salt-1' });
+    expect(store.dailySalt()).toEqual({ day: DAY, salt: 'salt-1' });
+  });
+
+  it('同一個鍵加兩次是累加；沒見過的鍵是 0', () => {
+    const { store } = open();
+    store.addTurn(KEY);
+    store.addTurn(KEY);
+    expect(store.turns(KEY)).toBe(2);
+    expect(store.turns('cd'.repeat(32))).toBe(0);
+  });
+
+  it('換日：舊的鹽和全部的計數都從資料表裡消失，只剩新的鹽', () => {
+    const { db, store } = open();
+    store.startDay({ day: DAY, salt: 'salt-1' });
+    store.addTurn(KEY);
+    store.startDay({ day: '2026-12-27', salt: 'salt-2' });
+    expect(store.turns(KEY)).toBe(0);
+    expect(db.prepare('SELECT day, salt FROM rate_salt').all()).toEqual([
+      { day: '2026-12-27', salt: 'salt-2' },
+    ]);
+    expect(db.prepare('SELECT * FROM rate_turns').all()).toEqual([]);
+  });
+
+  it('帳本被回收後重建：今天的鹽和計數還在，第 41 輪照樣被擋；資料庫裡找不到 IP', async () => {
+    const clock = { t: NOON };
+    const db = new DatabaseSync(':memory:');
+    const coreOn = () =>
+      new LedgerCore(sqliteStore(sqlOf(db)), { capUsd: 1, ratePerMinute: 100, now: () => clock.t });
+    const ip = '203.0.113.7';
+    const first = coreOn();
+    for (let i = 0; i < TURNS_PER_IP_PER_DAY; i += 1) expect(await admitTurn(first.rate, ip)).toBe(true);
+    expect(await admitTurn(coreOn().rate, ip)).toBe(false);
+    const dump = JSON.stringify([
+      db.prepare('SELECT * FROM rate_salt').all(),
+      db.prepare('SELECT * FROM rate_turns').all(),
+    ]);
+    expect(dump).not.toContain(ip);
+    expect(db.prepare('SELECT turns FROM rate_turns').all()).toEqual([{ turns: TURNS_PER_IP_PER_DAY }]);
+  });
+
+  it('有人把 SQL 寫在鍵裡：照字面存成一筆，資料表還在', () => {
+    const { store } = open();
+    const attack = "'; DROP TABLE rate_turns; --";
+    store.addTurn(attack);
+    expect(store.turns(attack)).toBe(1);
   });
 });
 

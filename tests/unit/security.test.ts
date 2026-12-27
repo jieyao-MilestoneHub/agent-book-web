@@ -14,7 +14,8 @@ import {
   MAX_MODEL_CALLS,
   MAX_OUTPUT_TOKENS,
 } from '../../worker/src/config';
-import { RESERVATION_TTL_MS } from '../../worker/src/ledger';
+import { localLedger, RESERVATION_TTL_MS } from '../../worker/src/ledger';
+import { SITE_REQUESTS_PER_MINUTE, TURNS_PER_IP_PER_DAY } from '../../worker/src/rate';
 import { MIN_SECRET_CHARS } from '../../worker/src/readiness';
 import { OPENAI_URL } from '../../worker/src/openai';
 import { budgeted } from '../../worker/src/pipeline';
@@ -214,7 +215,30 @@ describe('R4、R7、R8 上限只能更嚴，不能放寬', () => {
     expect(run.answer).toBeDefined();
     expect(core.faq()).toEqual([]);
   });
-  it.todo('R8：每個 IP 每天的輪數上限、全站每分鐘的上限');
+  it('R8：每個 IP 每天的輪數上限、全站每分鐘的上限', async () => {
+    // 完整的攻擊測試在 tests/unit/worker/attack-rate.test.ts
+    expect(TURNS_PER_IP_PER_DAY).toBeLessThanOrEqual(40);
+    expect(SITE_REQUESTS_PER_MINUTE).toBeLessThanOrEqual(60);
+    const { core, clock } = ledgerWith({ ratePerMinute: 10 });
+    const ledger = localLedger(core);
+    const ip = '203.0.113.7';
+    const perMinute = [];
+    for (let i = 0; i < 11; i += 1) perMinute.push(await ledger.allow(ip));
+    expect(perMinute.filter(Boolean)).toHaveLength(10);
+    clock.t += 60_000;
+    const site = [];
+    for (let i = 0; i < 61; i += 1) site.push(await ledger.allow(`192.0.2.${i}`));
+    expect(site.filter(Boolean)).toHaveLength(60);
+    const turns = [];
+    for (let i = 0; i < 41; i += 1) turns.push(await ledger.startTurn(ip));
+    expect(turns.filter(Boolean)).toHaveLength(40);
+  });
+
+  it('R8、R15：帳本的資料表裡沒有放 IP 的欄位', () => {
+    const tables = code(read('worker/src/sql-store.ts')).match(/CREATE TABLE[^)]*\)/g) ?? [];
+    expect(tables.length).toBeGreaterThan(0);
+    expect(tables.filter((table) => /\bip\b|address/i.test(table))).toEqual([]);
+  });
 });
 
 describe('R11、R12 輸出不會變成頁面上會執行的東西', () => {

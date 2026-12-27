@@ -87,9 +87,9 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
     if (request.method !== 'POST') return json(405, { error: 'method' }, cors);
     if (!allowed) return json(403, { error: 'origin' });
 
-    // 限流的鍵是雜湊過的 IP，只放在帳本的記憶體裡，不落地
+    // 限流（R8）。IP 交給帳本算成當天的鍵，帳本不存 IP 本身
     const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-    if (!(await ledger.allow(await sha256(ip)))) return json(429, { error: 'rate-limited' }, cors);
+    if (!(await ledger.allow(ip))) return json(429, { error: 'rate-limited' }, cors);
 
     if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES)
       return json(413, { error: 'too-large' }, cors);
@@ -105,6 +105,9 @@ export const createWorker = <E>(servicesOf: (env: E) => Services) => ({
     if (typeof input === 'string') return json(400, { error: input }, cors);
 
     const { model, stateKey } = services;
+    const canRunModel = isReady && !!model && !!stateKey;
+    // 每天的輪數只在真的要啟動模型時才算：格式不對（400）和沒接模型的不佔名額
+    if (canRunModel && !(await ledger.startTurn(ip))) return json(429, { error: 'rate-limited' }, cors);
     const nowMs = (services.clock ?? Date.now)();
     const events = openEventStream();
     const { emit } = events;

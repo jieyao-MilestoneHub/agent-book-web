@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelClient } from '../../../src/lib/assistant/types';
 import { configOf } from '../../../worker/src/config';
-import { applyOp, localLedger, remoteLedger, taipeiDay, type LedgerOp } from '../../../worker/src/ledger';
+import { taipeiDay } from '../../../worker/src/day';
+import { applyOp, localLedger, remoteLedger, type LedgerOp } from '../../../worker/src/ledger';
 import { BudgetExceeded, budgeted } from '../../../worker/src/pipeline';
 import { say } from '../assistant/helpers';
 import { CALL_USD, ledgerWith } from './helpers';
@@ -117,10 +118,10 @@ describe('同時進來的請求', () => {
 describe('限流', () => {
   it('同一個來源一分鐘內超過次數就擋，過了一分鐘再放行；不同來源各算各的', () => {
     const { core, clock } = make(1, 3);
-    expect([1, 2, 3, 4].map(() => core.allow('a'))).toEqual([true, true, true, false]);
-    expect(core.allow('b')).toBe(true);
+    expect([1, 2, 3, 4].map(() => core.rate.allowRequest('a'))).toEqual([true, true, true, false]);
+    expect(core.rate.allowRequest('b')).toBe(true);
     clock.t += 60_000;
-    expect(core.allow('a')).toBe(true);
+    expect(core.rate.allowRequest('a')).toBe(true);
   });
 });
 
@@ -170,17 +171,26 @@ describe('Worker 和 Durable Object 之間的傳遞', () => {
       fetch: async (_url, init) => {
         const op = JSON.parse(String(init.body)) as LedgerOp;
         ops.push(op);
-        return Response.json(applyOp(core, op));
+        return Response.json(await applyOp(core, op));
       },
     });
     const hold = await ledger.reserve(0.25);
     expect(hold.ok).toBe(true);
     expect(await ledger.settle(hold.id, 0.1)).toMatchObject({ spentUsd: 0.1, reservedUsd: 0 });
-    expect(await ledger.allow('k')).toBe(true);
+    expect(await ledger.allow('203.0.113.7')).toBe(true);
+    expect(await ledger.startTurn('203.0.113.7')).toBe(true);
     await ledger.record({ question: '運費怎麼算？', role: 'shop', locale: 'zh-hant' });
     expect(await ledger.faq()).toHaveLength(1);
     expect(await ledger.status()).toMatchObject({ spentUsd: 0.1 });
-    expect(ops.map((o) => o.op)).toEqual(['reserve', 'settle', 'allow', 'record', 'faq', 'status']);
+    expect(ops.map((o) => o.op)).toEqual([
+      'reserve',
+      'settle',
+      'allow',
+      'start-turn',
+      'record',
+      'faq',
+      'status',
+    ]);
   });
 
   it('帳本回錯就丟例外（管線會改成沒接模型）', async () => {

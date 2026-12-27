@@ -21,7 +21,7 @@ export class BudgetLedger extends DurableObject<Env> {
 
   async fetch(request: Request): Promise<Response> {
     const op = (await request.json()) as LedgerOp;
-    // 從這裡到回傳之間沒有 await：一次操作不會被別的請求插隊
-    return Response.json(applyOp(this.core, op));
+    // 預留和結算在 applyOp 裡是一段沒有 await 的同步程式：一次操作不會被別的請求插隊
+    return Response.json(await applyOp(this.core, op));
   }
 }
