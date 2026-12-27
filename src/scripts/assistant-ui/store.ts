@@ -27,16 +27,22 @@ export interface Saved {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** 視窗直接拿來畫的值，只能是認得的這幾個。 */
-const ROLES: readonly unknown[] = ['shop', 'guide'] satisfies Role[];
-const MODES: readonly unknown[] = ['live', 'offline'] satisfies Mode[];
-const REASONS: readonly unknown[] = [
-  'budget',
-  'unconfigured',
-  'unreachable',
-  'rate-limited',
-  'error',
-] satisfies FallbackReason[];
+/**
+ * 視窗直接拿來畫的值，只能是認得的這幾個。
+ * 寫成「每一個值都要列到」的表：契約多了一個值而這裡沒跟上，編譯就不過。
+ * 少列一個的後果是帶那個值的對話換頁後被當成壞掉的存檔，整段不見。
+ */
+const among = <Value extends string>(table: Record<Value, true>): readonly unknown[] => Object.keys(table);
+const ROLES = among<Role>({ shop: true, guide: true });
+const MODES = among<Mode>({ live: true, offline: true });
+const REASONS = among<FallbackReason>({
+  budget: true,
+  unconfigured: true,
+  unreachable: true,
+  'rate-limited': true,
+  unsigned: true,
+  error: true,
+});
 
 /** 型別一樣、同樣是（或不是）陣列、同樣是（或不是）空的。 */
 const like = (value: unknown, sample: unknown): boolean =>
