@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 在本機跑瀏覽器測試：建置、開預覽、跑 Playwright、關掉自己開的預覽，一個指令做完。
 //
-//   npm run e2e:local -- --port 4333 tests/e2e/assistant-trace.spec.ts
+//   npm run e2e:local -- --port 4333 tests/e2e/assistant-trace-receipt.spec.ts
 //   npm run e2e:local -- --port 4333 --no-build -g "收據列"
 //
 // 為什麼不直接跑 npx playwright test：在 Windows 上，Playwright 自己開的預覽在測試跑完後不會結束，

@@ -313,7 +313,7 @@ test.describe('後端回假串流', () => {
       await expect(actions.locator('> *'), when).toHaveCount(2);
       await expect(actions.locator('a'), when).toHaveAttribute('href', '/stations/02/');
       await expect(actions.locator('.aq-note'), when).toHaveText('第 9 站「上線之後」還沒開放。');
-      // 回答裡的連結都指向站內的站頁。過程區塊有它自己連到書的原始碼的連結，由 assistant-trace.spec.ts 管
+      // 回答裡的連結都指向站內的站頁。過程區塊有它自己連到書的原始碼的連結，由 assistant-trace-attack.spec.ts 管
       const hrefs = await panel(page)
         .locator('.aq-answer__body a')
         .evaluateAll((links) => links.map((a) => a.getAttribute('href')));
