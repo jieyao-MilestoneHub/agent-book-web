@@ -86,19 +86,19 @@ describe('這一輪參考了什麼', () => {
 
 describe('一行放不下時收成「+N」', () => {
   it('全部放得下就全放', () => {
-    expect(fitCount([80, 80, 80], 260, 40, 4)).toBe(3);
-    expect(fitCount([], 100, 40, 4)).toBe(0);
+    expect(fitCount([80, 80, 80], { available: 260, moreWidth: 40, gap: 4 })).toBe(3);
+    expect(fitCount([], { available: 100, moreWidth: 40, gap: 4 })).toBe(0);
   });
   it('放不下時留位置給「+N」', () => {
-    expect(fitCount([80, 80, 80], 220, 40, 4)).toBe(2);
-    expect(fitCount([80, 80, 80], 200, 40, 4)).toBe(1);
+    expect(fitCount([80, 80, 80], { available: 220, moreWidth: 40, gap: 4 })).toBe(2);
+    expect(fitCount([80, 80, 80], { available: 200, moreWidth: 40, gap: 4 })).toBe(1);
   });
   it('再窄也留第一顆（由樣式截短），不會整排消失', () => {
-    expect(fitCount([120, 120], 60, 40, 4)).toBe(1);
-    expect(fitCount([120], 60, 40, 4)).toBe(1);
+    expect(fitCount([120, 120], { available: 60, moreWidth: 40, gap: 4 })).toBe(1);
+    expect(fitCount([120], { available: 60, moreWidth: 40, gap: 4 })).toBe(1);
   });
   it('剛好放得下不收合', () => {
-    expect(fitCount([80, 80], 164, 40, 4)).toBe(2);
-    expect(fitCount([80, 80], 163, 40, 4)).toBe(1);
+    expect(fitCount([80, 80], { available: 164, moreWidth: 40, gap: 4 })).toBe(2);
+    expect(fitCount([80, 80], { available: 163, moreWidth: 40, gap: 4 })).toBe(1);
   });
 });

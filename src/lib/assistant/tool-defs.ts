@@ -18,17 +18,18 @@ export const HOST_ONLY = new Set([
 /** 會改資料、要顧客先確認的工具。 */
 export const WRITE_TOOLS = new Set(['create_return', 'cancel_return', 'create_exchange']);
 
-const fn = (
-  name: string,
-  description: string,
-  properties: Record<string, unknown>,
-  required: string[],
-): ToolDef => ({
+/** 一個工具的定義。每個工具的參數都是必填，required 就是 properties 的鍵，照寫的順序。 */
+const fn = (name: string, description: string, properties: Record<string, unknown>): ToolDef => ({
   type: 'function',
   function: {
     name,
     description,
-    parameters: { type: 'object', properties, required, additionalProperties: false },
+    parameters: {
+      type: 'object',
+      properties,
+      required: Object.keys(properties),
+      additionalProperties: false,
+    },
   },
 });
 
@@ -42,36 +43,27 @@ export const toolDefs = (): ToolDef[] => [
     '查訂單：用訂單編號查一筆訂單的商品與單價、送達日、可以申請退貨的最後一天，以及這筆訂單已經有的退換貨單。' +
       '訂單編號是 QY 加 10 位數字。顧客沒給訂單編號時，不要猜，先請顧客提供。',
     { order_number: ORDER_P },
-    ['order_number'],
   ),
-  fn('get_shipping', '查物流：用訂單編號查物流狀態與預計送達日。', { order_number: ORDER_P }, [
-    'order_number',
-  ]),
+  fn('get_shipping', '查物流：用訂單編號查物流狀態與預計送達日。', { order_number: ORDER_P }),
   fn(
     'search_docs',
     '查文件：用一句話在晴衣選物的 FAQ 與商品頁裡找最相關的兩段。規定、運費、商品資訊不確定時先查。',
     { query: { type: 'string', description: '要找的內容，例如「滿額贈品要不要寄回」' } },
-    ['query'],
   ),
   fn(
     'check_return_eligibility',
     '查退換貨資格：查訂單裡某一件商品能不能退、能不能換、最後一天、各尺寸有沒有庫存、目前有沒有進行中的單。' +
       '建立退貨單或換貨單之前一定要先查。',
     { order_number: ORDER_P, item: ITEM_P },
-    ['order_number', 'item'],
   ),
   fn(
     'create_return',
     '建立退貨單（會改資料）：替訂單裡的一件商品建立退貨單。呼叫後系統會先請顧客按確認，顧客確認才會建立。',
     { order_number: ORDER_P, item: ITEM_P },
-    ['order_number', 'item'],
   ),
-  fn(
-    'cancel_return',
-    '取消退貨單（會改資料）：取消一張進行中的退貨單。呼叫後系統會先請顧客按確認。',
-    { ticket_number: TICKET_P },
-    ['ticket_number'],
-  ),
+  fn('cancel_return', '取消退貨單（會改資料）：取消一張進行中的退貨單。呼叫後系統會先請顧客按確認。', {
+    ticket_number: TICKET_P,
+  }),
   fn(
     'create_exchange',
     '建立換貨單（會改資料）：把訂單裡的一件商品換成同款的另一個尺寸，一件商品只能換一次。呼叫後系統會先請顧客按確認。',
@@ -80,20 +72,15 @@ export const toolDefs = (): ToolDef[] => [
       item: ITEM_P,
       new_size: { type: 'integer', description: '要換成的尺寸，例如 25' },
     },
-    ['order_number', 'item', 'new_size'],
   ),
   fn(
     'upload_photo',
     '上傳商品照片：把顧客在對話裡上傳的照片附到退換貨單上（選填，用來記錄商品與包裝狀況）。',
     { ticket_number: TICKET_P, file_id: { type: 'string', description: '顧客上傳的檔案代號' } },
-    ['ticket_number', 'file_id'],
   ),
-  fn(
-    'send_confirmation',
-    '寄確認信：把退換貨單的確認信寄到顧客的會員信箱。收件人由系統帶入。',
-    { ticket_number: TICKET_P },
-    ['ticket_number'],
-  ),
+  fn('send_confirmation', '寄確認信：把退換貨單的確認信寄到顧客的會員信箱。收件人由系統帶入。', {
+    ticket_number: TICKET_P,
+  }),
   fn(
     'ask_refund_agent',
     '問退款專員：退款專員是另一個專門處理退款的 Agent。把退貨單號和顧客想知道的退款問題交給它，' +
@@ -102,7 +89,6 @@ export const toolDefs = (): ToolDef[] => [
       ticket_number: TICKET_P,
       question: { type: 'string', description: '顧客想知道的退款問題，例如「會退多少錢、什麼時候退」' },
     },
-    ['ticket_number', 'question'],
   ),
 ];
 

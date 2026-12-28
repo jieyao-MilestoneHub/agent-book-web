@@ -29,9 +29,7 @@ export function collectRefs(steps: readonly TraceStep[]): Ref[] {
  */
 export function fitCount(
   widths: readonly number[],
-  available: number,
-  moreWidth: number,
-  gap: number,
+  { available, moreWidth, gap }: { available: number; moreWidth: number; gap: number },
 ): number {
   const n = widths.length;
   if (n === 0) return 0;

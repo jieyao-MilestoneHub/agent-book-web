@@ -38,12 +38,17 @@ interface RemoteOutcome {
 }
 
 /** 連 Worker 跑一輪。事件原樣轉給畫面，同時記下走到第幾步，退回時編號才接得下去。 */
-async function remoteTurn(
-  apiUrl: string,
-  input: TurnInput,
-  onEvent: (event: AssistantEvent) => void,
-  signal?: AbortSignal,
-): Promise<RemoteOutcome> {
+async function remoteTurn({
+  apiUrl,
+  input,
+  onEvent,
+  signal,
+}: {
+  apiUrl: string;
+  input: TurnInput;
+  onEvent: (event: AssistantEvent) => void;
+  signal?: AbortSignal;
+}): Promise<RemoteOutcome> {
   const out: RemoteOutcome = { turnStarted: false, seq: 0 };
   const fail = (reason: FallbackReason): RemoteOutcome => ({
     ...out,
@@ -117,7 +122,7 @@ export const createRunTurn: CreateRunTurn = async ({ locale, apiUrl }) => {
         await offline(input, emit, { fallback: 'unconfigured', ...(signal ? { signal } : {}) });
         return;
       }
-      const remote = await remoteTurn(apiUrl, input, emit, signal);
+      const remote = await remoteTurn({ apiUrl, input, onEvent: emit, ...(signal ? { signal } : {}) });
       if (signal?.aborted || !remote.fallback) return;
       await offline(input, emit, {
         ...(signal ? { signal } : {}),

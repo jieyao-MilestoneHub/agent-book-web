@@ -197,7 +197,11 @@ function stepBody(page: Page, step: TraceStep, title: string): HTMLElement {
 }
 
 /** 時間線上的一列。open：重畫之前這一步是不是開著；retry：是不是同一個工具失敗後的重試。 */
-export function stepRow(page: Page, step: TraceStep, open: boolean, retry: boolean): HTMLLIElement {
+export function stepRow(
+  page: Page,
+  step: TraceStep,
+  { open, retry }: { open: boolean; retry: boolean },
+): HTMLLIElement {
   const { S, kit } = page;
   const text = describeStep(S, step);
   const mark = statusMark(S, step);

@@ -34,4 +34,14 @@ export default defineConfig(
       ],
     },
   },
+  {
+    // 智能客服和它的後端：參數超過三個就用一個具名的物件（docs/code-style.md）。
+    files: [
+      'src/lib/assistant/**',
+      'src/scripts/assistant*.ts',
+      'src/scripts/assistant-*/**',
+      'worker/src/**',
+    ],
+    rules: { 'max-params': ['error', 3] },
+  },
 );

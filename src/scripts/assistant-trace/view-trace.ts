@@ -128,12 +128,10 @@ export class Controller {
   private upsert(step: TraceStep): void {
     const old = this.rows.get(step.id);
     const index = this.model.steps.findIndex((s) => s.id === step.id);
-    const row = stepRow(
-      this.page,
-      step,
-      old?.querySelector('details')?.open ?? false,
-      isRetry(this.model.steps, index),
-    );
+    const row = stepRow(this.page, step, {
+      open: old?.querySelector('details')?.open ?? false,
+      retry: isRetry(this.model.steps, index),
+    });
     if (old) old.replaceWith(row);
     else this.list.append(row);
     this.rows.set(step.id, row);

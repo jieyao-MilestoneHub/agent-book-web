@@ -220,7 +220,7 @@ export class Chips {
       return pillWidthPx({ partsPx: parts.map((part) => part.scrollWidth), padPx, borderPx });
     });
     const gap = parseFloat(getComputedStyle(this.list).columnGap) || 0;
-    return fitCount(widths, available, more.offsetWidth, gap);
+    return fitCount(widths, { available, moreWidth: more.offsetWidth, gap });
   }
 
   private select(key: string | null): void {
