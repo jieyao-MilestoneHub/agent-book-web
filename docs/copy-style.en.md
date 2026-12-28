@@ -42,14 +42,17 @@ English versions of these are translations. Keep them faithful to the Chinese, n
 
 ## 3. Terms
 
-| Use                                  | Not                   |
-| ------------------------------------ | --------------------- |
-| Xiao Qing                            | the bot, the AI       |
-| system prompt                        | instructions, prompt  |
-| context (the page sent to the model) | prompt content        |
-| tool, call a tool                    | function, invoke, API |
-| look inside (the panel)              | window, viewer        |
-| level, piece, station card           | task, badge, card     |
+| Use                                  | Not                     |
+| ------------------------------------ | ----------------------- |
+| Xiao Qing                            | the bot, the AI         |
+| system prompt                        | instructions, prompt    |
+| context (the page sent to the model) | prompt content          |
+| tool, call a tool                    | function, invoke, API   |
+| look inside (the panel)              | window, viewer          |
+| Ask Xiao Qing (the site’s assistant) | chatbot, AI helper      |
+| Qingyi Select support, book guide    | mode 1, mode 2          |
+| generated live, measured in the book | AI answer, right answer |
+| level, piece, station card           | task, badge, card       |
 
 ## 4. Style
 

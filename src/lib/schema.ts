@@ -444,3 +444,24 @@ export const practiceSchema = z
         ctx.addIssue({ code: 'custom', message: `${item.id} 的答案不在選項裡` });
   });
 export type PracticeContent = z.infer<typeof practiceSchema>;
+
+/**
+ * 智能客服的內容檔：assistant.json（入口與視窗）、assistant-trace.json（過程）、assistant-kb.json（知識內容）。
+ * 這裡只要求每個字串都不是空的。欄位有沒有少，由 TypeScript 擋（各線的型別照繁中原稿），
+ * 三種語言的鍵是否一致由 tests/unit/review.test.ts 檢查。
+ */
+type TextTree = string | number | boolean | TextTree[] | { [key: string]: TextTree };
+const textTree: z.ZodType<TextTree> = z.lazy(() =>
+  z.union([text, z.number(), z.boolean(), z.array(textTree), z.record(z.string(), textTree)]),
+);
+export const assistantTextSchema = z.record(z.string(), textTree);
+export type AssistantText = z.infer<typeof assistantTextSchema>;
+
+/** 常見問答：reviewed 是人工審過、會進知識庫的；draft 是 npm run faq:pull 拉回來的候選，網站不讀。 */
+export const faqSchema = z
+  .object({
+    reviewed: z.array(z.object({ question: text, answer: text }).strict()),
+    draft: z.array(z.unknown()),
+  })
+  .strict();
+export type FaqContent = z.infer<typeof faqSchema>;

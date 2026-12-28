@@ -1,5 +1,19 @@
-import { practiceSchema, stationSchema, stationsSchema, uiSchema } from './schema';
-import type { PracticeContent, StationContent, StationsContent, Ui } from './schema';
+import {
+  assistantTextSchema,
+  faqSchema,
+  practiceSchema,
+  stationSchema,
+  stationsSchema,
+  uiSchema,
+} from './schema';
+import type {
+  AssistantText,
+  FaqContent,
+  PracticeContent,
+  StationContent,
+  StationsContent,
+  Ui,
+} from './schema';
 
 import hantUi from '../content/zh-hant/ui.json';
 import hantStations from '../content/zh-hant/stations.json';
@@ -13,6 +27,12 @@ import enPractice from '../content/en/practice.json';
 
 /** 每一站的關卡資料：src/content/<語系>/station-0N.json，有檔案就載入。 */
 const STATION_FILES = import.meta.glob<{ default: unknown }>('../content/*/station-*.json', { eager: true });
+// 智能客服的四份內容檔。瀏覽器是第一次打開視窗時自己載入的；這裡只在建置和測試時驗證。
+const ASSISTANT_FILES = import.meta.glob<{ default: unknown }>(
+  ['../content/*/assistant.json', '../content/*/assistant-trace.json', '../content/*/assistant-kb.json'],
+  { eager: true },
+);
+const FAQ_FILES = import.meta.glob<{ default: unknown }>('../content/*/faq.json', { eager: true });
 
 export const LOCALES = ['zh-hant', 'zh-hans', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -30,6 +50,7 @@ type Bundle = {
   stations: StationsContent;
   station: Record<number, StationContent>;
   practice: PracticeContent;
+  assistant: { ui: AssistantText; trace: AssistantText; kb: AssistantText; faq: FaqContent };
 };
 
 const stationsOf = (locale: string): Record<number, StationContent> => {
@@ -46,12 +67,37 @@ const stationsOf = (locale: string): Record<number, StationContent> => {
   return out;
 };
 
+const assistantOf = (locale: Locale): Bundle['assistant'] => {
+  const read = <T>(
+    files: Record<string, { default: unknown }>,
+    name: string,
+    parse: (v: unknown) => T,
+  ): T => {
+    const path = `../content/${locale}/${name}.json`;
+    const mod = files[path];
+    if (!mod) throw new Error(`找不到 ${path}`);
+    try {
+      return parse(mod.default);
+    } catch (e) {
+      throw new Error(`${path} 的資料不符合格式：${String(e)}`, { cause: e });
+    }
+  };
+  const tree = (v: unknown) => assistantTextSchema.parse(v);
+  return {
+    ui: read(ASSISTANT_FILES, 'assistant', tree),
+    trace: read(ASSISTANT_FILES, 'assistant-trace', tree),
+    kb: read(ASSISTANT_FILES, 'assistant-kb', tree),
+    faq: read(FAQ_FILES, 'faq', (v) => faqSchema.parse(v)),
+  };
+};
+
 // 建置時就驗證，資料有錯會直接讓 build 失敗，不會上線壞掉的頁面。
 const bundle = (locale: Locale, ui: unknown, stations: unknown, practice: unknown): Bundle => ({
   ui: uiSchema.parse(ui),
   stations: stationsSchema.parse(stations),
   station: stationsOf(locale),
   practice: practiceSchema.parse(practice),
+  assistant: assistantOf(locale),
 });
 
 const CONTENT: Record<Locale, Bundle> = {

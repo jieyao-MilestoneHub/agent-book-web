@@ -28,6 +28,23 @@ Before writing site copy, read the [copy guidelines](docs/copy-style.en.md): nam
 - Lines spoken by Xiao Qing or a customer may only come from the measured responses recorded in the book’s `02_全書設定檔`. **Don’t write new ones**, and don’t create combinations the book never tested.
 - Use full-width punctuation in Chinese and curly quotes (’ “ ”) in English. No dashes anywhere on the site.
 
+## The assistant, “Ask Xiao Qing”
+
+The assistant is different from the levels: levels show only measured responses, while the assistant answers on the spot. So every answer is labelled with its source, and the reader can tell which lines are records from the book:
+
+- **Generated live**: written by the model just now, with the model name shown. This text must not be copied into levels, station cards or any site copy.
+- **Measured in the book**: when the question is exactly a line registered in the book, show the existing `answer.quote`.
+- **Document text / tool result** and **fixed reply**: with no model connected, only these two appear. Don’t make up words for Xiao Qing.
+
+Other rules:
+
+- The book’s code is ported in `src/lib/assistant/` and shared by the browser and `worker/`. When the book changes, run `python scripts/gen-assistant-fixtures.py` to regenerate the comparison data; the unit tests show where the port differs from the book.
+- Every step emits an event (`src/lib/assistant/types.ts`) that says whether the program or the model did it, how long it took, how many tokens and how much money, with the text sent to the model and the text that came back. No step may be hidden from the reader.
+- Collapsed, each answer has one line under it: which passages it used, the cost and the time. Details open one layer at a time.
+- Tests never call a real model. The e2e tests use sample event streams (add `?af=<name>` to the URL), and the Worker tests use a mock model.
+- The FAQ (`src/content/zh-hant/faq.json`) holds only reviewed content: `npm run faq:pull` fetches candidate questions, the author writes answers against the manuscript and opens a pull request.
+- For deploying the backend and setting the daily spend cap, see [`worker/README.md`](worker/README.md).
+
 ## Adding a station
 
 1. Find the recorded lines and measured results for that chapter in the book’s settings file.
@@ -40,6 +57,12 @@ Before writing site copy, read the [copy guidelines](docs/copy-style.en.md): nam
 5. Run `npm test`: the schema catches misspelt document names or states.
 
 If the three task types in `station-machine.ts` aren’t enough, open an issue first rather than adding a one-off case for a single station.
+
+## Code
+
+The code is part of the book and readers open it. Read the [code style](docs/code-style.en.md) first: every file opens with a comment, names carry their unit, logic stays apart from the environment, a test name is a full sentence, and no step is hidden from the reader. The rules a machine can check are in `tests/unit/code-style.test.ts`.
+
+When developing with Claude Code, `CLAUDE.md` and `.claude/skills/` in the repository bring in the same rules.
 
 ## Design rules
 
@@ -65,6 +88,7 @@ src/
     zh-hans/          #   generated from zh-hant by npm run gen:zh-hans, then proofread
     en/               #   English translation
   lib/
+    assistant/        # the assistant: the book’s code ported (search, tools, checks) and the event types, shared by the browser and the worker
     schema.ts         # Zod schema for the content; bad data fails the build
     station-machine.ts# state of a station’s three levels (pure functions, unit tested)
     progress.ts       # saved progress
@@ -73,6 +97,7 @@ src/
   scripts/            # in-browser interaction, plain TypeScript, no client framework
   styles/             # tokens.css (the book’s style), base.css, site.css
   pages/              # routes: /, /zh-hans/, /en/
+worker/               # the assistant’s backend (Cloudflare Worker): model calls, daily spend cap, common-question log
 docs/design/          # the original design handoff (exported from a Claude Design canvas)
 tests/                # unit (Vitest), e2e (Playwright)
 ```

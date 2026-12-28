@@ -32,6 +32,8 @@ jobs:
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          # 智能客服的後端網址（repo 的 Actions 變數）。沒設定時是空的，客服只走瀏覽器內、沒接模型的版本
+          PUBLIC_ASSISTANT_API: ${{ vars.ASSISTANT_API }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist

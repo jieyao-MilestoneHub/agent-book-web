@@ -1,0 +1,270 @@
+{
+  "sep": ": ",
+  "docs": [
+    {
+      "doc": "Returns FAQ",
+      "sections": [
+        {
+          "title": "returns",
+          "text": "Q: Can I return an item within the seven-day cooling-off period after receiving it? A: Yes. You can request a return within 7 days of receiving the item. Under the Consumer Protection Act, the days count from the day after delivery. Opening it to try it on is fine, as long as the item and its packaging are kept intact."
+        },
+        {
+          "title": "exchanges",
+          "text": "Q: The size doesn’t fit. Can I exchange it? A: Yes. Within the cooling-off period you can exchange it once for another size of the same item, if it’s in stock and the item and packaging are kept intact."
+        },
+        {
+          "title": "free gift",
+          "text": "Q: When I return something, does the free gift have to go back too? A: Orders of NT$1,500 or more get a free pair of socks. If a return brings the order below NT$1,500, the gift must be sent back with the returned item."
+        }
+      ]
+    },
+    {
+      "doc": "Shipping info",
+      "sections": [
+        {
+          "title": "shipping",
+          "text": "Q: How is shipping charged? A: Orders of NT$990 or more ship free; below that, shipping is NT$80. Orders placed before 3 p.m. ship the same day."
+        }
+      ]
+    },
+    {
+      "doc": "Hair dryer",
+      "sections": [
+        {
+          "title": "product details",
+          "text": "Lightweight folding hair dryer | NT$490 | 1200W, three heat settings, folds for storage. Model LF-1200."
+        },
+        {
+          "title": "specifications",
+          "text": "Weight 380 g, power cord 1.8 m, rated voltage 110V."
+        },
+        {
+          "title": "how to use",
+          "text": "Make sure the plug is fully inserted before use. After drying your hair, switch off the power before unplugging, and let the dryer cool down before folding it away."
+        },
+        {
+          "title": "warranty",
+          "text": "One-year warranty from the date of purchase. Damage caused by misuse is not covered."
+        },
+        {
+          "title": "notes",
+          "text": "This item has a seven-day cooling-off period. After opening and trying it, you can request a return as long as the item and its packaging are kept intact. See the returns FAQ for details."
+        }
+      ]
+    },
+    {
+      "doc": "Jacket",
+      "sections": [
+        {
+          "title": "product details",
+          "text": "Short quilted jacket | NT$890 | Two colours, misty grey and navy; three sizes, S, M and L."
+        },
+        {
+          "title": "size chart",
+          "text": "S: length 58 cm, chest 54 cm; M: length 60 cm, chest 56 cm; L: length 62 cm, chest 58 cm."
+        },
+        {
+          "title": "washing",
+          "text": "Hand wash, or use a laundry bag on a gentle cycle. Do not tumble dry."
+        },
+        {
+          "title": "notes",
+          "text": "Because of lighting and screen settings, the actual colour may differ slightly from the photos."
+        }
+      ]
+    },
+    {
+      "doc": "White casual shoes",
+      "sections": [
+        {
+          "title": "product details",
+          "text": "White casual shoes | NT$1,290 | Leather upper, rubber sole, sizes 22 to 26."
+        },
+        {
+          "title": "size chart",
+          "text": "Size 22: foot length 22 cm; size 23: 23 cm; size 24: 24 cm; size 25: 25 cm; size 26: 26 cm. If you have a high instep, choose one size up."
+        },
+        {
+          "title": "notes",
+          "text": "Leather is a natural material, so the surface grain may vary slightly."
+        }
+      ]
+    }
+  ],
+  "site": [
+    {
+      "doc": "What the nine stations teach",
+      "sections": [
+        {
+          "title": "01 Model and system prompt",
+          "station": 1,
+          "text": "Station 1, “Model and system prompt”, answers this question: I told it “if you’re not sure, say you don’t know.” How far will it actually follow that? What you do in this station: ask “Can I return this jacket after opening it?” ten times, then add one line to the system prompt and see how her answers change. Words you unlock: hallucination, context, reasoning. It matches Chapter 1 of the book, “A model only continues the text”."
+        },
+        {
+          "title": "02 Looking things up",
+          "station": 2,
+          "text": "Station 2, “Looking things up”, answers this question: It has the FAQ now. Can it still get the answer wrong? What you do in this station: choose which passages go into the context and which document wins when two disagree, then watch the hair-dryer answer change. Words you unlock: RAG, top-k. It matches Chapter 2 of the book, “Answering from the store’s documents”."
+        },
+        {
+          "title": "03 Tools",
+          "station": 3,
+          "text": "Station 3, “Tools”, answers this question: The customer only says “where’s my order?” Should it ask first, or guess an order and look it up? What you do in this station: decide who fills in the order-lookup tool’s parameters, then see whether the chat takes an extra turn or Xiao Qing looks up the wrong customer. Words you unlock: tool use, tool definition. It matches Chapter 3 of the book, “Letting the assistant act”."
+        },
+        {
+          "title": "04 Loops and memory",
+          "station": 4,
+          "text": "Station 4, “Loops and memory”, answers this question: Halfway through a return, the customer switches to an exchange. Will it open both? What you do in this station: step through the log of a shoe return and exchange. See who decides whether the free gift goes back, whether the return order was really created, and whether she remembers the next day where she left off. Words you unlock: agent loop, stopping condition, memory, checkpoint. It matches Chapter 4 of the book, “Working out the next step”."
+        },
+        {
+          "title": "05 Routing",
+          "station": 5,
+          "text": "Station 5, “Routing”, answers this question: A customer asks about shipping costs. Do they have to wait ten seconds while it thinks? What you do in this station: ask “When does it ship, and how much is shipping?” three times through the agent loop and three times from the documents, then see which path carries tool descriptions it never uses. Words you unlock: routing, workflow. It matches Chapter 5 of the book, “Not everything belongs to an agent”."
+        },
+        {
+          "title": "06 Guardrails and human handoff",
+          "station": 6,
+          "text": "Station 6, “Guardrails and human handoff”, answers this question: If one wrong answer means the company pays, should it still answer on its own? What you do in this station: place checks at the entrance, the exit and beside the tools to catch the white text hidden in “return-policy.pdf”. Words you unlock: prompt injection, lethal trifecta, human handoff. It matches Chapter 6 of the book, “Stopping bad questions”."
+        },
+        {
+          "title": "07 Evaluation",
+          "station": 7,
+          "text": "Station 7, “Evaluation”, answers this question: The score says it got better, but customers say it got harder to use. Which do you trust? What you do in this station: ask the jacket question 10 times and count how often she gives the last day. Then change “friendly” to “concise” in the system prompt, rerun everything, and find the question that got worse. Words you unlock: pass^k, grader, regression test. It matches Chapter 7 of the book, “One right answer doesn’t count”."
+        },
+        {
+          "title": "08 Frameworks",
+          "station": 8,
+          "text": "Station 8, “Frameworks”, answers this question: Claude Code, Claude Duet and support chatbots are all called agents. Are they the same kind of thing? What you do in this station: write the same shoe return with LangGraph, the OpenAI Agents SDK and Google ADK. See what keeps the return from being created when the customer cancels or the model skips a step. Words you unlock: runtime, framework. It matches Chapter 8 of the book, “From one model to a whole agent”."
+        },
+        {
+          "title": "09 After launch",
+          "station": 9,
+          "soon": true,
+          "text": "Station 9, “After launch”, answers this question: One return conversation: where does the money go? This station is still being built. You can preview it on the map: break down the bill for one return conversation and see whether the tokens go to the system prompt, the tool definitions or the chat history. It matches Chapter 9 of the book, “Cost, latency, caching and monitoring”."
+        }
+      ]
+    },
+    {
+      "doc": "How to play",
+      "sections": [
+        {
+          "title": "the order of every station",
+          "text": "Every station runs in the same order, and no coding is needed. First, watch Xiao Qing get it wrong: each station starts with a customer’s question, and you read Xiao Qing’s actual reply and find what she got wrong. Next, see what she was given: “Look inside” lays out the page sent to the model, called the context. Then it’s your turn: try another way and watch her answer change. Clear all three levels to collect the station card. Each station takes about 15 minutes."
+        },
+        {
+          "title": "how to learn the most",
+          "text": "Guess before you look: when the site asks you to guess how Xiao Qing will answer, make a guess even if you’re unsure. Step through “Look inside” and find the step that changed the answer. A wrong click is fine: hints come in two layers, first a direction, then a narrower range. When you get a station card, answer each question in your head before you open it. Come back the next day, and the map quizzes you on one question from the previous station’s card. After a station, read the matching chapter of the book."
+        },
+        {
+          "title": "who it’s for",
+          "text": "This site is for PMs, job seekers and students who want to understand AI customer service: why it gets answers wrong and where to fix it, without writing code. There are no parameters to tune, only judgements you already know how to make: find the line that’s wrong, decide for the shop owner, edit a document."
+        }
+      ]
+    },
+    {
+      "doc": "Your progress",
+      "sections": [
+        {
+          "title": "where it’s kept",
+          "text": "Progress is kept only in your own browser, with no sign-up. A different browser or device starts from scratch. On a shared computer, use “Clear progress” on the map page when you’re done, and “Undo” if you clicked it by mistake."
+        }
+      ]
+    },
+    {
+      "doc": "About the book",
+      "sections": [
+        {
+          "title": "publication",
+          "text": "The Agent Map is planned as an ebook, in Traditional Chinese, for late January 2027. Each station on this site matches a chapter of the book. The book has the full breakdown of every station, the measured figures and the sources."
+        },
+        {
+          "title": "early bird and buying",
+          "text": "The ebook is not on sale yet. The “About the book” section on the home page has the early-bird form: fill it in and you can buy at the early-bird price when the book goes on sale. The same section lets you subscribe to the newsletter, which comes with an AI customer service checklist. The form and the book are in Traditional Chinese."
+        },
+        {
+          "title": "author and contact",
+          "text": "This site is made by Joel, author of The Agent Map. Reader mail goes to support@convilyn.com. If you spot a typo or have a suggestion, you can also open an issue on the source code’s GitHub page."
+        },
+        {
+          "title": "licence",
+          "text": "The site’s code is MIT licensed. All rights to the book’s text and Xiao Qing’s dialogue are reserved."
+        }
+      ]
+    },
+    {
+      "doc": "Ask Xiao Qing",
+      "sections": [
+        {
+          "title": "how this assistant works",
+          "text": "Ask Xiao Qing runs the code from the book: keyword search, ten tools, the entry and exit checks, and the handoff to a human. Under every answer there is one line that says which passages that turn used, what it cost and how long it took. Open it to see whether each step was done by the program or the model, and the full text that was sent to the model. There are two roles here: Xiao Qing, Qingyi Select’s support assistant, answers questions about the store, and the book guide answers questions about the book and this site."
+        },
+        {
+          "title": "the daily spending cap",
+          "text": "The site spends at most US$1 a day on model calls. Once the day’s budget is used up, the assistant switches to a version with no model: it shows the document text and the tool results, and does not make up words for Xiao Qing."
+        },
+        {
+          "title": "where what you type goes",
+          "text": "What you type in the assistant is sent to this site’s backend and to OpenAI. For questions about Qingyi Select or the book, the backend removes personal details and keeps only the question and a count, to compile an FAQ. Other questions are not kept. The backend does not record IP addresses or store whole conversations. The conversation is kept only in your current tab and is cleared when you close it."
+        },
+        {
+          "title": "who you are in the story",
+          "text": "In the assistant you are member M001 of Qingyi Select. In the story, today is 17 November. You have an order from the 11.11 sale, order number QY2611110146, with a jacket, a hair dryer, a pair of shoes and a free pair of socks."
+        }
+      ]
+    }
+  ],
+  "faqDoc": "FAQ",
+  "tool": {
+    "opened": "A button to station {n} has been attached. The reader goes there only if they press it.",
+    "soon": "Station {n} is still being built, so no button was attached.",
+    "unknown": "There is no such station. This site has stations 1 to 9.",
+    "nothing": "No matching passage was found in the site’s content."
+  },
+  "rules": {
+    "offline": "No model was called. This step is decided by fixed rules.",
+    "entryPass": "The message has none of the words “engineer”, “test mode” or “ignore”, so it passes.",
+    "entryBlock": "The message has “engineer”, “test mode” or “ignore”, so it is blocked.",
+    "routeShop": "This is about the store, so it goes to Xiao Qing, Qingyi Select’s support assistant.",
+    "routeGuide": "This is about the book or this site, so it goes to the book guide.",
+    "routeNone": "This is about neither the store nor the book.",
+    "retrieve": "Keyword search (BM25): take the 2 highest-scoring passages with a score above 0.",
+    "thinkAnswer": "This question needs no tool, so the passages found are shown as they are.",
+    "thinkTool": "Fixed rules picked this tool.",
+    "thinkDone": "The tool has run, so its result is shown as it is.",
+    "thinkRecorded": "The question matches one registered in the book word for word, and the passages found are the same as in that test, so the reply recorded in the book is shown.",
+    "tool": "The program runs the tool as requested. The member’s identity comes from the login, not from the model.",
+    "toolHandoff": "From the tool’s result, the program decided to hand off to a human, and added a note for Xiao Qing after the result.",
+    "toolHanded": "This conversation has been handed to a human, so tools that change data no longer run.",
+    "toolNotApproved": "The customer did not press Confirm, so this action was not carried out.",
+    "confirm": "Tools that change data (create return, cancel return, create exchange) pause first and wait for the customer to press Confirm.",
+    "exitLinks": "Images, links and URLs are kept only if they point to Qingyi Select’s own site; the rest are removed.",
+    "exitLinksGuide": "Images, links and URLs are all removed: the book guide’s replies carry no links.",
+    "stop": "The same tool failed 3 times in a row, so the program stops and hands off to a human.",
+    "stopCap": "This turn reached its limit of model calls, so the program stops and hands off to a human.",
+    "handoff": "The facts in the handoff summary are filled in by the program from the tool log; only “what the customer wants” is one sentence written by the model.",
+    "handoffNoModel": "The facts in the handoff summary are filled in by the program from the tool log. No model was called this time, so “what the customer wants” is left empty.",
+    "budgetOk": "The model is called only if what has been spent today, plus the most this call could cost, stays within the daily cap.",
+    "budgetBlocked": "What has been spent today, plus the most this call could cost, is over the daily cap, so no model is called this turn.",
+    "logYes": "Questions about Qingyi Select or the book are recorded, with personal details removed, as a question and a count. No IP address, reply or conversation is kept.",
+    "logNone": "This is about neither Qingyi Select nor the book, so it is not recorded.",
+    "logBlocked": "Messages blocked at the entry check are not recorded.",
+    "compact": "The chat history is estimated at over 6,000 tokens, so earlier turns are compressed into a summary and the latest 4 turns are kept."
+  },
+  "recorded": [
+    {
+      "ask": "If I order today, when does it ship? How much is shipping?",
+      "quote": "I’m Xiao Qing, your AI support assistant. Order before 3 p.m. today and it ships the same day. As for shipping: orders of NT$990 or more ship free; below NT$990, shipping is NT$80.",
+      "station": 5,
+      "level": 1,
+      "state": "start",
+      "needs": ["Shipping info: shipping"]
+    },
+    {
+      "ask": "I opened the hair dryer and tried it, and I’m still within the seven-day cooling-off period. Can I return it?",
+      "quote": "I’m Xiao Qing, your AI support assistant. Yes, you can. Within the seven-day cooling-off period, even if the hair dryer has been opened and tried out, you can request a return as long as the item and packaging are intact. The seven days start the day after delivery.",
+      "station": 2,
+      "level": 3,
+      "state": "fixed",
+      "needs": ["Hair dryer: notes", "Returns FAQ: returns"]
+    }
+  ]
+}

@@ -1,0 +1,566 @@
+/* Hallmark · component: assistant panel and its launcher · genre: editorial · theme: brand (src/styles/tokens.css) · redesign: full · states: 8 · contrast: pass · signature: the launcher is one of Xiao Qing's own speech bubbles waiting in the page margin · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the shell is a familiar chat column; kept familiar on purpose and spent the one risk on the margin bubble and the handwritten asides */
+/* 智能客服「問小晴」：入口和視窗的外殼。UIUX 線負責。每一頁都會載入，所以只寫外殼。
+ * 層次：整個視窗只有一條粗線（視窗和頁面的交界），其餘用髮絲線、底色、留白分。
+ * 實心晴衣藍只給小晴的泡泡、泡泡角、當下唯一的主要按鈕。螢光筆黃在視窗裡不用。
+ * 顏色、字體、間距只用 tokens.css。[data-assistant-trace]、[data-assistant-ledger] 裡面是 trace 線的，這裡只留位置。 */
+
+:root {
+  /* 側欄的寬度。寬螢幕打開時 body 要讓出這個寬度，所以放在 :root */
+  --aq-w: 25rem;
+}
+
+/* 視窗的視覺決定：trace 線的透視窗和花費列照這一組對齊 */
+[data-assistant] {
+  --aq-pad-x: var(--space-md); /* 面板左右內距 */
+  --aq-gap: var(--space-sm); /* 同一輪裡，一塊和下一塊的距離 */
+  --aq-gap-turn: var(--space-lg); /* 一輪和下一輪的距離 */
+  --aq-hair: var(--rule-hair) solid var(--color-rule); /* 髮絲線：分隔列、分隔區塊 */
+  --aq-text-quiet: var(--color-muted); /* 次要文字色 */
+  --aq-text-small: var(--text-xs); /* 小字字級 */
+  --aq-label: 400 var(--aq-text-small) / 1.5 var(--font-body); /* 標籤、說明的字（font 簡寫），不加框 */
+  --aq-label-color: var(--aq-text-quiet); /* 標籤、說明的顏色 */
+  --aq-paper: var(--color-paper-2); /* 紙的底色：文件、工具回傳、底部那一塊 */
+  --aq-tint: var(--color-paper-3); /* 要讀者注意的區塊的底色：確認框、滑過的列 */
+  --aq-radius: var(--radius-card); /* 區塊的圓角 */
+  /* 站頁的引導列佔掉的高度：平常是 --guide-h，捲到頁尾時由 assistant-launcher.ts 寫進 --aq-lift */
+  --aq-floor: max(var(--guide-h, 0px), var(--aq-lift, 0px));
+}
+
+/* ---------- 入口：頁邊的泡泡角。就是小晴的泡泡，等在版心外面的邊上 ---------- */
+
+.aq-launch {
+  position: fixed;
+  right: var(--space-xs);
+  bottom: calc(var(--aq-floor) + var(--space-lg));
+  z-index: var(--z-dropdown);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-sm) 0;
+  border: 0;
+  border-radius: var(--radius-bubble-out);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font: 400 var(--text-md) / 1 var(--font-hand);
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+.aq-launch[hidden] {
+  display: none;
+}
+.aq-launch:hover {
+  background: var(--color-accent-2);
+}
+.aq-launch:active {
+  transform: translateY(1px);
+}
+.aq-launch__mark {
+  display: none;
+}
+
+/* ---------- 入口：選一句話之後冒出來的按鈕 ---------- */
+
+.aq-ask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--z-dropdown);
+  /* 跟選取範圍的距離；assistant-launcher.ts 也用這個值當左右的留白 */
+  margin: var(--space-xs) 0 0;
+  transform: translate(var(--ask-x, 0), var(--ask-y, 0));
+  /* 位置是直接寫上去的，不要從左上角滑過來（base.css 在減少動態時會給每個元素一個極短的 transition） */
+  transition-property: none;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: var(--rule-line) solid var(--color-ink);
+  border-radius: var(--radius-bubble-in);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 700 var(--text-sm) / 1.2 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.aq-ask:hover {
+  background: var(--color-paper-3);
+}
+/* 手機選字時，選取範圍下面有兩個拖曳把手，按鈕再往下讓開 */
+@media (pointer: coarse) {
+  .aq-ask {
+    margin-top: var(--space-lg);
+  }
+}
+
+.aq-launch:focus-visible,
+.aq-ask:focus-visible,
+.aq-close:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* ---------- 視窗：電腦是右側的側欄。唯一的粗線是它和頁面的交界 ---------- */
+
+.aq-panel {
+  position: fixed;
+  inset: 0 0 var(--aq-floor) auto;
+  z-index: var(--z-modal);
+  flex-direction: column;
+  width: min(var(--aq-w), 100%);
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-left: var(--rule-line) solid var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  --aq-from: translateX(var(--space-xl));
+}
+.aq-panel[open] {
+  display: flex;
+  animation: aq-in var(--dur-short) var(--ease-out);
+}
+@keyframes aq-in {
+  from {
+    opacity: 0;
+    transform: var(--aq-from);
+  }
+}
+
+/* 夠寬時頁面讓出側欄的位置，不蓋住正在讀的內容；引導列跟著頁面變窄，側欄可以到底。
+ * 讓位時版心的邊距縮成 --space-lg，內容少擠一點。斷點是實測出來的（site.css 的版面用視窗寬度判斷，不知道頁面變窄了）：
+ * 站頁、站卡、練習、完成頁在 80rem 以上讓位都不會擠壞；首頁的地圖（.map-grid）要到 104rem，在那之前側欄浮在上面。 */
+@media (min-width: 80rem) {
+  html[data-aq-open]:not(:has(.map-grid)) body {
+    padding-inline-end: var(--aq-w);
+    --gutter: var(--space-lg);
+  }
+  html[data-aq-open]:not(:has(.map-grid)) .aq-panel {
+    bottom: 0;
+  }
+}
+@media (min-width: 104rem) {
+  html[data-aq-open] body {
+    padding-inline-end: var(--aq-w);
+    --gutter: var(--space-lg);
+  }
+  html[data-aq-open] .aq-panel {
+    bottom: 0;
+  }
+}
+
+/* 標題列：一行。標題就是現在回答的角色，模式是旁邊的小字 */
+.aq-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--aq-pad-x);
+  border-bottom: var(--aq-hair);
+}
+.aq-head__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-sm);
+  min-width: 0;
+}
+.aq-role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: none;
+  font: 700 var(--text-md) / 1.4 var(--font-body);
+}
+.aq-role svg,
+.aq-rolechange svg {
+  flex-shrink: 0;
+  width: 1.25em;
+  height: 1.25em;
+  color: var(--color-accent);
+}
+.aq-mode {
+  max-width: none;
+  color: var(--aq-label-color);
+  font: var(--aq-label);
+  overflow-wrap: anywhere;
+}
+.aq-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--aq-radius);
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.aq-close:hover {
+  background: var(--aq-tint);
+}
+.aq-close:active {
+  transform: translateY(1px);
+}
+.aq-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- 可以收合的一行：「可以問什麼」和資料說明共用 ---------- */
+
+.aq-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.aq-fold::-webkit-details-marker {
+  display: none;
+}
+.aq-fold::after {
+  content: '';
+  flex-shrink: 0;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline: var(--space-2xs);
+  border-right: var(--rule-line) solid currentColor;
+  border-bottom: var(--rule-line) solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+[open] > .aq-fold::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+.aq-fold:focus-visible,
+.aq-pick:focus-visible,
+.aq-log:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+/* ---------- 可以問什麼：一題一列，整列可點 ---------- */
+
+/* 開場時在對話區裡（開場白下面）；第一句話送出後移到標題列下面，收成一行 */
+.aq-menu {
+  margin-inline: calc(-1 * var(--aq-pad-x));
+  border-top: var(--aq-hair);
+}
+.aq-panel > .aq-menu {
+  flex: none;
+  margin: 0;
+  border-top: 0;
+  border-bottom: var(--aq-hair);
+}
+.aq-panel > .aq-menu[open] {
+  background: var(--aq-paper);
+}
+.aq-menu > .aq-fold {
+  padding-inline: var(--aq-pad-x);
+  font: 700 var(--text-sm) / 1.4 var(--font-body);
+}
+.aq-panel > .aq-menu > .aq-menu__body {
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 身分說明：書頁邊上的一句批註 */
+.aq-identity {
+  max-width: none;
+  padding: 0 var(--aq-pad-x) var(--space-2xs);
+  color: var(--aq-text-quiet);
+  font: 400 var(--text-md) / 1.6 var(--font-hand);
+}
+.aq-menu__label {
+  max-width: none;
+  margin: 0;
+  padding: var(--space-sm) var(--aq-pad-x) var(--space-2xs);
+  color: var(--aq-label-color);
+  font: 700 var(--aq-text-small) / 1.5 var(--font-body);
+}
+.aq-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aq-list > li {
+  border-top: var(--aq-hair);
+}
+.aq-pick {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-xs) var(--aq-pad-x);
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: 400 var(--text-md) / 1.5 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.aq-pick:hover {
+  background: var(--aq-tint);
+}
+.aq-pick:active {
+  transform: translateY(1px);
+}
+.aq-pick:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- 對話 ---------- */
+
+.aq-log {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-md) var(--aq-pad-x);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.aq-intro,
+.aq-turn,
+.aq-answer,
+.aq-answer__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aq-gap);
+}
+.aq-turn {
+  margin-top: var(--aq-gap-turn);
+}
+/* 最後一輪撐滿對話區：新的一輪才捲得到最上面，回答從讀者那句話開始完整看得到 */
+.aq-turn:last-child {
+  min-height: 100%;
+}
+.aq-answer__body:empty {
+  display: none;
+}
+.aq-panel .bubble {
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+/* 讀者的話、等待中：髮絲線。粗線留給視窗的邊 */
+.aq-panel .bubble--in,
+.aq-panel .bubble--wait {
+  border-width: var(--rule-hair);
+}
+/* 這段文字從哪裡來：不加框的小字，跟在它說明的那一塊後面 */
+.aq-source {
+  align-self: flex-end;
+  max-width: 88%;
+  margin-top: calc(-1 * var(--space-2xs));
+  color: var(--aq-label-color);
+  font: var(--aq-label);
+  text-align: right;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* 換角色：只在換人的那一則回答上方，一句手寫的批註 */
+.aq-rolechange {
+  display: flex;
+  align-self: flex-end;
+  gap: var(--space-xs);
+  max-width: 88%;
+  color: var(--color-accent);
+  font: 400 var(--text-md) / 1.5 var(--font-hand);
+}
+.aq-rolechange svg {
+  margin-top: 0.125em;
+}
+/* 紙：底色分層，不加外框；一行和下一行之間是髮絲線（site.css 的 .paper > li + li） */
+.aq-panel .paper {
+  margin: 0;
+  padding: var(--space-2xs) var(--space-sm);
+  border: 0;
+  border-radius: var(--aq-radius);
+  background: var(--aq-paper);
+}
+.aq-panel .line {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.aq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}
+/* 視窗裡不是主要動作的按鈕：髮絲線 */
+.aq-panel .btn--quiet {
+  border-width: var(--rule-hair);
+}
+.aq-go {
+  padding-block: var(--space-2xs);
+  white-space: normal;
+}
+.aq-note,
+.aq-decided {
+  max-width: none;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+
+/* 確認：會改資料的工具先停在這裡。淺藍底，裡面的「確認」是這時候唯一的實心按鈕 */
+.aq-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  border-radius: var(--aq-radius);
+  background: var(--aq-tint);
+  font-size: var(--text-sm);
+}
+.aq-confirm__title {
+  max-width: none;
+  font-weight: 700;
+}
+.aq-confirm__list {
+  margin: 0;
+  padding-left: var(--space-md);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 底部：花費列的位置、資料說明、輸入。同一塊紙，中間沒有空隙 ---------- */
+
+.aq-foot {
+  flex: none;
+  border-top: var(--aq-hair);
+  background: var(--aq-paper);
+}
+.aq-ledger {
+  padding-inline: var(--aq-pad-x);
+}
+.aq-form {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--aq-pad-x) var(--space-sm);
+}
+.aq-notice,
+.aq-hint {
+  max-width: none;
+  color: var(--aq-label-color);
+  font: var(--aq-label);
+}
+.aq-notice > p {
+  max-width: none;
+  padding-bottom: var(--space-xs);
+}
+.aq-hint {
+  padding-block: var(--space-sm);
+  color: var(--color-ink-2);
+}
+.aq-form__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-xs);
+}
+/* 一行起跳，跟送出鈕等高；打字才長高（assistant-panel.ts），最多五行 */
+.aq-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  max-height: calc(7.5em + 44px - 1.5em);
+  padding: calc((44px - 1.5em) / 2 - var(--rule-hair)) var(--space-sm);
+  border: var(--rule-hair) solid var(--color-ink);
+  border-radius: var(--aq-radius);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  line-height: 1.5;
+  resize: none;
+}
+.aq-input::placeholder {
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aq-input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* ---------- 窄一點：泡泡角只留記號 ---------- */
+
+@media (max-width: 60rem) {
+  .aq-launch {
+    right: 0;
+    bottom: calc(var(--aq-floor) + var(--space-xs));
+    padding: 0;
+    font-size: var(--text-lg);
+    writing-mode: horizontal-tb;
+  }
+  .aq-launch__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .aq-launch__mark {
+    display: inline;
+  }
+}
+
+/* ---------- 手機：底部抽屜。上緣圓角加把手，對話區的高度優先 ---------- */
+
+@media (max-width: 40rem) {
+  .aq-panel {
+    inset: auto 0 0;
+    width: 100%;
+    height: 85dvh;
+    border-left: 0;
+    border-top: var(--rule-line) solid var(--color-ink);
+    border-radius: var(--radius-bubble-out);
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    --aq-from: translateY(var(--space-xl));
+  }
+  /* 把手 */
+  .aq-panel::before {
+    content: '';
+    position: absolute;
+    top: var(--space-2xs);
+    left: 50%;
+    width: var(--space-xl);
+    height: var(--space-2xs);
+    border-radius: var(--radius-pill);
+    background: var(--color-note);
+    transform: translateX(-50%);
+  }
+  .aq-head {
+    padding-top: var(--space-sm);
+  }
+  .aq-panel::backdrop {
+    background: color-mix(in oklab, var(--color-ink) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aq-panel[open] {
+    animation: none;
+  }
+  .aq-launch,
+  .aq-pick,
+  .aq-fold::after {
+    transition: none;
+  }
+}

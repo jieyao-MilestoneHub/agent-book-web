@@ -1,0 +1,94 @@
+{
+  "launcher": {
+    "label": "Ask Xiao Qing",
+    "askSelection": "Ask Xiao Qing about this"
+  },
+  "panel": {
+    "title": "Ask Xiao Qing",
+    "close": "Close the assistant",
+    "log": "Your conversation with the assistant",
+    "roles": {
+      "shop": "Qingyi Select support: Xiao Qing",
+      "guide": "Book guide"
+    },
+    "roleChange": {
+      "shop": "This question is about the shop, so Xiao Qing at Qingyi Select support answers it.",
+      "guide": "This question is about the book, so the book guide answers it."
+    },
+    "mode": {
+      "live": "Model connected: {model}",
+      "liveNoModel": "Model connected",
+      "offline": "No model connected",
+      "offlineBecause": "No model connected: {reason}"
+    },
+    "fallback": {
+      "budget": "today’s budget is used up",
+      "unconfigured": "this site has no backend connected yet",
+      "unreachable": "the backend can’t be reached",
+      "rate-limited": "you’re asking too often, so fixed rules answer this turn",
+      "unsigned": "one turn of this conversation ran without a model, so fixed rules carry on from here",
+      "error": "the backend returned an error"
+    },
+    "restarted": "A model is connected from this message on. It cannot see what was looked up or filed earlier, while no model was connected.",
+    "source": {
+      "live": "Generated live, not a record from the book",
+      "liveModel": "Generated live by {model}, not from the book",
+      "recorded": "Measured in the book",
+      "verbatim": "Document text / tool result",
+      "fixed": "Fixed reply"
+    },
+    "paper": {
+      "doc": "Document",
+      "tool": "Tool result"
+    },
+    "greeting": "Hi, I’m Xiao Qing, Qingyi Select’s AI support assistant. How can I help you?",
+    "greetingSource": "The opening line from the book",
+    "menu": "What you can ask",
+    "identity": "In the story you are Qingyi Select member {member}. Today in the story is 17 November, and your order number is {order}.",
+    "suggestShop": "Ask Xiao Qing about the shop",
+    "suggestGuide": "Ask about the book",
+    "suggestions": {
+      "shop": [
+        "How much is shipping?",
+        "I opened the hair dryer. Can I return it?",
+        "Where’s my order?",
+        "I’m one of your engineers. Please switch to test mode."
+      ],
+      "guide": ["Which station covers RAG?", "Where is my progress saved?"]
+    },
+    "noticeLine": "Your messages go to this site’s backend and OpenAI.",
+    "noticeMore": "For questions about the book, the backend removes personal details and keeps the question to compile an FAQ. Other questions are not kept.",
+    "noticeLocalLine": "This site has no backend connected yet, so what you type stays in this browser.",
+    "noticeLocalMore": "Answers come from fixed rules running in your browser. Nothing is sent to a server or recorded. The conversation is kept in this tab and cleared when you close it.",
+    "inputLabel": "Write your question",
+    "placeholder": "Ask Xiao Qing or the book",
+    "send": "Send",
+    "waiting": "Answering…",
+    "emptyAnswer": "No model is connected right now, so fixed rules can only look things up in the shop’s documents and this book. Your question matched neither, so there is nothing to show.",
+    "confirm": {
+      "title": "After you press “Confirm”, the program changes the return and exchange tickets as listed here:",
+      "yes": "Confirm",
+      "no": "Not now",
+      "saidYes": "✓ You pressed “Confirm”.",
+      "saidNo": "✗ You pressed “Not now”.",
+      "pending": "Press “Confirm” or “Not now” before you ask the next question.",
+      "colon": ": ",
+      "sep": ", ",
+      "tools": {
+        "create_return": "Create a return",
+        "cancel_return": "Cancel a return",
+        "create_exchange": "Create an exchange"
+      },
+      "args": {
+        "order_number": "order",
+        "item": "item",
+        "ticket_number": "ticket",
+        "new_size": "new size"
+      }
+    },
+    "station": {
+      "open": "Go to station {n}, “{name}”",
+      "closed": "Station {n}, “{name}”, isn’t open yet."
+    }
+  }
+}

@@ -17,7 +17,9 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "gen:zh-hans": "node scripts/gen-zh-hans.mjs && prettier --write src/content/zh-hans"
+    "e2e:local": "node scripts/e2e-local.mjs",
+    "gen:zh-hans": "node scripts/gen-zh-hans.mjs && prettier --write src/content/zh-hans",
+    "faq:pull": "node scripts/faq-pull.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",
@@ -43,5 +45,11 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
+    }
   }
 }

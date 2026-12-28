@@ -1,5 +1,8 @@
 ---
 import '../styles/site.css';
+import '../styles/assistant.css';
+import '../styles/assistant-trace.css';
+import Assistant from '../components/Assistant.astro';
 import { LOCALES, LOCALE_INFO, content, href, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -45,5 +48,6 @@ const abs = (l: Locale) => new URL(href(l, path), site).href;
       {ui.site.skip}
     </a>
     <slot />
+    <Assistant locale={locale} />
   </body>
 </html>
