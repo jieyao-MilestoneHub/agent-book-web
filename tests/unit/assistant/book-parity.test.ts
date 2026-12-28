@@ -103,12 +103,8 @@ describe('十個工具：回傳字串跟書逐字相同', () => {
       if (c.clearTickets) bo.tickets.length = 0;
       for (const step of c.steps) {
         const result = runTool(
-          step.tool,
-          step.args as Record<string, unknown>,
-          step.member,
-          bo,
-          c.search ? search : undefined,
-          step.uploads,
+          { name: step.tool, args: step.args as Record<string, unknown> },
+          { member: step.member, bo, ...(c.search ? { search } : {}), uploads: step.uploads },
         );
         expect(result, `${step.tool}(${JSON.stringify(step.args)})`).toBe(step.result);
       }
@@ -172,7 +168,7 @@ describe('第 6 章：程式做的檢查', () => {
   it('handoff_summary：事實欄位從工具紀錄填', () => {
     for (const s of guardsFixture.handoffSummary) {
       const i = s.input;
-      const summary = handoffSummary(i.reason, i.calls as CallRecord[], i.created, i.upload, i.wants, i.by);
+      const summary = handoffSummary({ ...i, calls: i.calls as CallRecord[] });
       expect(summary).toEqual(s.summary);
       expect(Object.keys(summary)).toEqual(Object.keys(s.summary));
     }
@@ -189,7 +185,9 @@ describe('第 6 章：程式做的檢查', () => {
   it('build_system：系統提示、找回來的文件、退換貨進度', () => {
     for (const b of guardsFixture.buildSystem) {
       const passages = b.passages.map((name) => ({ name, text: textOf[name] ?? '' }));
-      expect(buildSystem(SYSTEM_PROMPT, passages, b.progress as Progress | null, b.extra)).toBe(b.text);
+      expect(
+        buildSystem(SYSTEM_PROMPT, passages, { progress: b.progress as Progress | null, extra: b.extra }),
+      ).toBe(b.text);
     }
   });
 });

@@ -37,9 +37,7 @@ export const K = 2;
 /** rank_bm25.BM25Okapi，k1=1.5、b=0.75、epsilon=0.25。 */
 export const createRetriever = (
   fragments: readonly Fragment[],
-  k1 = 1.5,
-  b = 0.75,
-  epsilon = 0.25,
+  { k1 = 1.5, b = 0.75, epsilon = 0.25 }: { k1?: number; b?: number; epsilon?: number } = {},
 ): Retriever => {
   const docFreqs: Map<string, number>[] = [];
   const docLen: number[] = [];

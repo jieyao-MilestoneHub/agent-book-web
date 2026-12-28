@@ -28,7 +28,7 @@ export async function logQuestion(
 ): Promise<void> {
   const { route, blocked, locale } = asked;
   const question = route === 'none' || blocked ? '' : maskPii(asked.question);
-  await trace.step('log', 'program', async () => {
+  await trace.step({ kind: 'log', actor: 'program' }, async () => {
     if (question && route !== 'none') await ledger.record({ question, role: route, locale });
     return {
       status: 'ok',

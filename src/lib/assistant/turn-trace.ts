@@ -30,10 +30,8 @@ export class Trace {
 
   /** 先發 step-start，跑完再發帶著實際毫秒數的 step。 */
   async step<K extends StepKind>(
-    kind: K,
-    actor: Actor,
+    { kind, actor, tool }: { kind: K; actor: Actor; tool?: string },
     run: () => Promise<StepBody<K>> | StepBody<K>,
-    tool?: string,
   ): Promise<StepOf<K>> {
     this.seq += 1;
     const id = `${this.turn}-${this.seq}`;

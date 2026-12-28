@@ -133,14 +133,21 @@ export type CallRecord = [string, Record<string, unknown>, string];
 /**
  * 交接摘要（6.6）。事實欄位都由程式從工具紀錄填；只有「顧客要什麼」由模型寫（wants）。
  */
-export function handoffSummary(
-  reason: string,
-  calls: readonly CallRecord[],
-  created: readonly string[],
-  upload: string | null = null,
+export function handoffSummary({
+  reason,
+  calls,
+  created,
+  upload = null,
   wants = '',
   by = '',
-): Record<string, string> {
+}: {
+  reason: string;
+  calls: readonly CallRecord[];
+  created: readonly string[];
+  upload?: string | null;
+  wants?: string;
+  by?: string;
+}): Record<string, string> {
   const first = (key: string): string | undefined => {
     for (const [, args] of calls) {
       const value = args[key];

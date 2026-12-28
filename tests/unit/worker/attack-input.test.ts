@@ -206,10 +206,12 @@ describe('正常的狀態都通過', () => {
 
   it('取消過的退貨單（狀態是「已取消」、多一把取消的鑰匙）和寄過的確認信也通過', () => {
     const bo = Backoffice.fromState(base.backoffice);
-    expect(runTool('cancel_return', { ticket_number: ticket.單號 }, MEMBER, bo)).toContain('已取消');
-    expect(runTool('send_confirmation', { ticket_number: ticket.單號 }, MEMBER, bo)).toContain(
-      '確認信已寄到',
-    );
+    expect(
+      runTool({ name: 'cancel_return', args: { ticket_number: ticket.單號 } }, { member: MEMBER, bo }),
+    ).toContain('已取消');
+    expect(
+      runTool({ name: 'send_confirmation', args: { ticket_number: ticket.單號 } }, { member: MEMBER, bo }),
+    ).toContain('確認信已寄到');
     const state = { ...base, backoffice: bo.toState() };
     expect(state.backoffice.tickets[0]?.狀態).toBe('已取消');
     expect(Object.keys(state.backoffice.keys)).toEqual([`cancel|${ticket.單號}`]);

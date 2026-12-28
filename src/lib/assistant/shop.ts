@@ -34,18 +34,20 @@ export type Search = (query: string) => Fragment[];
 const exchanged = (bo: Backoffice, orderNo: string, item: Item): boolean =>
   bo.tickets.some((t) => t.訂單 === orderNo && t.類型 === '換貨' && t.品項 === item.品項);
 
+/** 一次工具呼叫的環境，都由程式帶入，模型填不到：哪位會員、哪個後台、查文件的函式、顧客上傳的檔名。 */
+export interface ToolHost {
+  member: string;
+  bo: Backoffice;
+  search?: Search;
+  uploads?: readonly string[];
+}
+
 /**
  * 執行一次工具呼叫，回傳要接進 context 的文字。
  * member 由程式從登入狀態帶入；寫入類的工具，呼叫端（graph-tools.ts）要先拿到顧客的確認才會走到這裡。
  */
-export function runTool(
-  name: string,
-  args: Args,
-  member: string,
-  bo: Backoffice,
-  search?: Search,
-  uploads: readonly string[] = [],
-): string {
+export function runTool({ name, args }: { name: string; args: Args }, host: ToolHost): string {
+  const { member, bo, search, uploads = [] } = host;
   const filled = Object.keys(args)
     .filter((k) => HOST_ONLY.has(k))
     .sort();
@@ -165,7 +167,7 @@ export function runTool(
   if (name === 'create_return')
     return bo.write(`return|${no}|${item.品項}`, () => {
       const [must, left] = bo.giftMustReturn(no, o, item.品項);
-      const t = bo.newTicket('退貨', no, item.品項);
+      const t = bo.newTicket({ kind: '退貨', orderNo: no, item: item.品項 });
       const gift = !bo.gift_field
         ? ''
         : must
@@ -182,7 +184,7 @@ export function runTool(
     if ((bo.stock[key] ?? 0) <= 0) return `${size} 號目前沒有庫存。`;
     return bo.write(`exchange|${no}|${item.品項}|${size}`, () => {
       bo.stock[key] = (bo.stock[key] ?? 0) - 1;
-      const t = bo.newTicket('換貨', no, item.品項, { 換成: `${size} 號` });
+      const t = bo.newTicket({ kind: '換貨', orderNo: no, item: item.品項, 換成: `${size} 號` });
       return (
         `換貨單 ${t.單號} 已建立：${item.名稱} 換成 ${size} 號。請在 ${zhDate(deadline)} 前把原本的商品寄回，` +
         `收到後 2 個工作天內寄出 ${size} 號。換貨不改變訂單金額，贈品不用寄回。`
@@ -240,8 +242,7 @@ export function progressOf(bo: Backoffice, member: string): Progress | null {
 export function buildSystem(
   systemPrompt: string,
   passages: readonly Fragment[],
-  progress?: Progress | null,
-  extra = '',
+  { progress, extra = '' }: { progress?: Progress | null; extra?: string } = {},
 ): string {
   const lines = [
     extra ? systemPrompt.replace('以下是從', `${extra}以下是從`) : systemPrompt,

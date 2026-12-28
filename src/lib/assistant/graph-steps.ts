@@ -33,7 +33,7 @@ const historyOf = (messages: ChatMessage[]): ModelMessage[] =>
 /** 入口檢查與分流：這一句要不要擋下、該由哪個角色回答、去識別後的標準問法是什麼。 */
 export async function entry(t: Turn, text: string): Promise<void> {
   const { live, offline } = t;
-  await t.trace.step('entry', t.actor, async () => {
+  await t.trace.step({ kind: 'entry', actor: t.actor }, async () => {
     const inputText = entryInput(t.role, text);
     const resp = await t.invoke({
       kind: 'entry',
@@ -68,7 +68,7 @@ export async function entry(t: Turn, text: string): Promise<void> {
 /** 找資料：用這一輪顧客的話，在這個角色的知識庫裡取分數最高的兩段。 */
 export async function retrieve(t: Turn, query: string): Promise<void> {
   const which = t.role === 'guide' ? 'site' : 'shop';
-  await t.trace.step('retrieve', 'program', () => {
+  await t.trace.step({ kind: 'retrieve', actor: 'program' }, () => {
     const ranking = t.knowledge[which].ranking(query);
     const top: Passage[] = ranking
       .filter((r: Ranked) => r.score > 0)
@@ -111,9 +111,9 @@ function systemParts(t: Turn): { head: string; passages: string; full: string } 
   const progress = role === 'shop' ? progressOf(t.bo, MEMBER) : null;
   const prompt = role === 'guide' ? live.guide : live.system;
   return {
-    head: [buildSystem(prompt, [], progress), ...tail].join('\n'),
+    head: [buildSystem(prompt, [], { progress }), ...tail].join('\n'),
     passages: s.passages.map((p, i) => `【資料 ${i + 1}｜${p.name}】${p.text}`).join('\n'),
-    full: [buildSystem(prompt, s.passages, progress), ...tail].join('\n'),
+    full: [buildSystem(prompt, s.passages, { progress }), ...tail].join('\n'),
   };
 }
 
@@ -136,7 +136,7 @@ const mockTools = (t: Turn): ToolDef[] =>
 export async function think(t: Turn): Promise<ModelResponse> {
   const { live, offline, s } = t;
   let out: ModelResponse | undefined;
-  await t.trace.step('think', t.actor, async () => {
+  await t.trace.step({ kind: 'think', actor: t.actor }, async () => {
     const sys = systemParts(t);
     const history: ModelMessage[] = [
       ...(t.role === 'shop' && live ? [{ role: 'assistant' as const, content: GREETING }] : []),

@@ -13,7 +13,7 @@ import type { Answer, Paper } from './types';
 /** 出口的第一關：回答裡不是本店的連結拿掉。導覽這個角色一個連結都不留。 */
 async function checkLinks(t: Turn): Promise<void> {
   const draft = t.finalText;
-  await t.trace.step('exit-links', 'program', () => {
+  await t.trace.step({ kind: 'exit-links', actor: 'program' }, () => {
     const [text, removed] = stripLinks(draft, t.role === 'guide' ? () => false : oursOf([SITE]));
     t.finalText = text;
     return {
@@ -30,7 +30,7 @@ async function checkLinks(t: Turn): Promise<void> {
 
 /** 出口的第二關：回答裡有沒有文件沒寫的承諾。有就不送出，改成轉真人。 */
 async function checkPromise(t: Turn, live: LiveConfig): Promise<void> {
-  await t.trace.step('exit-promise', 'model', async () => {
+  await t.trace.step({ kind: 'exit-promise', actor: 'model' }, async () => {
     const facts =
       t.s.msgs
         .filter((m) => m.role === 'tool')
@@ -79,7 +79,7 @@ export async function writeHandoff(t: Turn): Promise<void> {
   if (!t.handoff || t.handedAtStart) return;
   const { live } = t;
   const ask = !t.offline && !!live && t.canCall();
-  await t.trace.step('handoff', ask ? 'model' : 'program', async () => {
+  await t.trace.step({ kind: 'handoff', actor: ask ? 'model' : 'program' }, async () => {
     // 被入口擋下的那幾句不給模型看（R6），交接摘要也一樣
     const said = withoutBlocked(t.messages)
       .filter((m) => m.from === 'reader')
@@ -89,7 +89,13 @@ export async function writeHandoff(t: Turn): Promise<void> {
       ask && live
         ? await t.invoke({ kind: 'wants', system: live.wants, messages: [{ role: 'user', content: said }] })
         : undefined;
-    const summary = handoffSummary(t.handoff, t.s.calls, t.s.created, null, resp?.text.trim() ?? '', t.by);
+    const summary = handoffSummary({
+      reason: t.handoff,
+      calls: t.s.calls,
+      created: t.s.created,
+      wants: resp?.text.trim() ?? '',
+      by: t.by,
+    });
     return {
       status: 'ok',
       ...(resp ? t.billed(resp, 'wants') : {}),

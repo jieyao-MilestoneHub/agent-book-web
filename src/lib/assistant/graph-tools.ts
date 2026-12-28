@@ -28,7 +28,7 @@ export const lastWrites = (msgs: ModelMessage[]): { ai: ModelMessage | undefined
 
 /** 跑一個店裡的工具；找文件用店內知識庫。 */
 const runShopTool = (t: Turn, call: ToolCall): string =>
-  runTool(call.name, call.args, MEMBER, t.bo, (q) => t.knowledge.shop.top(q));
+  runTool(call, { member: MEMBER, bo: t.bo, search: (q) => t.knowledge.shop.top(q) });
 
 /** 一次工具呼叫的結果，和這一步在明細裡要寫的狀態與理由。 */
 interface Ran {
@@ -77,29 +77,24 @@ export async function runTools(t: Turn, approved: Set<string>): Promise<'agent' 
   for (const call of ai?.toolCalls ?? []) {
     t.alive();
     const { name, args } = call;
-    await t.trace.step(
-      'tool',
-      'program',
-      () => {
-        const { s } = t;
-        const { result, status, why } = runOne(t, call, approved);
-        s.fails[name] = result === BUSY ? (s.fails[name] ?? 0) + 1 : 0;
-        s.msgs.push({ role: 'tool', content: result, toolCallId: call.id });
-        const shopTool = t.role !== 'guide';
-        if (shopTool) s.papers.push({ kind: 'tool', title: TOOL_LABEL[name] ?? name, text: result, ...t.zh });
-        return {
-          status,
-          ...(shopTool ? { source: { file: SHOP_PY, symbol: 'run_tool' } } : {}),
-          sections: [
-            sec('args', JSON.stringify(args)),
-            sec('result', result, shopTool ? t.zh : {}),
-            t.rule(why),
-          ],
-          data: { call, result, write: WRITE_TOOLS.has(name) },
-        };
-      },
-      name,
-    );
+    await t.trace.step({ kind: 'tool', actor: 'program', tool: name }, () => {
+      const { s } = t;
+      const { result, status, why } = runOne(t, call, approved);
+      s.fails[name] = result === BUSY ? (s.fails[name] ?? 0) + 1 : 0;
+      s.msgs.push({ role: 'tool', content: result, toolCallId: call.id });
+      const shopTool = t.role !== 'guide';
+      if (shopTool) s.papers.push({ kind: 'tool', title: TOOL_LABEL[name] ?? name, text: result, ...t.zh });
+      return {
+        status,
+        ...(shopTool ? { source: { file: SHOP_PY, symbol: 'run_tool' } } : {}),
+        sections: [
+          sec('args', JSON.stringify(args)),
+          sec('result', result, shopTool ? t.zh : {}),
+          t.rule(why),
+        ],
+        data: { call, result, write: WRITE_TOOLS.has(name) },
+      };
+    });
   }
   return Object.values(t.s.fails).some((n) => n >= t.maxFails) ? 'stop' : 'agent';
 }
@@ -141,7 +136,7 @@ export function closeConfirm(
 /** 停下來：改成轉真人。why 是 stop（同一個工具連續失敗）或 stopCap（這一輪呼叫模型的次數到了上限）。 */
 async function stop(t: Turn, why: 'stop' | 'stopCap'): Promise<void> {
   const failed = Object.entries(t.s.fails).find(([, n]) => n >= t.maxFails);
-  await t.trace.step('stop', 'program', () => ({
+  await t.trace.step({ kind: 'stop', actor: 'program' }, () => ({
     status: 'failed',
     source: { file: XQ_PY, symbol: 'stop' },
     sections: [t.rule(why)],
@@ -180,7 +175,7 @@ export async function loop(t: Turn, next: 'agent' | 'stop'): Promise<'answer' | 
     const writes = t.role === 'shop' ? resp.toolCalls.filter((c) => WRITE_TOOLS.has(c.name)) : [];
     if (writes.length) {
       await t.deps.beforeConfirm?.({ route: t.s.route, question: t.s.question });
-      const waiting = await t.trace.step('confirm', 'program', () => ({
+      const waiting = await t.trace.step({ kind: 'confirm', actor: 'program' }, () => ({
         status: 'waiting',
         source: { file: XQ_PY, symbol: 'confirm' },
         sections: [t.rule('confirm')],

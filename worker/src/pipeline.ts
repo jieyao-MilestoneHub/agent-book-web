@@ -158,7 +158,7 @@ async function compact(
   const cut = readers[readers.length - KEEP_TURNS] ?? 0;
   const older = state.messages.slice(0, cut);
   let next = state;
-  await trace.step('compact', 'model', async () => {
+  await trace.step({ kind: 'compact', actor: 'model' }, async () => {
     const body = `【先前的摘要】\n${state.summary || '（無）'}\n\n【較早的回合】\n${transcript(withoutBlocked(older))}`;
     const response = await model.invoke({
       kind: 'compact',
@@ -224,7 +224,7 @@ export async function runChat(
   const before = await ledger.status();
   const enough = before.spentUsd + before.reservedUsd + first <= before.capUsd;
   const budgetStep = (view: BudgetView, ok: boolean) =>
-    trace.step('budget', 'program', () => ({
+    trace.step({ kind: 'budget', actor: 'program' }, () => ({
       status: ok ? ('ok' as const) : ('blocked' as const),
       sections: [{ key: 'rule' as const, text: ok ? rules.budgetOk : rules.budgetBlocked }],
       data: { spentUsd: view.spentUsd, capUsd: view.capUsd, reservedUsd: roundUsd(first), day: view.day },

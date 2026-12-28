@@ -23,6 +23,14 @@ export interface BackofficeOptions {
 /** 庫存的鍵：「品項|尺寸」。 */
 export const stockKey = (item: string, size: unknown): string => `${item}|${pyStr(size)}`;
 
+/** 開一張單要的欄位；換貨單多一欄「換成」。 */
+export interface NewTicket {
+  kind: '退貨' | '換貨';
+  orderNo: string;
+  item: string;
+  換成?: string;
+}
+
 export class Backoffice {
   guard_open_ticket: boolean;
   use_idempotency_key: boolean;
@@ -104,7 +112,7 @@ export class Backoffice {
     return result;
   }
 
-  newTicket(kind: '退貨' | '換貨', orderNo: string, item: string, extra: { 換成?: string } = {}): Ticket {
+  newTicket({ kind, orderNo, item, ...extra }: NewTicket): Ticket {
     const today = zhDate(this.today);
     const count = this.tickets.filter((t) => t.類型 === kind && t.建立 === today).length + 1;
     const ticket: Ticket = {
