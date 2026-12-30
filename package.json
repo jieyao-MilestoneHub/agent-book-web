@@ -20,7 +20,7 @@
     "gen:zh-hans": "node scripts/gen-zh-hans.mjs && prettier --write src/content/zh-hans"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
     "@fontsource/lxgw-wenkai-tc": "^5.3.2",
     "@fontsource/noto-sans": "^5.3.1",
     "@fontsource/noto-sans-sc": "^5.3.2",
