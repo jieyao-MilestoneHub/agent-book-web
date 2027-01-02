@@ -197,7 +197,7 @@
     "titleLead": "Filled in: ",
     "titleMark": "Evaluation",
     "summary": "Qingyi Select now has its own test questions: 9 situations Xiao Qing met from station 1 to station 6, including ones she got wrong and ones she got right from the start. Each is asked 10 times and graded against a bar written in advance. After any change, the whole set reruns and each question is compared with the last version.",
-    "mapLabel": "Map, Part 3: Going live, and the bill",
+    "mapLabel": "Map, Part 3: Going live, and what it costs",
     "mapStops": {
       "prev": "06 Guardrails and handoff",
       "now": "07 Evaluation",
@@ -220,7 +220,7 @@
       },
       {
         "q": "Why you need it",
-        "a": "When Xiao Qing gets worse, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added at station 6 broke something station 3 had working: when a customer gives only a phone number, station 6’s Xiao Qing failed all 10 runs. One change broke something elsewhere, and only a full rerun showed it.",
+        "a": "When Xiao Qing gets worse, her replies are still fluent and polite, so you can’t tell from outside which question got worse. The exit check added at station 6 broke something station 3 had working: when a customer gives only a phone number, station 6’s Xiao Qing failed all 10 runs. One change broke something elsewhere, and only a full rerun showed it. After the fix, another full rerun brought that question back to 10 out of 10.",
         "recall": true,
         "ask": "Why can’t you tell from outside when Xiao Qing gets worse?"
       },

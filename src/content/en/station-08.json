@@ -250,7 +250,7 @@
     "titleLead": "Filled in: ",
     "titleMark": "Frameworks",
     "summary": "The same shoe return, written with three frameworks: everything from the first seven stations still holds. Switching frameworks changes only two things: which code the framework already writes for the developer, and which decisions it has already made by default. Before picking one, fill in a requirement card and answer five questions to decide which parts go to the model, to code or to a person.",
-    "mapLabel": "Map, Part 3: Going live, and the bill",
+    "mapLabel": "Map, Part 3: Going live, and what it costs",
     "mapStops": {
       "prev": "07 Evaluation",
       "now": "08 Frameworks",

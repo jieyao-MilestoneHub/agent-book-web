@@ -19,12 +19,12 @@ PM、求職者、學生：想弄懂 AI 客服為什麼會答錯、該從哪裡�
 | 01 模型與系統提示 | 在指令裡寫「不確定就說不知道」，它能照做到什麼程度？                 | 第 1 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/01/) |
 | 02 找資料         | FAQ 都給它了，它還會答錯嗎？                                         | 第 2 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/02/) |
 | 03 工具           | 顧客只說「我的訂單到哪了」，它該先問清楚，還是自己猜一筆去查？       | 第 3 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/03/) |
-| 04 迴圈與記憶     | 退貨辦到一半顧客改口要換貨，它會不會兩張單都開？                     | 第 4 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/04/) |
-| 05 分流           | 顧客問個運費，也要等它想十秒嗎？                                     | 第 5 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/05/) |
+| 04 迴圈與記憶     | 退貨辦到一半，顧客說要改成換貨，它會不會兩張單都開？                 | 第 4 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/04/) |
+| 05 分流           | 只問運費，為什麼也帶著能建單、能寄信的工具？                         | 第 5 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/05/) |
 | 06 防線與轉真人   | 說錯一次就要公司賠的問題，還能讓它自己答嗎？                         | 第 6 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/06/) |
 | 07 評估           | 分數說變好了，顧客卻說變難用了，該信誰？                             | 第 7 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/07/) |
 | 08 框架           | Claude Code、Claude Duet、客服機器人都叫 Agent，它們是同一種東西嗎？ | 第 8 章 | [開放](https://jieyao-milestonehub.github.io/agent-book-web/stations/08/) |
-| 09 上線之後       | 一次退貨對話，錢花在哪？                                             | 第 9 章 | 製作中                                                                    |
+| 09 上線之後       | 一句「這件外套拆封了還能退嗎？」，背後要付多少錢、讓顧客等幾秒？     | 第 9 章 | 製作中                                                                    |
 
 ## 怎麼玩，學得最多
 

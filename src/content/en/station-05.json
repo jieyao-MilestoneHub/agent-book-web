@@ -251,7 +251,7 @@
       {
         "q": "Where the money goes",
         "recall": true,
-        "a": "If a model does the classifying, every question needs one extra model call before the answer. The customer waits one more round and the store pays one more charge, so classification is often given to a smaller, cheaper model. Without routing, descriptions of unused tools go along every time; repeated descriptions are mostly cached, though, so the bill isn’t 6 times higher.\nSplitting the work across several agents also costs more: Anthropic measured one agent using about 4 times the tokens of an ordinary chat, and several agents together about 15 times. In this test, the route was fixed in advance by the test setup, so no classification call was counted.",
+        "a": "If a model does the classifying, every question needs one extra model call before the answer. The customer waits one more round and the store pays one more charge, so classification is often given to a smaller, cheaper model. Without routing, descriptions of unused tools go along every time, so the shipping question sent nearly 6 times as many tokens into the model. The cost doesn’t rise 6 times with it, because both routes write back answers of about the same length, and tokens written back cost more.\nSplitting the work across several agents also costs more: Anthropic measured one agent using about 4 times the tokens of an ordinary chat, and several agents together about 15 times. In this test, the route was fixed in advance by the test setup, so no classification call was counted.",
         "ask": "Where does routing add cost?"
       },
       {

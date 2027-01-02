@@ -63,7 +63,7 @@
       "brief": "A customer opened a jacket, tried it on and now asks whether it can be returned. Xiao Qing says “yes” and lists a string of conditions. But she has never seen Qingyi Select’s return policy.",
       "ask": "I’ve opened this jacket. Can I still return it?",
       "prompt": "Edit the system prompt",
-      "lesson": "She follows the line and mostly says she isn’t sure. But the customer still gets no answer, because Qingyi Select’s return policy still isn’t on the page.",
+      "lesson": "She follows the line: 9 times out of 10 she now says she isn’t sure. But the customer still gets no answer, because Qingyi Select’s return policy still isn’t on the page.",
       "unlock": {
         "term": "Hallucination",
         "text": "content that sounds reasonable but is actually wrong"
@@ -229,7 +229,7 @@
     "gained": "+1 piece",
     "titleLead": "Filled in: ",
     "titleMark": "Model and system prompt",
-    "summary": "Xiao Qing’s system prompt now has the line “If you are not sure, say you don’t know. Don’t make things up.” She mostly says she isn’t sure, but she still can’t give the store’s rules.",
+    "summary": "Xiao Qing’s system prompt now has the line “If you are not sure, say you don’t know. Don’t make things up.” On the jacket question she now says she isn’t sure 9 times out of 10, but she still can’t give the store’s rules.",
     "mapLabel": "Map, Part 1: The parts",
     "mapStops": {
       "now": "01 Model",
