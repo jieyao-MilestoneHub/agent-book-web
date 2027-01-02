@@ -1,6 +1,6 @@
 {
   "num": 3,
-  "mission": "Get Xiao Qing to look up the customer’s order and get the jacket’s last return day right, without guessing which order is meant",
+  "mission": "Get Xiao Qing to look up the customer’s order and give the last day to request a return for the jacket, without guessing which order is meant",
   "outcomes": {
     "no": "Said too much",
     "unsure": "No answer yet",
@@ -94,7 +94,7 @@
   "levels": [
     {
       "title": "Where does 19 November come from?",
-      "brief": "The customer asks for the last day to send the jacket back. Xiao Qing first asks for the order number. The customer replies “QY2611110146”, and she gives the date. No document says when the jacket was delivered. So how does she know?",
+      "brief": "The customer asks for the last day to send the jacket back. Xiao Qing first asks for the order number. The customer replies “QY2611110146”, and she gives the last day to request a return. No document says when the jacket was delivered. So how does she know?",
       "ask": "What’s the last day I can send the jacket back?",
       "prompt": "Find the source",
       "lesson": "She didn’t search the order system herself. She only wrote down which tool to use and how to fill in its parameter; a program ran the lookup and added the returned lines to the page.",
@@ -252,9 +252,9 @@
       },
       {
         "q": "Why you need it",
-        "a": "The last day to send the jacket back depends on when it was delivered, and the delivery date is in the customer’s order, not in any document. In the previous chapter Xiao Qing could only say she couldn’t find it. With Look up order, asked the same question 3 times, she answered 19 November all 3 times once she had the order number.",
+        "a": "The last day to request a return for the jacket depends on when it was delivered, and the delivery date is in the customer’s order, not in any document. In the previous chapter Xiao Qing could only say she couldn’t find it. With Look up order, asked the same question 3 times, she answered that a return can be requested until 19 November all 3 times once she had the order number. The store sets no deadline for sending the jacket back: request it on the 19th, send it on the 20th, and it isn’t late.",
         "recall": true,
-        "ask": "Without tools, why couldn’t she say when the jacket had to go back?"
+        "ask": "Without tools, why couldn’t she give the last day to request a return for the jacket?"
       },
       {
         "q": "When you don’t need it",
